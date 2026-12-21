@@ -10,6 +10,7 @@ import base64
 import binascii
 import bz2
 import hashlib
+import json
 import lzma
 import os
 import re
