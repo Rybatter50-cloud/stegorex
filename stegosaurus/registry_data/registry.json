@@ -1,0 +1,604 @@
+{
+  "schema_version": 1,
+  "registry_version": "1.0.0",
+  "generated_at": "2026-12-21",
+  "description": "Bundled known-benign / known-attack fingerprint registry for Stegosaurus. Bidirectional: each entry declares its action explicitly.",
+  "entries": [
+    {
+      "id": "sei-x264-real-encoder",
+      "family": "encoder-sei-x264",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_hex",
+            "op": "equals",
+            "value": "dc45e9bde6d948b7962cd820d923eeef"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "x264 reference encoder; sei_platform_injection.md",
+        "date": "2026-12-21",
+        "control": "Local libx264 encode (core 164 r3108) emits this registered UUID with a 681-byte options string",
+        "notes": "Real x264 encoder SEI (user_data_unregistered)."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21",
+      "review_by": "2027-06-21"
+    },
+    {
+      "id": "sei-x265-real-encoder",
+      "family": "encoder-sei-x265",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_hex",
+            "op": "equals",
+            "value": "2ca2de09b51747dbbb55a4fe7fc2fc4e"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "x265 reference encoder SEI (H.265 user_data_unregistered, x265 (build ...) signature string)",
+        "date": "2026-12-21",
+        "control": "Local libx265 3.5+1 encode emits this UUID with a full x265 build/options string",
+        "notes": "Real x265 encoder SEI."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21",
+      "review_by": "2027-06-21"
+    },
+    {
+      "id": "sei-youtube-stamp-known-tail",
+      "family": "platform-youtube-transcode-stamp",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_prefix",
+            "op": "equals",
+            "value": "a4dcf53f130a291c9bd61ac002e6"
+          },
+          {
+            "field": "uuid_tail",
+            "op": "in",
+            "value": [
+              "bdab",
+              "b9a1",
+              "bea0",
+              "bcac",
+              "bcae"
+            ]
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "sei_platform_injection.md — KOB double-transcode control experiment, rendition ladder, boundary map (3/3 unrelated recent videos stamped)",
+        "date": "2026-12-21",
+        "control": "Same video re-transcoded 36 min later carried a different tail/serial/GOP; unrelated channels shared the same stamps",
+        "notes": "YouTube H.264 transcode-pipeline stamp: fixed 14-byte namespace + 2-byte worker tail + 20-digit serial."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21",
+      "review_by": "2027-06-21"
+    },
+    {
+      "id": "sei-youtube-stamp-unknown-tail",
+      "family": "platform-youtube-transcode-stamp",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_prefix",
+            "op": "equals",
+            "value": "a4dcf53f130a291c9bd61ac002e6"
+          }
+        ]
+      },
+      "action": "cap-severity",
+      "severity_effect": "LOW",
+      "effect_note": "Known YouTube stamp namespace with an unrecognised tail — a new platform stamp variant rather than a custom injection; NOT a negative control for other unknown UUIDs.",
+      "provenance": {
+        "source": "sei_platform_injection.md — known namespace prefix a4dcf53f-130a-291c-9bd6-1ac002e6",
+        "date": "2026-12-21",
+        "control": "Known tails were observed across unrelated channels; an unseen tail is likely a new worker/build class",
+        "notes": "Demote to LOW, not INFO: unrecognised tail is unverified against a control."
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sei-youtube-stamp-known-serial",
+      "family": "platform-youtube-transcode-stamp",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_prefix",
+            "op": "equals",
+            "value": "a4dcf53f130a291c9bd61ac002e6"
+          },
+          {
+            "field": "serial",
+            "op": "in",
+            "value": [
+              "10940707075372865514",
+              "15197621868113318591",
+              "8135864152501320321",
+              "15509402195755745461"
+            ]
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "sei_platform_injection.md — known tail/serial pairs bdab/N1, b9a1/N2, bea0/N3, bcac/N4",
+        "date": "2026-12-21",
+        "control": "Serials constant per transcode worker/build class across unrelated videos",
+        "notes": "Known platform worker/build serial."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sei-ms-bitstream-info",
+      "family": "registered-vendor-sei",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_prefix",
+            "op": "equals",
+            "value": "05fbc6b9"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "Known registered SEI UUID prefix (Microsoft Bitstream Info, 05fbc6b9-…)",
+        "date": "2026-12-21",
+        "control": "Vendor-registered UUID namespace",
+        "notes": "Full UUID not pinned in bundled registry; prefix match is deliberate and recorded."
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sei-ms-stream-layout",
+      "family": "registered-vendor-sei",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_prefix",
+            "op": "equals",
+            "value": "139fb1a9"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "Known registered SEI UUID prefix (Microsoft Stream Layout, 139fb1a9-…)",
+        "date": "2026-12-21",
+        "control": "Vendor-registered UUID namespace"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sei-c2pa",
+      "family": "registered-vendor-sei",
+      "match": {
+        "all": [
+          {
+            "field": "uuid_prefix",
+            "op": "equals",
+            "value": "d8fec3d6"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "C2PA provenance SEI UUID prefix (d8fec3d6-…)",
+        "date": "2026-12-21",
+        "control": "Standards-body provenance namespace"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sei-x264-stub-165-youtube",
+      "family": "platform-youtube-fabricated-encoder-signature",
+      "match": {
+        "all": [
+          {
+            "field": "ascii",
+            "op": "contains",
+            "value": "x264 - core 165"
+          },
+          {
+            "field": "platform_evidence",
+            "op": "equals",
+            "value": "youtube"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "sei_platform_injection.md — 32-byte stub observed on KOB transcode #2, NASA, Veritasium, BPYHFLaG3wM",
+        "date": "2026-12-21",
+        "control": "Co-occurs with known YouTube stamp tails/serials and YouTube container shape; real x264 emits a 681-byte SEI",
+        "notes": "Platform-fabricated encoder signature; stub + platform evidence = INFO."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sei-x264-stub-155-youtube",
+      "family": "platform-youtube-fabricated-encoder-signature",
+      "match": {
+        "all": [
+          {
+            "field": "ascii",
+            "op": "contains",
+            "value": "x264 - core 155 r2901"
+          },
+          {
+            "field": "platform_evidence",
+            "op": "equals",
+            "value": "youtube"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "sei_platform_injection.md — 46-byte stub on twin xy7tJfF5nOQ (packaged 2019-11-17), VouiSj5c-f4, z5LGEev55Zg, 2-qkpflDnjg",
+        "date": "2026-12-21",
+        "control": "Co-occurs with platform container shape / known YouTube stamp",
+        "notes": "Platform-fabricated encoder signature; stub + platform evidence = INFO."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "mp4-youtube-container-shape",
+      "family": "platform-youtube-container",
+      "match": {
+        "all": [
+          {
+            "field": "hdlr_name",
+            "op": "contains",
+            "value": "produced by Google"
+          },
+          {
+            "field": "container_brand",
+            "op": "in",
+            "value": [
+              "dash",
+              "mp4",
+              "isom",
+              "iso5",
+              "iso6"
+            ]
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "sei_platform_injection.md — 'dash' major-brand / 'ISO Media file produced by Google Inc.' hdlr container shape",
+        "date": "2026-12-21",
+        "control": "Boundary map: YouTube-stamped outputs share this container shape",
+        "notes": "Container shape alone is benign platform provenance and is also the platform-evidence signal for fabricated x264 stubs."
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "jdvrif-kdf5-region",
+      "family": "known-attack-jdvrif",
+      "match": {
+        "all": [
+          {
+            "field": "ascii",
+            "op": "contains",
+            "value": "KDF5"
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "CleasbyCode/jdvrif format spec — KDF5 region with 0xA5 sentinel (XChaCha20-Poly1305 + Argon2id key material)",
+        "date": "2026-12-21",
+        "control": "Published tool tag; matching padded region is a known-tool identification even without the recovery KEY"
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "jdvrif-rqslay-layout",
+      "family": "known-attack-jdvrif",
+      "match": {
+        "all": [
+          {
+            "field": "ascii",
+            "op": "in",
+            "value": [
+              "RQSLAYH1",
+              "RQSLAYP1"
+            ]
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "CleasbyCode/jdvrif format spec — QIM on luminance DCT coefficients, layout tags RQSLAYH1/RQSLAYP1",
+        "date": "2026-12-21",
+        "control": "Published tool tags"
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "jdvrif-jxsteg",
+      "family": "known-attack-jdvrif",
+      "match": {
+        "all": [
+          {
+            "field": "ascii",
+            "op": "contains",
+            "value": "JXSTEG"
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "CleasbyCode/jdvrif format spec — J-UNIWARD + syndrome-trellis coding tag JXSTEG*",
+        "date": "2026-12-21",
+        "control": "Published tool tags"
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "jdvrif-filename-prefix",
+      "family": "known-attack-jdvrif",
+      "match": {
+        "all": [
+          {
+            "field": "filename",
+            "op": "startswith",
+            "value": "jrif_"
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "MEDIUM",
+      "provenance": {
+        "source": "CleasbyCode/jdvrif naming convention jrif_*.jpg",
+        "date": "2026-12-21",
+        "control": "Filename conventional, not proof on its own"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "steganografi-araci-steg-sentinel",
+      "family": "known-attack-steganografi-araci",
+      "match": {
+        "all": [
+          {
+            "field": "tag",
+            "op": "equals",
+            "value": "STEG_PACKET"
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "p0int3rs/steganografi-araci packet shape — 4-byte length + STEG magic sentinel + XOR-masked header",
+        "date": "2026-12-21",
+        "control": "Sentinel match after LSB extraction is a published-tool decode"
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "steghide-seed-match",
+      "family": "known-attack-steghide",
+      "match": {
+        "all": [
+          {
+            "field": "tag",
+            "op": "equals",
+            "value": "STEGHIDE_SEED_MATCH"
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "StegHigh/steghide 0.5.1 + RickdeJager/stegseek --seed; CVE-2021-27211 (2^32 RNG seeds)",
+        "date": "2026-12-21",
+        "control": "stegseek --seed reports embedded steghide content without a password"
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sk-stash-ace-large",
+      "family": "known-attack-sk-stash",
+      "match": {
+        "all": [
+          {
+            "field": "ace_type",
+            "op": "equals",
+            "value": "0x12"
+          },
+          {
+            "field": "ace_payload_size",
+            "op": "gte",
+            "value": 4096
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "y637F9QQ2x/sk-stash — SYSTEM_RESOURCE_ATTRIBUTE_ACE (0x12) as opaque payload container in sk cells, up to ~60 KB/ACE",
+        "date": "2026-12-21",
+        "control": "Benign hives carry no or tiny resource-attribute ACEs; static hive parse needs no host telemetry"
+      },
+      "confidence": "HIGH",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sk-stash-ace-medium",
+      "family": "known-attack-sk-stash",
+      "match": {
+        "all": [
+          {
+            "field": "ace_type",
+            "op": "equals",
+            "value": "0x12"
+          },
+          {
+            "field": "ace_payload_size",
+            "op": "gte",
+            "value": 1024
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "MEDIUM",
+      "provenance": {
+        "source": "y637F9QQ2x/sk-stash — large resource-attribute ACE payload",
+        "date": "2026-12-21",
+        "control": "Threshold provisional pending benign-hive calibration"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "sk-stash-dedup-defeat-trailer",
+      "family": "known-attack-sk-stash",
+      "match": {
+        "all": [
+          {
+            "field": "tag",
+            "op": "equals",
+            "value": "SK_STASH_DEDUP"
+          }
+        ]
+      },
+      "action": "escalate",
+      "severity_effect": "HIGH",
+      "provenance": {
+        "source": "y637F9QQ2x/sk-stash — unique trailing byte per ACE forces per-key sk cell allocation (dedup defeat)",
+        "date": "2026-12-21",
+        "control": "Near-identical sk SDs differing only in a trailing byte are characteristic of the tool"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "false-positive-decoy-timestamp",
+      "family": "false-positive-decoy",
+      "match": {
+        "all": [
+          {
+            "field": "decoded_text",
+            "op": "regex",
+            "value": "^(?:\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(?::\\d{2})?(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?)$"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "CTF-Sloper false-positive demotion catalog (timestamps, metadata IDs)",
+        "date": "2026-12-21",
+        "control": "Decoy family; demote unless corroborated by a decode chain or structural evidence"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "false-positive-decoy-placeholder",
+      "family": "false-positive-decoy",
+      "match": {
+        "all": [
+          {
+            "field": "decoded_text",
+            "op": "regex",
+            "value": "^(?:todo|tbd|example|placeholder|sample|none|null|true|false|test|testing|demo|n/?a|unknown|untitled)$"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "CTF-Sloper false-positive demotion catalog (placeholders)",
+        "date": "2026-12-21",
+        "control": "Decoy family"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "false-positive-decoy-lorem",
+      "family": "false-positive-decoy",
+      "match": {
+        "all": [
+          {
+            "field": "decoded_text",
+            "op": "regex",
+            "value": "^lorem ipsum"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "CTF-Sloper false-positive demotion catalog (template/example strings)",
+        "date": "2026-12-21",
+        "control": "Decoy family"
+      },
+      "confidence": "MEDIUM",
+      "added": "2026-12-21"
+    },
+    {
+      "id": "false-positive-decoy-version",
+      "family": "false-positive-decoy",
+      "match": {
+        "all": [
+          {
+            "field": "decoded_text",
+            "op": "regex",
+            "value": "^v?\\d+\\.\\d+(?:\\.\\d+)?(?:-[a-z0-9.]+)?$"
+          }
+        ]
+      },
+      "action": "demote",
+      "severity_effect": "INFO",
+      "provenance": {
+        "source": "CTF-Sloper false-positive demotion catalog (short version strings)",
+        "date": "2026-12-21",
+        "control": "Decoy family"
+      },
+      "confidence": "LOW",
+      "added": "2026-12-21"
+    }
+  ]
+}

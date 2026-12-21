@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stegosaurus"
+version = "1.0.0"
+description = "Exhaustive steganographic analysis of arbitrary files (H.264 SEI forensics, media/container/AI-artifact analysis)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+crypto = ["cryptography>=41"]
+test = ["pytest>=7"]
+
+[project.scripts]
+stego = "stegosaurus.cli:entrypoint"
+
+[tool.setuptools.packages.find]
+include = ["stegosaurus*"]
+
+[tool.setuptools.package-data]
+stegosaurus = ["registry_data/*.json", "registry_data/*.pem"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

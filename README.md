@@ -1,0 +1,240 @@
+# Stegosaurus
+
+**Exhaustive steganographic analysis of any file** — implementation of
+`reviewed-plan.md` rev 18 (2026-12-21).
+
+Stegosaurus identifies content by magic bytes and structure (never by filename),
+runs file-agnostic triage, dispatches every format module that applies
+(polyglot-aware), recursively analyses carved/embedded artifacts, adjudicates
+findings against a versioned known-benign/known-attack registry, and emits a
+graded report with mandatory coverage records.  The flagship module is
+**custom SEI injection detection in H.264 bitstreams** (§5 of the plan).
+
+`plan.md` and `reviewed-plan.md` are left untouched.
+
+---
+
+## Quick start
+
+```sh
+# single file (human report)
+./stego suspect.mp4
+
+# machine JSON (use '-' for stdout), SARIF for CI
+./stego --json report.json --sarif report.sarif suspect.mp4
+
+# batch: directory (or several files) — per-file isolated workers, aggregate report
+./stego --json batch.json corpus_dir/
+
+# pick a statistical fusion threshold (default 0.2; 0.25 FP-priority, 0.15 FN-priority)
+./stego --threshold 0.15 image.png
+
+# user marker regexes are highlighted/escalated across all modules
+./stego --marker 'ANU\{[^}]+\}' challenge.bin
+
+# keep artifacts and the private workdir
+./stego --workdir ./work --json report.json suspect.png
+
+# compare against a claimed-clean cover, or give a benign reference corpus
+./stego --cover original.wav suspect.wav
+./stego --reference-corpus ./benign_samples suspect.h264
+
+# list every registered check / rule ID
+./stego --list-checks
+```
+
+Requirements: Python 3.10+, `numpy` and `scipy` (analysis core).
+Optional: `cryptography` (signed registry updates), `Pillow` (extra image
+formats / GIF frames), and external CLI tools (`ffmpeg`, `ffprobe`, `exiftool`,
+`multimon-ng`, `stegseek`/`steghide`, `tools/mp4ff/mp4ff-nallister`).  Missing
+external tools are skipped with an explicit coverage note — never a crash, and
+never silently reported as clean.
+
+---
+
+## Exit codes and verdicts
+
+| Exit | Meaning |
+|---|---|
+| 0 | no finding at LOW+ (CLEAN or INFO-only / BENIGN-MARKERS) |
+| 1 | any LOW finding |
+| 2 | any MEDIUM finding |
+| 3 | any HIGH finding |
+| 4 | operational error, or verdict `ERROR-INCOMPLETE` (missing mandatory coverage; `--strict-coverage` upgrades any gap to this) |
+
+Verdicts, highest precedence wins:
+`ERROR-INCOMPLETE` > `SUSPECTED-STEGO` > `ANOMALOUS` > `BENIGN-MARKERS` > `CLEAN`.
+A plain-language 3-level summary (`found` / `unclear` / `not-found`) is printed
+alongside.  `CLEAN` means "no evidence among the checks that ran", not proof of
+cleanliness; the report states the transport-fragility caveat (metadata
+stripping / lossy re-encoding can destroy payloads).
+
+Every report contains a mandatory `coverage` list.  Regular checks emit
+`ran | skipped | unavailable | n/a`; the mandatory AI-encoding attempt
+(Principle 7) emits `attempted | positive | negative | n/a | unavailable` with
+a `partial` flag (true = statistical/fingerprint battery only, no learned
+detector).  See `stegosaurus/checks.py` for every declared check.
+
+---
+
+## What is implemented
+
+Pipeline: **intake → identify → triage → dispatch → modules → recurse →
+adjudicate → report** (§3.1).
+
+- **Intake / forensic hygiene** — working copy in a private (`0700`) workdir,
+  target opened read-only, SHA-256/MD5/SHA-1 before and after (mismatch is an
+  operational error), bounded memory (`--max-bytes`, mmap for large files),
+  streaming hashes, recursion depth/size/artifact caps.
+- **Content-first identification** — polyglot-aware magic/structural detection;
+  extension-vs-content mismatch is a LOW finding.
+- **Triage (§4)** — entropy (global, chi-square, serial correlation, windowed
+  spikes/valleys), overlay/trailing data after every known structural EOF,
+  validated embedded-signature carving with recursion, blob hunting
+  (base64/base32/hex/base85 decode chains, single-byte XOR probes, hash-type
+  identification, strings, user markers), padding/repetition anomalies,
+  optional exiftool metadata adapter.
+- **H.264 / HEVC bitstream (§5)** — Annex-B and AVCC framing, full NAL
+  inventory, real SPS parsing (profile/level/resolution), spec-grade Annex-D SEI
+  parser (0xFF continuation sizes, multi-message NALs, truncated tolerance,
+  type-5 UUID, type-4, pic_timing, recovery_point, time_code 136, mastering
+  display 137, empty type-128 trailer, unknown types), and the complete §5.3
+  heuristic battery: UUID shape forensics (version/variant, fixed 14-byte
+  prefix + varying tail), registry matching (x264, YouTube stamp namespace and
+  known tails/serials, Microsoft/C2PA prefixes), payload structure
+  interpretation (ASCII, decimal serial, Snowflake epoch tests, factorization +
+  Miller-Rabin, hash families, zlib, embedded file magic, base64), cadence vs
+  IDR/GOP structure, emission-mode fingerprinting, fabricated/borrowed x264
+  signature classification (stub alone = LOW, never HIGH; stub + platform
+  evidence = INFO), placement checks (mid-GOP, one-off, conflicting SPS),
+  reference-corpus negative control, payload extraction/recursion.
+  MP4 sample extraction (progressive `stsz/stsc/stco/stts` + fragmented
+  `moof/trun`) feeds the same analyzer.  A recognized H.264 stream whose SEI
+  parser cannot run yields `ERROR-INCOMPLETE`.
+- **MP4 / ISOBMFF** — box-tree walk, size arithmetic, unknown/uuid/duplicate
+  boxes, trailing data, creation_time epoch checks, edit lists, track /
+  chapter / subtitle / attachment hiding, metadata blob scanning, ffprobe
+  cross-check, optional ffmpeg per-frame entropy/residual battery, extracted
+  audio track analysis, optional `mp4ff-nallister` cross-validation.
+- **Images** — PNG chunk walk + text-chunk blobs + CRC + wrong-height repair
+  into the workdir; JPEG segment census, APPn/COM anomalies, quantization-table
+  fingerprinting, jdvrif tags (`KDF5`, `RQSLAY*`, `JXSTEG*`); GIF block walk /
+  comments / per-frame outlier analysis; BMP/TIFF/WebP structure and overlays;
+  LSB statistics (Westfeld–Pfitzmann chi-square, Fridrich RS, Dumitrescu SPA,
+  primary sets, pair-of-values; StegExpose-style fusion with one threshold and
+  message-length estimate), LSB decode search (channel order × bit plane,
+  `STEG` sentinel packet), chroma (Cb/Cr) statistics, alpha / transparent-pixel
+  checks, experimental QIM lattice and gated RS(255,*) syndrome probing,
+  cover comparison (PSNR/MSE/LSB correlation), steghide/stegseek adapter.
+- **Audio** — WAV RIFF chunk census/overlays, FLAC metadata blocks,
+  MP3 ID3/Xing/frame census and trailing data, Ogg pages, AIFF/AU; PCM LSB
+  statistics/decode; Goertzel DTMF decoding; optional `multimon-ng`; spectral
+  checks; the HIFI-Stego/BirdsSong **generative fingerprint battery** (int16
+  rail samples, digital silence, hard bandwidth edges, dual-mono, onset
+  regularity, MFCC/JS/nearest-frame reference matching, cover band-gain and
+  hop-quantization differentials).
+- **Text / documents** — zero-width, Unicode-tag, bidi, homoglyph, whitespace /
+  SNOW-style, mixed line endings; HTML/XML/SVG hidden elements, comments,
+  data-URI decoding; PDF structure, incremental ghosts, Flate streams,
+  JavaScript/action indicators, embedded-file extraction; OOXML (customXml,
+  hidden slides/sheets, VBA, embeddings, external relationships); EPUB;
+  TTF/OTF/WOFF/WOFF2 tables, name tables, trailing data; EML/MBOX MIME
+  attachments and header anomalies; RTF `\objdata`; OLE light pass.
+- **Archives** — ZIP EOCD/central-directory/local-header consistency, hidden
+  local entries, comment payloads, path traversal, zip-bomb ratio, bounded entry
+  recursion; tar + overlay; gzip/bzip2/xz decompression + trailing-data
+  recursion; 7z/rar header sanity.
+- **Network captures** — pcap/pcapng block walks, trailing data, capture
+  comments, payload strings/base64 blobs, cleartext credential inventory,
+  DNS-label tunnel heuristic, IP-ID/TTL header-field channel tests.
+- **Executables** — ELF/PE structure, section entropy, unusual sections,
+  overlays; Mach-O header sanity.
+- **AI model artifacts / latent channels (§7/§8, P4.5)** — safetensors (header
+  JSON, offset bounds/overlaps, dtype/metadata blobs, trailing data, tensor
+  sampling), GGUF metadata/tensor-info walk + trailing data + float tensor
+  sampling, ONNX protobuf walk/strings, NPY arrays, and the `.npcap v1` format
+  (magic/header/CRC32/packet census, tail-subspace Marchenko–Pastur /
+  Tracy–Widom edge test, QIM lattice, spectral tail).  Tensor detectors are
+  **EXPERIMENTAL** and capped at MEDIUM.
+- **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
+  checks, hbin/cell walk, `sk` security-descriptor analysis,
+  `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
+  sk-stash dedup-defeat trailer detection, app-hive namespace hints; raw NTFS
+  volume image scan for named `$DATA` alternate data streams.
+- **Registry (§6)** — data-driven bundled registry (`stegosaurus/registry_data/
+  registry.json`) with explicit `match`/`action`/`severity_effect`/`provenance`
+  and `review_by`; bidirectional demote / escalate / cap-severity; demotions cap
+  severity, never erase findings.  User extensions via `--registry-extra`
+  (unsigned, tagged).  Optional signed fetch (`--registry-update`) verifies a
+  detached Ed25519 signature against the pinned key
+  (`stegosaurus/registry_data/registry_pubkey.pem`), fails closed, and never
+  blocks analysis.  `tools/sign_registry.py` creates signed envelopes.
+- **Reporting (§10)** — human text, versioned JSON (`schema_version 1.1`),
+  SARIF 2.1.0, normalized golden diffing (`--normalize-golden`), batch aggregate
+  reports, artifacts (decoded blobs, overlays, repaired files, trailing data,
+  extracted attachments) persisted under the workdir.
+
+---
+
+## Registry updates
+
+```sh
+# sign a registry document (development key is tools/registry-signing-key.pem)
+python3 tools/sign_registry.py stegosaurus/registry_data/registry.json \
+        tools/registry-signing-key.pem /tmp/registry-envelope.json
+
+# consume via stego (URL or file://)
+./stego --registry-update file:///tmp/registry-envelope.json suspect.mp4
+```
+
+A malformed or badly signed envelope is rejected and the bundled registry is
+kept (reported in `registry_notes`).
+
+---
+
+## Tests
+
+```sh
+python3 -m pytest tests
+```
+
+The suite (106 tests) covers: verdict/exit-code precedence; report schema and
+mandatory coverage; read-only target hygiene; registry schema, user extensions,
+demotion/escalation and Ed25519 verification; H.264 real-x264, YouTube-stamp,
+unknown-UUID, payload-bearing, embedded-ZIP, stub-alone, cadence, AVCC, MP4
+sample-extraction and overlay fixtures; image LSB statistics/decode, polyglot
+PNG+ZIP, wrong-height repair, alpha, cover-diff, QIM/RS units; audio ground
+truth from `HIFI-Stego/Samples` (clean vs neural stego, cover differential),
+LSB payloads, DTMF, compressed formats; text/document stego and formats;
+archives/ELF/PE; safetensors/NPCAP/NPY/GGUF/ONNX; registry hive sk-stash
+fixtures and NTFS ADS; AI coverage presence for every carrier class; malformed /
+truncated / fuzz-style inputs; deep-polyglot recursion bounds; batch mode;
+SARIF; golden normalization; symlink/unreadable paths.
+
+---
+
+## Known limits / calibration notes (honest coverage)
+
+- Statistical thresholds are shipped with the published StegExpose defaults
+  (0.2 / 0.25 / 0.15) and are **EXPERIMENTAL** pending the §9 holdout
+  calibration corpus.  Audio LSB statistics require a higher fused score
+  (>0.5) because smooth natural waveforms already equalise PoV pairs; the
+  authoritative audio-LSB signal is the decoded payload.
+- AI-encoding detection is a **partial** battery unless a learned probe is
+  supplied (`--ai-probe-model` for the image residual-feature model); coverage
+  records always say so via `partial: true`.
+- Tensor-domain rules (spectral tail, QIM lattice, RMT bulk, `.npcap` edge)
+  follow `neuralese-stego-sspj` (probes, not security proofs; zero external
+  reproductions) and are capped at MEDIUM.
+- `--gpu` is an opt-in hint that adds `-hwaccel auto` to ffmpeg calls; CPU
+  remains the default.
+- Steghide content detection requires `stegseek`/`steghide`; without them the
+  coverage note explicitly says statistical silence is not evidence of
+  cleanliness against steghide.
+- ONNX tensor initializers are not decoded (metadata/string probes only);
+  GGUF quantized tensors are not dequantized; OLE/CFB directory parsing is a
+  light pass; NTFS slack space is not parsed; HEVC support covers SEI framing
+  and the same heuristics but is less battle-tested than H.264.
+- Optional external tools (`ffmpeg`, `exiftool`, `multimon-ng`, `stegseek`,
+  `mp4ff-nallister`, …) are never required; their absence is recorded as a
+  coverage gap.
