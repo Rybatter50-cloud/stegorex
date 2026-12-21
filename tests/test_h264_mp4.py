@@ -253,3 +253,51 @@ def test_hevc_x265_real_streams_are_benign(tmp_path):
         assert rep2["verdict"] == "BENIGN-MARKERS"
         f2 = findings_for(rep2, "HEVC-SEI-001") or findings_for(rep2, "H264-SEI-001")
         assert f2 and f2[0]["registry_match"]["entry_id"] == "sei-x265-real-encoder"
+
+
+def test_stray_start_codes_in_binary_containers_not_annexb():
+    """Regression (bug: HEVC-SEI false-positive storm).
+
+    Isolated 1-2 start codes inside compressed (PNG IDAT) or PCM (WAV)
+    payloads used to be identified as raw Annex-B video, because the
+    permissive HEVC NAL-type check passes ~64% of arbitrary bytes. The
+    dispatcher then ran the SEI parser over non-video data, emitting
+    hundreds of bogus LOW findings. A valid Annex-B stream always has
+    >= 3 NAL units (parameter sets + at least one picture).
+    """
+    from stegosaurus_rex.identify import identify
+
+    filler = b"\x55\xAA" * 4096  # contains no zero bytes -> no stray start codes
+
+    # PNG-like payload with a single stray start code mid-file
+    png = b"\x89PNG\r\n\x1a\n" + filler + b"\x00\x00\x01\x51" + filler
+    fids = {o.format_id for o in identify(png)}
+    assert "png" in fids
+    assert not ({"hevc-annexb", "h264-annexb"} & fids), fids
+
+    # WAV-like payload with two stray start codes whose header bytes look
+    # like HEVC types 0 and 40 (the exact pattern observed on fixtures)
+    wav = (b"RIFF" + (2 * len(filler) + 30).to_bytes(4, "little") + b"WAVE"
+           + filler[:14] + b"\x00\x00\x01\x00" + filler
+           + b"\x00\x00\x01\x51" + filler)
+    fids = {o.format_id for o in identify(wav)}
+    assert "wav" in fids
+    assert not ({"hevc-annexb", "h264-annexb"} & fids), fids
+
+
+def test_minimal_annexb_streams_still_identified():
+    """Positive control: genuine NAL sequences are still detected."""
+    from stegosaurus_rex.identify import identify
+
+    # synthetic H.264: SPS + PPS + SEI + slices (util.h264_stream)
+    stream = h264_stream([(0, sei_nal([(5, b"x264 - core 165\x00")]))],
+                         n_idr=2, n_nonidr=1)
+    fids = {o.format_id for o in identify(stream)}
+    assert "h264-annexb" in fids, fids
+
+    # synthetic HEVC: VPS + SPS + PPS + two slices (4-byte start codes)
+    def nal(t):
+        return b"\x00\x00\x00\x01" + bytes([(t << 1) & 0x7E, 0x01]) + b"\x00" * 16
+    hevc = b"".join(nal(t) for t in (32, 33, 34, 1, 1))
+    fids = {o.format_id for o in identify(hevc)}
+    assert "hevc-annexb" in fids, fids

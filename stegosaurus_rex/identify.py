@@ -326,7 +326,14 @@ def identify(data: bytes, filename: Optional[str] = None) -> list:
 
     # --- raw H.264 / HEVC (Annex B and AVCC) ----------------------------
     hdr = _annexb_nal_headers(data[: min(n, 4 << 20)], 64)
-    if hdr:
+    # A valid Annex-B elementary stream always contains at least three NAL
+    # units (parameter sets SPS/PPS, plus VPS for HEVC, plus at least one
+    # coded picture). Isolated one- or two-start-code "hits" inside
+    # compressed or PCM payloads (PNG IDAT, WAV data) are statistical noise:
+    # the permissive HEVC type check below passes ~64% of arbitrary bytes,
+    # so a stray 00 00 01 followed by one byte can fake a stream (observed
+    # on Pictograph PNGs and WAV fixtures). Require a real NAL sequence.
+    if len(hdr) >= 3:
         h264 = sum(1 for b in hdr if _is_h264_nal_types(b))
         hevc = sum(1 for b in hdr if _is_hevc_nal_types(b))
         all_hevc = all(_is_hevc_nal_types(b) for b in hdr)
