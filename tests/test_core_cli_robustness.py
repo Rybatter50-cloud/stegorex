@@ -25,7 +25,7 @@ REQUIRED_REPORT_KEYS = {
 # ---------------------------------------------------------------------------
 
 def test_verdict_precedence_unit():
-    from stegosaurus.model import compute_verdict, compute_exit_code
+    from stegosaurus_rex.model import compute_verdict, compute_exit_code
     f_low = {"severity": "LOW", "category": "structure"}
     f_med_stego = {"severity": "MEDIUM", "category": "stego"}
     f_med_struct = {"severity": "MEDIUM", "category": "structure"}
@@ -91,7 +91,7 @@ def test_user_marker_regex_escalates(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_bundled_registry_schema():
-    from stegosaurus.registry import load_registry, BUNDLED_REGISTRY
+    from stegosaurus_rex.registry import load_registry, BUNDLED_REGISTRY
     with open(BUNDLED_REGISTRY) as fh:
         doc = json.load(fh)
     for e in doc["entries"]:
@@ -111,7 +111,7 @@ def test_bundled_registry_schema():
 
 
 def test_user_registry_extension_and_override(tmp_path):
-    from stegosaurus.registry import load_registry
+    from stegosaurus_rex.registry import load_registry
     extra = {
         "registry_version": "test-extra",
         "entries": [{
@@ -140,7 +140,7 @@ def test_user_registry_extension_and_override(tmp_path):
 
 
 def test_registry_signed_update_fail_closed(tmp_path):
-    from stegosaurus.registry import load_registry
+    from stegosaurus_rex.registry import load_registry
     # unreachable update URL must never block analysis; bundled registry stays
     reg = load_registry(update_url="http://127.0.0.1:9/registry.json")
     assert reg.version == "1.0.0"
@@ -150,9 +150,9 @@ def test_registry_signed_update_fail_closed(tmp_path):
 def test_registry_ed25519_verify_unit():
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives import serialization
-    from stegosaurus.registry import _verify_detached, load_registry
-    from stegosaurus.utils import canonical_json_bytes
-    with open(__import__("stegosaurus.registry", fromlist=["BUNDLED_REGISTRY"]).BUNDLED_REGISTRY) as fh:
+    from stegosaurus_rex.registry import _verify_detached, load_registry
+    from stegosaurus_rex.utils import canonical_json_bytes
+    with open(__import__("stegosaurus_rex.registry", fromlist=["BUNDLED_REGISTRY"]).BUNDLED_REGISTRY) as fh:
         doc = json.load(fh)
     key = Ed25519PrivateKey.generate()
     pem = key.public_key().public_bytes(serialization.Encoding.PEM,
@@ -215,7 +215,7 @@ def test_cli_reports_sarif_and_golden_normalisation(tmp_path):
     assert s["runs"][0]["results"]
     assert any(res["ruleId"].startswith("H264-SEI") for res in s["runs"][0]["results"])
     # golden normalisation: two runs compare equal after normalisation
-    from stegosaurus.model import normalize_for_golden
+    from stegosaurus_rex.model import normalize_for_golden
     d2 = analyze(p)
     assert normalize_for_golden(d) == normalize_for_golden(d2)
     # CLI --normalize-golden still emits JSON
@@ -265,7 +265,7 @@ def test_cli_list_checks_and_version():
                 "REGF-ACE", "PCAP-IPID"):
         assert cid in text
     r = run_cli(["--version"])
-    assert r.returncode == 0 and b"stegosaurus" in r.stdout.lower()
+    assert r.returncode == 0 and b"stegosaurus-rex" in r.stdout.lower()
 
 
 def test_cli_workdir_and_artifacts(tmp_path):

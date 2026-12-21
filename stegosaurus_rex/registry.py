@@ -284,7 +284,7 @@ def _try_signed_update(url: str, pubkey_pem: Optional[bytes]) -> tuple:
     if not pubkey_pem:
         return None, "registry update skipped: no pinned public key available (fail closed, bundled registry kept)"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "stegosaurus-registry"})
+        req = urllib.request.Request(url, headers={"User-Agent": "stegosaurus-rex-registry"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             payload = json.loads(resp.read(16 << 20).decode("utf-8"))
         doc = payload.get("registry")

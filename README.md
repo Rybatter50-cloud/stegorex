@@ -1,14 +1,17 @@
-# Stegosaurus
+# Stegosaurus Rex (stegosaurus-rex)
 
 **Exhaustive steganographic analysis of any file** — implementation of
 `reviewed-plan.md` rev 18 (2026-12-21).
 
-Stegosaurus identifies content by magic bytes and structure (never by filename),
+Stegosaurus Rex identifies content by magic bytes and structure (never by filename),
 runs file-agnostic triage, dispatches every format module that applies
 (polyglot-aware), recursively analyses carved/embedded artifacts, adjudicates
 findings against a versioned known-benign/known-attack registry, and emits a
 graded report with mandatory coverage records.  The flagship module is
 **custom SEI injection detection in H.264 bitstreams** (§5 of the plan).
+
+> Renamed from `stegosaurus` to `stegosaurus-rex` (package `stegosaurus_rex`,
+> CLI `stegorex`) to avoid collision with existing GitHub projects of the same name.
 
 `plan.md` and `reviewed-plan.md` are left untouched.
 
@@ -18,29 +21,29 @@ graded report with mandatory coverage records.  The flagship module is
 
 ```sh
 # single file (human report)
-./stego suspect.mp4
+./stegorex suspect.mp4
 
 # machine JSON (use '-' for stdout), SARIF for CI
-./stego --json report.json --sarif report.sarif suspect.mp4
+./stegorex --json report.json --sarif report.sarif suspect.mp4
 
 # batch: directory (or several files) — per-file isolated workers, aggregate report
-./stego --json batch.json corpus_dir/
+./stegorex --json batch.json corpus_dir/
 
 # pick a statistical fusion threshold (default 0.2; 0.25 FP-priority, 0.15 FN-priority)
-./stego --threshold 0.15 image.png
+./stegorex --threshold 0.15 image.png
 
 # user marker regexes are highlighted/escalated across all modules
-./stego --marker 'ANU\{[^}]+\}' challenge.bin
+./stegorex --marker 'ANU\{[^}]+\}' challenge.bin
 
 # keep artifacts and the private workdir
-./stego --workdir ./work --json report.json suspect.png
+./stegorex --workdir ./work --json report.json suspect.png
 
 # compare against a claimed-clean cover, or give a benign reference corpus
-./stego --cover original.wav suspect.wav
-./stego --reference-corpus ./benign_samples suspect.h264
+./stegorex --cover original.wav suspect.wav
+./stegorex --reference-corpus ./benign_samples suspect.h264
 
 # list every registered check / rule ID
-./stego --list-checks
+./stegorex --list-checks
 ```
 
 Requirements: Python 3.10+, `numpy` and `scipy` (analysis core).
@@ -73,7 +76,7 @@ Every report contains a mandatory `coverage` list.  Regular checks emit
 `ran | skipped | unavailable | n/a`; the mandatory AI-encoding attempt
 (Principle 7) emits `attempted | positive | negative | n/a | unavailable` with
 a `partial` flag (true = statistical/fingerprint battery only, no learned
-detector).  See `stegosaurus/checks.py` for every declared check.
+detector).  See `stegosaurus_rex/checks.py` for every declared check.
 
 ---
 
@@ -161,13 +164,13 @@ adjudicate → report** (§3.1).
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
   sk-stash dedup-defeat trailer detection, app-hive namespace hints; raw NTFS
   volume image scan for named `$DATA` alternate data streams.
-- **Registry (§6)** — data-driven bundled registry (`stegosaurus/registry_data/
+- **Registry (§6)** — data-driven bundled registry (`stegosaurus_rex/registry_data/
   registry.json`) with explicit `match`/`action`/`severity_effect`/`provenance`
   and `review_by`; bidirectional demote / escalate / cap-severity; demotions cap
   severity, never erase findings.  User extensions via `--registry-extra`
   (unsigned, tagged).  Optional signed fetch (`--registry-update`) verifies a
   detached Ed25519 signature against the pinned key
-  (`stegosaurus/registry_data/registry_pubkey.pem`), fails closed, and never
+  (`stegosaurus_rex/registry_data/registry_pubkey.pem`), fails closed, and never
   blocks analysis.  `tools/sign_registry.py` creates signed envelopes.
 - **Reporting (§10)** — human text, versioned JSON (`schema_version 1.1`),
   SARIF 2.1.0, normalized golden diffing (`--normalize-golden`), batch aggregate
@@ -179,12 +182,13 @@ adjudicate → report** (§3.1).
 ## Registry updates
 
 ```sh
-# sign a registry document (development key is tools/registry-signing-key.pem)
-python3 tools/sign_registry.py stegosaurus/registry_data/registry.json \
-        tools/registry-signing-key.pem /tmp/registry-envelope.json
+# sign a registry document with your Ed25519 private key PEM
+# (the workspace's development key is tools/registry-signing-key.pem)
+python3 tools/sign_registry.py stegosaurus_rex/registry_data/registry.json \
+        /path/to/registry-signing-key.pem /tmp/registry-envelope.json
 
-# consume via stego (URL or file://)
-./stego --registry-update file:///tmp/registry-envelope.json suspect.mp4
+# consume via stegorex (URL or file://)
+./stegorex --registry-update file:///tmp/registry-envelope.json suspect.mp4
 ```
 
 A malformed or badly signed envelope is rejected and the bundled registry is

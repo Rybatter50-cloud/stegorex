@@ -1,4 +1,4 @@
-"""Small, dependency-light helpers shared across Stegosaurus modules."""
+"""Small, dependency-light helpers shared across Stegosaurus Rex modules."""
 from __future__ import annotations
 
 import base64
@@ -664,7 +664,7 @@ def ensure_private_dir(path: str) -> str:
     return path
 
 
-def make_workdir(prefix: str = "stegosaurus-") -> str:
+def make_workdir(prefix: str = "stegosaurus-rex-") -> str:
     return tempfile.mkdtemp(prefix=prefix)
 
 

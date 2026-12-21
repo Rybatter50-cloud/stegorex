@@ -60,7 +60,7 @@ def render_file_text(report: dict, indent: str = "") -> str:
     lines = []
     inp = report.get("input", {})
     lines.append(f"{'=' * 78}")
-    lines.append(f"STEGOSAURUS {report.get('tool_version', TOOL_VERSION)} — analysis report")
+    lines.append(f"STEGOSAURUS-REX {report.get('tool_version', TOOL_VERSION)} — analysis report")
     lines.append(f"{'=' * 78}")
     lines.append(f"Input: {inp.get('path')}  ({inp.get('size')} bytes)")
     hashes = inp.get("hashes") or {}
@@ -166,7 +166,7 @@ def render_file_text(report: dict, indent: str = "") -> str:
 def render_batch_text(batch: dict) -> str:
     lines = []
     lines.append("=" * 78)
-    lines.append(f"STEGOSAURUS {batch.get('tool_version', TOOL_VERSION)} — batch report")
+    lines.append(f"STEGOSAURUS-REX {batch.get('tool_version', TOOL_VERSION)} — batch report")
     lines.append("=" * 78)
     agg = batch.get("aggregate", {})
     lines.append(f"Files analysed: {agg.get('files')}")
@@ -238,7 +238,7 @@ def render_sarif(report: dict) -> dict:
                 "driver": {
                     "name": TOOL_NAME,
                     "version": TOOL_VERSION,
-                    "informationUri": "https://example.invalid/stegosaurus",
+                    "informationUri": "https://github.com/Rybatter50-cloud/stegosaurus-rex",
                     "rules": list(rules.values()),
                 }
             },

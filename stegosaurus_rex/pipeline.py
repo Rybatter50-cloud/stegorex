@@ -46,7 +46,7 @@ class Analyzer:
             self.work_root = utils.ensure_private_dir(os.path.abspath(self.options.workdir))
             self._owns_work_root = False
         else:
-            self.work_root = tempfile.mkdtemp(prefix="stegosaurus-")
+            self.work_root = tempfile.mkdtemp(prefix="stegosaurus-rex-")
             self._owns_work_root = True
         self._counter = 0
         self.seen_hashes = {}

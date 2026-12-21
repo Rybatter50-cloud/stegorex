@@ -1,4 +1,4 @@
-"""Test fixture builders for Stegosaurus (pure Python, no external assets needed)."""
+"""Test fixture builders for Stegosaurus Rex (pure Python, no external assets needed)."""
 from __future__ import annotations
 
 import base64

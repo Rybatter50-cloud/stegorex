@@ -28,13 +28,13 @@ def test_clean_png_is_clean_and_ai_covered(tmp_path):
 
 def test_lsb_text_payload_detected(tmp_path):
     rgb = cover_rgb(128, 128, seed=4)
-    secret = b"Stegosaurus LSB channel speaking with a hidden message.\n"
+    secret = b"Stegosaurus Rex LSB channel speaking with a hidden message.\n"
     p = tmp_path / "lsb.png"
     p.write_bytes(_png_bytes(embed_lsb_text(rgb, secret)))
     rep = analyze(p)
     f = findings_for(rep, "IMG-LSB-003")
     assert f and f[0]["severity"] == "MEDIUM"
-    assert "Stegosaurus LSB channel" in f[0]["title"]
+    assert "Stegosaurus Rex LSB channel" in f[0]["title"]
     assert rep["verdict"] == "SUSPECTED-STEGO"
     assert rep["exit_code"] == 2
 
@@ -166,7 +166,7 @@ def test_jpeg_trailing_and_comment(tmp_path):
 
 
 def test_qim_dct_integer_lattice_unit():
-    from stegosaurus.formats import stats
+    from stegosaurus_rex.formats import stats
     rng = np.random.default_rng(12)
     base = rng.normal(0, 30, 20000)
     clean = stats.integer_lattice_alignment(base)
@@ -177,7 +177,7 @@ def test_qim_dct_integer_lattice_unit():
 
 
 def test_stats_fusion_and_rs_syndrome_unit():
-    from stegosaurus.formats import stats
+    from stegosaurus_rex.formats import stats
     rgb = cover_rgb(96, 96, seed=13)
     clean = stats.analyze_channels({"R": rgb[:, :, 0], "G": rgb[:, :, 1], "B": rgb[:, :, 2]})
     stego_rgb = embed_lsb_bits(rgb)
@@ -194,7 +194,7 @@ def test_stats_fusion_and_rs_syndrome_unit():
 
 
 def test_spectral_tail_and_rmt_unit():
-    from stegosaurus.formats import stats
+    from stegosaurus_rex.formats import stats
     rng = np.random.default_rng(15)
     gauss = rng.normal(0, 1, (256, 64))
     clean_t = stats.spectral_tail(gauss)

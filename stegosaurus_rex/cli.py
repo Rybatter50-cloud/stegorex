@@ -1,4 +1,4 @@
-"""Command-line interface for Stegosaurus (`stego`)."""
+"""Command-line interface for Stegosaurus Rex (`stegorex`)."""
 from __future__ import annotations
 
 import argparse
@@ -24,8 +24,8 @@ KNOWN_MODULES = {"triage", "h264", "mp4", "images", "audio", "textdoc", "archive
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="stego",
-        description="Stegosaurus — exhaustive steganographic analysis of any file "
+        prog="stegorex",
+        description="Stegosaurus Rex — exhaustive steganographic analysis of any file "
                     "(reviewed-plan rev 18 implementation).",
         epilog="Exit codes: 0 clean/INFO-only, 1 any LOW+, 2 any MEDIUM+, 3 any HIGH, "
                "4 operational error / ERROR-INCOMPLETE.",
@@ -200,7 +200,7 @@ def _collect_targets(targets: list) -> list:
 
 
 def _worker_cmd(args, target: str, json_path: str, workdir: Optional[str]) -> list:
-    cmd = [sys.executable, "-m", "stegosaurus", "--worker-mode", "--worker-json", json_path,
+    cmd = [sys.executable, "-m", "stegosaurus_rex", "--worker-mode", "--worker-json", json_path,
            "--no-text", "--quiet",
            "--max-bytes", str(args.max_bytes), "--timeout", str(args.timeout),
            "--recursion-depth", str(args.recursion_depth),
@@ -255,7 +255,7 @@ def run_batch(args, targets: list, markers: list) -> dict:
         wd = None
         if batch_workdir:
             wd = utils.ensure_private_dir(os.path.join(batch_workdir, f"file_{idx}"))
-        with tempfile.NamedTemporaryFile(prefix="stego-batch-", suffix=".json", delete=False) as tf:
+        with tempfile.NamedTemporaryFile(prefix="stegorex-batch-", suffix=".json", delete=False) as tf:
             json_path = tf.name
         try:
             cmd = _worker_cmd(args, os.path.abspath(target), json_path, wd)
@@ -344,7 +344,7 @@ def main(argv: Optional[list] = None) -> int:
         markers = _compile_markers(args.marker or [])
         options = _options_from_args(args, markers)
     except ValueError as exc:
-        print(f"stego: error: {exc}", file=sys.stderr)
+        print(f"stegorex: error: {exc}", file=sys.stderr)
         return 4
 
     # Internal worker mode: analyse exactly one file, write JSON, no text.
@@ -357,7 +357,7 @@ def main(argv: Optional[list] = None) -> int:
             analyzer.cleanup()
             return int(rep.get("exit_code", 4))
         except Exception as exc:  # noqa: BLE001
-            print(f"stego worker error: {type(exc).__name__}: {exc}", file=sys.stderr)
+            print(f"stegorex worker error: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 4
 
     # Batch mode: multiple targets or a directory target
@@ -372,7 +372,7 @@ def main(argv: Optional[list] = None) -> int:
     try:
         analyzer = Analyzer(options)
     except Exception as exc:  # noqa: BLE001
-        print(f"stego: failed to initialise analyzer: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(f"stegorex: failed to initialise analyzer: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 4
     try:
         report = analyzer.analyze_path(targets[0])

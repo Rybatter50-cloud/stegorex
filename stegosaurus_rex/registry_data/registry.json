@@ -2,7 +2,7 @@
   "schema_version": 1,
   "registry_version": "1.0.0",
   "generated_at": "2026-12-21",
-  "description": "Bundled known-benign / known-attack fingerprint registry for Stegosaurus. Bidirectional: each entry declares its action explicitly.",
+  "description": "Bundled known-benign / known-attack fingerprint registry for Stegosaurus Rex. Bidirectional: each entry declares its action explicitly.",
   "entries": [
     {
       "id": "sei-x264-real-encoder",

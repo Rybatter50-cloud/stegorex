@@ -1,10 +1,10 @@
-"""Stegosaurus — exhaustive steganographic analysis of arbitrary files.
+"""Stegosaurus Rex (stegosaurus-rex) — exhaustive steganographic analysis of arbitrary files.
 
 Implements reviewed-plan.md rev 18 (2026-12-21).
 """
 
-TOOL_NAME = "stegosaurus"
-TOOL_VERSION = "1.0.0"
+TOOL_NAME = "stegosaurus-rex"
+TOOL_VERSION = "1.1.0"
 RULESET_VERSION = "1.0.0"
 SCHEMA_VERSION = "1.1"
 

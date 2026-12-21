@@ -9,8 +9,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from stegosaurus.context import AnalysisOptions  # noqa: E402
-from stegosaurus.pipeline import Analyzer  # noqa: E402
+from stegosaurus_rex.context import AnalysisOptions  # noqa: E402
+from stegosaurus_rex.pipeline import Analyzer  # noqa: E402
 
 
 def analyze(path, **kwargs):
@@ -26,7 +26,7 @@ def analyze(path, **kwargs):
 def run_cli(args, timeout=150):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
-    return subprocess.run([sys.executable, "-m", "stegosaurus", *map(str, args)],
+    return subprocess.run([sys.executable, "-m", "stegosaurus_rex", *map(str, args)],
                           cwd=str(ROOT), capture_output=True, timeout=timeout, env=env)
 
 
