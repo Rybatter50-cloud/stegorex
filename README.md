@@ -29,7 +29,7 @@ graded report with mandatory coverage records.  The flagship module is
 # batch: directory (or several files) — per-file isolated workers, aggregate report
 ./stegorex --json batch.json corpus_dir/
 
-# pick a statistical fusion threshold (default 0.2; 0.25 FP-priority, 0.15 FN-priority)
+# pick a statistical fusion threshold (default 0.10, corpus-calibrated; 0.25 FP-priority, 0.05 FN-priority)
 ./stegorex --threshold 0.15 image.png
 
 # user marker regexes are highlighted/escalated across all modules
@@ -124,8 +124,10 @@ adjudicate → report** (§3.1).
   fingerprinting, jdvrif tags (`KDF5`, `RQSLAY*`, `JXSTEG*`); GIF block walk /
   comments / per-frame outlier analysis; BMP/TIFF/WebP structure and overlays;
   LSB statistics (Westfeld–Pfitzmann chi-square, Fridrich RS, Dumitrescu SPA,
-  primary sets, pair-of-values; StegExpose-style fusion with one threshold and
-  message-length estimate), LSB decode search (channel order × bit plane,
+  primary sets, pair-of-values; fusion of the calibrated rate estimators —
+  SPA + primary sets — with one threshold and message-length estimate;
+  chi-square/RS/PoV kept as evidence and attribution), LSB decode search
+  (channel order × bit plane,
   `STEG` sentinel packet), chroma (Cb/Cr) statistics, alpha / transparent-pixel
   checks, experimental QIM lattice and gated RS(255,*) syndrome probing,
   cover comparison (PSNR/MSE/LSB correlation), steghide/stegseek adapter.
@@ -219,11 +221,14 @@ SARIF; golden normalization; symlink/unreadable paths.
 
 ## Known limits / calibration notes (honest coverage)
 
-- Statistical thresholds are shipped with the published StegExpose defaults
-  (0.2 / 0.25 / 0.15) and are **EXPERIMENTAL** pending the §9 holdout
-  calibration corpus.  Audio LSB statistics require a higher fused score
-  (>0.5) because smooth natural waveforms already equalise PoV pairs; the
-  authoritative audio-LSB signal is the decoded payload.
+- The image statistical fusion threshold is corpus-calibrated (default 0.10,
+  measured on a 134-image labelled corpus; benign fusion peaked at 0.024 and
+  every stat-visible stego file scored ≥ 0.11).  It remains **EXPERIMENTAL**
+  pending broader holdout calibration, and per-device tuning via
+  `--cover` / `--reference-corpus` is still recommended.  Audio LSB statistics
+  require a higher fused score (>0.5) because smooth natural waveforms already
+  equalise PoV pairs; the authoritative audio-LSB signal is the decoded
+  payload.
 - AI-encoding detection is a **partial** battery unless a learned probe is
   supplied (`--ai-probe-model` for the image residual-feature model); coverage
   records always say so via `partial: true`.

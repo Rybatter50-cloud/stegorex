@@ -55,8 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="total carved bytes cap for recursion (default 64 MiB)")
     budget.add_argument("--strict-coverage", action="store_true",
                         help="any coverage gap upgrades the verdict to ERROR-INCOMPLETE (exit 4)")
-    budget.add_argument("--threshold", type=float, default=0.2,
-                        help="statistical fusion threshold (default 0.2; 0.25 FP-priority, 0.15 FN-priority)")
+    budget.add_argument("--threshold", type=float, default=0.10,
+                        help="statistical fusion threshold (default 0.10, calibrated on a "
+                             "labelled corpus; 0.25 FP-priority, 0.05 FN-priority)")
     sel = p.add_argument_group("module selection & hints")
     sel.add_argument("--modules", default=None,
                      help="comma-separated list of modules to run (default: all)")

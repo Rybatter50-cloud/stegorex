@@ -28,7 +28,7 @@ class AnalysisOptions:
     max_carved_bytes: int = 64 << 20
     max_artifacts: int = 64
     max_children: int = 64
-    stat_threshold: float = 0.2
+    stat_threshold: float = 0.10
     strict_coverage: bool = False
     markers: list = field(default_factory=list)
     modules: Optional[set] = None  # None = all

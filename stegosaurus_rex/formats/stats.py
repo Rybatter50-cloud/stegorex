@@ -284,29 +284,56 @@ def primary_sets_channel(chan: np.ndarray) -> dict:
 
 
 def analyze_channel(chan: np.ndarray) -> dict:
+    """Per-channel LSB statistics + calibrated fusion score.
+
+    Fusion composition (calibrated 2026-12 on the 134-image labelled corpus in
+    test-corpus/calibration_dataset.csv): the fusion score is the mean of the
+    available *rate-estimator* detectors — SPA and primary sets (separate AUCs
+    0.76 / 0.77 stego-vs-benign there).  Chi-square and pair-of-values are
+    still computed (evidence, attribution, coverage) but deliberately excluded
+    from the mean:
+
+    - the block-mean chi-square p-value sits at ~0.95 for BOTH benign and stego
+      natural images (AUC 0.50): 1024-sample blocks give the chi-square test no
+      statistical power, so it acted as a ~0.24 constant offset that saturated
+      the 0.2 threshold and flagged 100% of the corpus;
+    - PoV equalised-fraction is anti-correlated on natural images (AUC 0.45 —
+      smooth waveforms/histograms equalise pairs on their own);
+    - RS stays out of the mean too (AUC 0.63) but is kept for message-length
+      estimation and attribution: its benign-image tail reached 0.64 on the
+      corpus, which would inject false positives.
+
+    The whole-image chi-square p (``chi_square["p"]``) remains meaningful for
+    high-rate LSB replacement (pairs equalise → p → 1) and is used for method
+    attribution.
+    """
     chi = chi_square_channel(chan)
     rs = rs_analysis_channel(chan)
     spa = spa_channel(chan)
     ps = primary_sets_channel(chan)
     pov = pair_of_values_channel(chan)
-    scores = [chi["score"]]
-    for d in (rs, spa, ps):
-        if d.get("available"):
-            scores.append(d.get("score", 0.0))
-    fusion = float(sum(scores) / len(scores)) if scores else 0.0
+    members = [(name, d.get("score", 0.0)) for name, d in
+               (("spa", spa), ("primary_sets", ps)) if d.get("available")]
+    fusion = float(sum(s for _, s in members) / len(members)) if members else 0.0
     rates = [d.get("estimate", d.get("score", 0.0)) for d in (rs, spa, ps) if d.get("available")]
     est_rate = float(sum(rates) / len(rates)) if rates else 0.0
     return {"chi_square": chi, "rs": rs, "spa": spa, "primary_sets": ps,
             "pair_of_values": pov, "fusion_score": round(fusion, 4),
+            "fusion_members": [name for name, _ in members],
             "estimated_rate": round(est_rate, 4)}
 
 
-def analyze_channels(channels: dict, threshold: float = 0.2) -> dict:
+def analyze_channels(channels: dict, threshold: float = 0.10) -> dict:
     """Run per-channel detectors and fuse.
 
     channels: {"R": 2d array, ...} (or "Y","Cb","Cr").
     Returns {"channels": {...}, "best": {...}, "positive": bool, "fusion_score": ...,
              "threshold": threshold, "method_attribution": {... or None}}
+
+    Default threshold 0.10 is calibrated on the labelled test corpus: benign
+    fusion peaked at 0.024 there (~4x margin) while every stat-visible stego
+    file (high-rate LSB embedders, fusion 0.11-0.82) was caught.  Lower
+    thresholds (~0.05) trade margin for recall; higher (~0.25) for precision.
     """
     per = {}
     best_name, best = None, None
@@ -321,10 +348,12 @@ def analyze_channels(channels: dict, threshold: float = 0.2) -> dict:
         return {"channels": {}, "best": None, "positive": False, "fusion_score": 0.0,
                 "threshold": threshold, "method_attribution": None, "estimated_rate": 0.0}
     positive = best["fusion_score"] >= threshold
-    # Method attribution (heuristic from detector agreement; reviewed-plan §8)
+    # Method attribution (heuristic from detector agreement; reviewed-plan §8).
+    # Uses the whole-image chi-square p (pairs equalised => p -> 1): the
+    # block-mean score is ~1 for everything and carries no attribution signal.
     method = None
     if positive:
-        chi = best["chi_square"]["score"]
+        chi = best["chi_square"]["p"]
         spa_est = best["spa"].get("estimate", 0.0) if best["spa"].get("available") else 0.0
         ps_est = best["primary_sets"].get("estimate", 0.0) if best["primary_sets"].get("available") else 0.0
         if chi >= 0.5 and spa_est >= 0.05 and abs(spa_est - ps_est) < 0.1:

@@ -193,6 +193,33 @@ def test_stats_fusion_and_rs_syndrome_unit():
     assert stats.rs_syndrome_valid(bytes(rng.integers(0, 256, 255, dtype=np.uint8)), nroots=32) is False
 
 
+def test_stats_fusion_composition_and_calibrated_default():
+    from stegosaurus_rex.formats import stats
+    # Fusion = mean of the available rate estimators (SPA, primary sets);
+    # chi-square / PoV / RS stay out of the mean (calibration rationale in
+    # analyze_channel: block chi-square p is ~constant on natural images and
+    # saturated the old 0.2 threshold).
+    rng = np.random.default_rng(16)
+    chan = rng.integers(0, 256, 16384, dtype=np.uint8)
+    r = stats.analyze_channel(chan)
+    avail = [d["score"] for d in (r["spa"], r["primary_sets"]) if d.get("available")]
+    assert avail and set(r["fusion_members"]) == {"spa", "primary_sets"}
+    assert abs(r["fusion_score"] - sum(avail) / len(avail)) < 1e-3
+    # chi-square is still computed for evidence/attribution
+    assert r["chi_square"]["p_block_mean"] is not None
+    # Calibrated default (0.10) separates synthetic clean from full LSB embedding
+    rgb = cover_rgb(96, 96, seed=17)
+    stego_rgb = embed_lsb_bits(rgb)
+    chans = {"R": rgb[:, :, 0], "G": rgb[:, :, 1], "B": rgb[:, :, 2]}
+    stego_chans = {"R": stego_rgb[:, :, 0], "G": stego_rgb[:, :, 1], "B": stego_rgb[:, :, 2]}
+    clean = stats.analyze_channels(chans)
+    stego = stats.analyze_channels(stego_chans)
+    assert clean["positive"] is False
+    assert stego["positive"] is True
+    assert clean["threshold"] == 0.10
+    assert stego["fusion_score"] >= 0.2
+
+
 def test_spectral_tail_and_rmt_unit():
     from stegosaurus_rex.formats import stats
     rng = np.random.default_rng(15)
