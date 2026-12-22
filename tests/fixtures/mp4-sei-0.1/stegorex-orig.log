@@ -1,0 +1,33 @@
+==============================================================================
+STEGOSAURUS-REX 1.1.0 — analysis report
+==============================================================================
+Input: /home/david/projects/stego/mp4-sample3-0.1.mp4.orig  (574823 bytes)
+SHA-256: 5e66e01296a4984841baaf0b9542aed07a5d5eb84958135a8d612b9ff1ec9419
+MD5: f70b15ce1c4e6765d176814a9a5ec0b3  SHA-1: 870e811c2fcd089bfa5ffc14eb674b2f1a793a72
+Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+VERDICT: BENIGN-MARKERS  (plain-language: not-found)  exit_code=0
+
+IDENTIFICATIONS
+  - mp4 (HIGH): ISOBMFF container (ftyp brand 'isom') offsets=[0]
+
+FINDINGS (3)
+  [INFO] H264-NAL-INVENTORY  H264 stream inventory: 401 NAL units, 1 SEI NAL(s)
+      confidence=HIGH  category=structure  carrier=h264
+      evidence: offsets=52
+  [INFO] H264-SEI-001  Registered SEI user_data_unregistered marker: dc45e9bd-e6d9-48b7-962c-d820d923eeef ×1
+      confidence=MEDIUM  category=marker  carrier=h264
+      evidence: offsets=53 uuid=dc45e9bd-e6d9-48b7-962c-d820d923eeef
+      registry: sei-x264-real-encoder [encoder-sei-x264] action=demote
+  [INFO] H264-SEI-003  Full encoder signature SEI (663 chars, ×1)
+      confidence=HIGH  category=structure  carrier=h264
+      evidence: offsets=53
+
+COVERAGE (n/a=1, negative=1, ran=18, skipped=1)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+  - H264-MP4FF-XCHECK [h264] skipped (mp4ff-nallister not available (optional adapter))
+  - AI-VIDEO-PROBE [video] negative (partial; per-frame entropy/residual battery only; no learned video probe installed)
+  Checked (ran): AI-VIDEO-PROBE, H264-NAL-INVENTORY, H264-SEI-CADENCE, H264-SEI-HEURISTICS, H264-SEI-PARSE, H264-SEI-PAYLOAD, MP4-BOX-TREE, MP4-EDITS, MP4-METADATA, MP4-SAMPLES, MP4-TRACKS, MP4-VIDEO-FRAMES, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-METADATA, TRIAGE-OVERLAY, TRIAGE-PADDING
+  AI-encoding coverage (Principle 7):
+    - video: negative (partial: fingerprint/statistical only) — per-frame entropy/residual battery only; no learned video probe installed
+
