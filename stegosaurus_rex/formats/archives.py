@@ -249,6 +249,32 @@ def analyze_zip(ctx, data: bytes):
             if cd["comment"]:
                 txt = cd["comment"].decode("utf-8", "replace")
                 ctx.scan_user_markers(txt, origin="zip:comment")
+                # STGS container verification (sha256-verify upgrade path;
+                # red family zip-comment-01 stores the container verbatim in
+                # the comment field).  Cryptographic evidence promotes the
+                # comment-channel note from LOW to MEDIUM/HIGH.
+                ci = cd["comment"].find(utils.STGS_MAGIC)
+                payload = utils.stgs_container(cd["comment"], ci) if ci >= 0 else None
+                if payload is not None:
+                    digest = hashlib.sha256(payload).hexdigest()
+                    ctx.finding("ZIP-008", "MEDIUM",
+                                f"sha256-verified STGS stego container in ZIP archive "
+                                f"comment ({len(payload)} payload bytes)",
+                                confidence="HIGH", category="stego", carrier="zip",
+                                evidence={"offsets": [cd["eocd"] + 22 + ci],
+                                          "payload_bytes": len(payload),
+                                          "payload_sha256": digest,
+                                          "header_hex": utils.hexdump(cd["comment"][ci:ci + 44], 44)},
+                                details={"tier": "verified-container",
+                                         "note": "8B marker + u32 len + 32B sha256; "
+                                                 "digest matches payload"})
+                    art = ctx.save_artifact("zip_comment_stgs.bin", payload,
+                                            "stego-payload",
+                                            "STGS payload from ZIP archive comment",
+                                            cd["eocd"] + 22 + ci)
+                    if art:
+                        ctx.recurse(payload, label=os.path.basename(art),
+                                    edge="zip:comment")
                 if len(cd["comment"]) >= 16:
                     clean_txt = txt.strip()
                     interesting = (len(cd["comment"]) > 64 or

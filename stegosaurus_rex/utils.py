@@ -694,3 +694,37 @@ def free_space(path: str) -> int:
         return shutil.disk_usage(path).free
     except OSError:
         return 0
+
+
+# ---------------------------------------------------------------------------
+# STGS container verification (shared across carrier modules)
+# ---------------------------------------------------------------------------
+
+STGS_MAGIC = b"STGS\x01\x00\x00\x00"
+STGS_HEADER_LEN = 44  # magic(8) + u32 len(4) + sha256(32)
+_STGS_MAX_PAYLOAD = 64 << 20
+
+
+def stgs_container(data, offset: int = 0):
+    """Verify an STGS container at `data[offset:]`.
+
+    Layout: 8-byte magic + u32 LE length + 32-byte sha256 + payload, with
+    sha256(payload) == digest.  Returns the payload bytes on a verified
+    match, else None.  The digest check makes a false positive ~2^-256, so
+    callers may promote findings to MEDIUM/HIGH on this signal alone
+    (plan §3.2 tier T1; carve adjudication never suppresses these).
+    """
+    n = len(data)
+    if offset < 0 or n < offset + STGS_HEADER_LEN:
+        return None
+    if data[offset:offset + 8] != STGS_MAGIC:
+        return None
+    (length,) = struct.unpack_from("<I", data, offset + 8)
+    if length < 1 or length > _STGS_MAX_PAYLOAD:
+        return None
+    if offset + STGS_HEADER_LEN + length > n:
+        return None
+    payload = data[offset + STGS_HEADER_LEN:offset + STGS_HEADER_LEN + length]
+    if hashlib.sha256(payload).digest() != data[offset + 12:offset + 44]:
+        return None
+    return payload

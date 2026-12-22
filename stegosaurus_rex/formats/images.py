@@ -782,6 +782,35 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
                 if txt is None:
                     continue
                 ctx.scan_user_markers(txt, origin=f"png:{c['type'].decode()}", offset=c["offset"])
+                # STGS container verification (sha256-verify upgrade path):
+                # the decompressed chunk bytes may carry a verified container
+                # verbatim (red family png-meta-01 channel).  A verified
+                # container is cryptographic evidence — promote to
+                # MEDIUM/HIGH rather than the size-based LOW note below.
+                # (latin-1 decode/encode is lossless, so raw_txt is the
+                # chunk's original — possibly binary — payload bytes)
+                raw_txt = txt.encode("latin-1") if txt else b""
+                payload = utils.stgs_container(raw_txt)
+                if payload is not None:
+                    digest = hashlib.sha256(payload).hexdigest()
+                    ctx.finding("IMG-PNG-005", "MEDIUM",
+                                f"sha256-verified STGS stego container in PNG text chunk "
+                                f"'{c['type'].decode()}' ({len(payload)} payload bytes)",
+                                confidence="HIGH", category="stego", carrier="png",
+                                evidence={"offsets": [c["offset"]],
+                                          "payload_bytes": len(payload),
+                                          "payload_sha256": digest,
+                                          "header_hex": utils.hexdump(raw_txt[:44], 44)},
+                                details={"tier": "verified-container",
+                                         "note": "8B marker + u32 len + 32B sha256; "
+                                                 "digest matches payload"})
+                    art = ctx.save_artifact(f"png_text_stgs_{c['offset']}.bin", payload,
+                                            "stego-payload",
+                                            "STGS payload from PNG text chunk",
+                                            c["offset"])
+                    if art:
+                        ctx.recurse(payload, label=os.path.basename(art),
+                                    edge="png:text-chunk", declared_name=None)
                 if len(txt) >= 1000:
                     ctx.finding("IMG-PNG-005", "LOW",
                                 f"Large PNG text chunk '{c['type'].decode()}' ({len(txt)} chars)",

@@ -169,6 +169,7 @@ _c("GGUF-STRUCT", "gguf", "aiartifacts", "GGUF metadata KV and tensor-info walk,
 _c("GGUF-003", "gguf", "aiartifacts", "Quantization-grid consistency: block-scale sanity and distribution outliers on legacy quant types (plan §3.1)")
 _c("GGUF-004", "gguf", "aiartifacts", "Internal gap / alignment-padding sweep; carve + recurse into non-zero hidden space (plan §3.3)")
 _c("GGUF-005", "gguf", "aiartifacts", "Metadata & name anomalies: allowlist-external KV keys, duplicate/empty tensor names, invisible/bidi/tag codepoints (plan §3.4, annex A.7)")
+_c("GGUF-006", "gguf", "aiartifacts", "KV + tensor-table ORDERING channel: entry order ranked against canonical sorted order, Lehmer-decoded to a sha256-verified STGS container (plan annex A.5, GAP-003 countermeasure; zero-distortion class invisible to content checks)")
 _c("SAFETENSORS-006", "tensor", "aiartifacts", "Internal gap sweep between safetensors tensor regions; carve + recurse into non-zero hidden space (plan §3.3)")
 _c("MODEL-BITPLANE", "gguf", "bitplane", "Low-bit-plane carving forensics: float low-byte, bit-0 (dispersal countermeasure, annex A.2) and Q-scale LSB planes; sha256-verified container + strong-magic tiers (plan §3.2)")
 _c("PICKLE-STRUCT", "pickle", "picklestatic", "Legacy pickle static disassembly via pickletools.genops — never executed (plan §3.6, P-AI-5)")

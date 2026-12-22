@@ -7,6 +7,7 @@ severity-capped at MEDIUM until locally calibrated against a baseline.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import mmap
@@ -485,6 +486,93 @@ def _invisible_codepoints(s: str):
             if ord(ch) in _INVISIBLEcps or ord(ch) in _TAGcps]
 
 
+def _perm_canonical_rank(keys) -> int:
+    """Lehmer rank of the observed entry order against the canonical
+    (stable-sorted-by-key) reference order.
+
+    Mirrors the red family gguf-order-01 decode: canonical index list =
+    stable argsort of the keys; observed permutation maps file position ->
+    canonical rank; rank = sum(smaller * (n-1-i)!).  O(n^2), exact integer
+    arithmetic — 10^3 entries is trivial.
+    """
+    n = len(keys)
+    if n <= 1:
+        return 0
+    canon = sorted(range(n), key=lambda i: keys[i])
+    orig_to_canon = {orig: rank for rank, orig in enumerate(canon)}
+    perm = [orig_to_canon[i] for i in range(n)]
+    avail = list(range(n))
+    r = 0
+    for i, v in enumerate(perm):
+        smaller = sum(1 for x in avail if x < v)
+        r += smaller * math.factorial(n - 1 - i)
+        avail.remove(v)
+    return r
+
+
+def _gguf_order_channel(ctx, kv_keys: list, tensor_names: list):
+    """GGUF-006: KV + tensor-table ORDERING channel (plan annex A.5; red
+    family gguf-order-01; GAP-003 countermeasure).
+
+    The channel is a pure permutation: every key/value/name/dimension is
+    byte-identical and the tensor-data region never moves, so content and
+    statistics checks are blind to it by construction.  Detection decodes
+    the order itself: the observed KV and tensor-info orders are ranked
+    against the canonical (sorted-by-key/name) reference, combined as
+    ``kv_rank + tensor_rank * kv_count!`` into a big-endian container
+    integer, and checked for a sha256-verified STGS container.  A clean
+    file's order-decoded integer almost never begins with the STGS magic
+    (~2^-64), so clean carriers stay silent; deviation from canonical
+    order alone is recorded as coverage context, never a finding (real
+    files legitimately use non-sorted order — P-AI-4).
+    """
+    with ctx.check("GGUF-006", "gguf") as ck:
+        if not kv_keys and not tensor_names:
+            ck.na("no KV or tensor-info entries to order")
+            return
+        kv_rank = _perm_canonical_rank(kv_keys)
+        ti_rank = _perm_canonical_rank(tensor_names)
+        kv_fact = math.factorial(len(kv_keys))
+        container_int = kv_rank + ti_rank * kv_fact
+        nbytes = (container_int.bit_length() + 7) // 8
+        container = container_int.to_bytes(nbytes, "big") if nbytes else b""
+        payload = utils.stgs_container(container) if container else None
+        kv_sorted = kv_rank == 0
+        ti_sorted = ti_rank == 0
+        ck.details = {"kv_entries": len(kv_keys), "tensor_entries": len(tensor_names),
+                      "kv_order_canonical": kv_sorted,
+                      "tensor_order_canonical": ti_sorted,
+                      "kv_rank": kv_rank, "tensor_rank": ti_rank,
+                      "decoded_container_bytes": nbytes,
+                      "verified_container": payload is not None,
+                      "note": "order channel is zero-distortion; content checks "
+                              "cannot see it (plan annex A.5)"}
+        if payload is not None:
+            digest = hashlib.sha256(payload).hexdigest()
+            ctx.finding("GGUF-006", "MEDIUM",
+                        f"sha256-verified STGS stego container decoded from GGUF "
+                        f"KV/tensor-table ordering ({len(payload)} payload bytes)",
+                        confidence="HIGH", category="stego", carrier="gguf",
+                        evidence={"payload_bytes": len(payload),
+                                  "payload_sha256": digest,
+                                  "kv_entries": len(kv_keys),
+                                  "tensor_entries": len(tensor_names),
+                                  "header_hex": utils.hexdump(container[:44], 44)},
+                        details={"tier": "verified-container",
+                                 "note": "channel = entry ORDER only; values "
+                                         "byte-identical, tensor data unmoved; "
+                                         "rank -> Lehmer decode -> big-endian "
+                                         "container integer",
+                                 "method": "ordering-rank decode (gguf-order-01 "
+                                           "channel definition)"})
+            art = ctx.save_artifact("gguf_order_stgs.bin", payload,
+                                    "stego-payload",
+                                    "STGS payload decoded from GGUF entry ordering")
+            if art:
+                ctx.recurse(payload, label=os.path.basename(art),
+                            edge="gguf:ordering")
+
+
 def _gguf_metadata_anomalies(ctx, kvs: dict, tensors: list):
     """GGUF-005: unknown KV keys, duplicate/empty tensor names, and
     invisible/bidi/tag codepoints in model strings (plan §3.4, annex A.7)."""
@@ -822,6 +910,7 @@ def analyze_gguf(ctx, data: bytes):
             tensor_count = rd.u64()
             kv_count = rd.u64()
             kvs = {}
+            kv_keys_ordered = []  # file order, duplicates kept (GGUF-006)
             alignment = 32
             if kv_count > 100000 or tensor_count > 1000000:
                 raise ValueError("GGUF counts implausible")
@@ -830,6 +919,7 @@ def analyze_gguf(ctx, data: bytes):
                 vtype = rd.u32()
                 val = rd.value(vtype)
                 kvs[key] = val
+                kv_keys_ordered.append(key)
                 if key == "general.alignment" and isinstance(val, int):
                     alignment = max(1, val)
             tensors = []
@@ -944,6 +1034,9 @@ def analyze_gguf(ctx, data: bytes):
                     full_view.close()
             # metadata & name anomalies (plan §3.4 / annex A.7)
             _gguf_metadata_anomalies(ctx, kvs, tensors)
+            # KV + tensor-table ordering channel (annex A.5 / GAP-003)
+            _gguf_order_channel(ctx, kv_keys_ordered,
+                                [t["name"] for t in tensors])
             # internal gap / padding sweep (plan §3.3)
             _gguf_gap_sweep(ctx, data, tensors, data_start, info_end, sizes_known)
             # quantization-grid consistency (plan §3.1)

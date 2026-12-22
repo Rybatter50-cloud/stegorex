@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 import html as html_mod
 import io
 import os
@@ -415,6 +416,30 @@ def analyze_pdf(ctx, data: bytes):
                         f"PDF has {eof_count} %%EOF markers — incremental updates leave ghost revisions in the file",
                         confidence="MEDIUM", category="structure", carrier="pdf",
                         evidence={"eof_markers": eof_count})
+            # STGS container verification (sha256-verify upgrade path; red
+            # family pdf-incr-01 carries the container in an appended
+            # /EmbeddedFile stream).  A verified container is cryptographic
+            # evidence — promote from the ghost-revision LOW note.
+            pi = data.find(utils.STGS_MAGIC, 0, min(n, 32 << 20))
+            payload = utils.stgs_container(data, pi) if pi >= 0 else None
+            if payload is not None:
+                digest = hashlib.sha256(payload).hexdigest()
+                ctx.finding("PDF-001", "MEDIUM",
+                            f"sha256-verified STGS stego container in PDF stream "
+                            f"({len(payload)} payload bytes)",
+                            confidence="HIGH", category="stego", carrier="pdf",
+                            evidence={"offsets": [pi], "payload_bytes": len(payload),
+                                      "payload_sha256": digest,
+                                      "header_hex": utils.hexdump(data[pi:pi + 44], 44)},
+                            details={"tier": "verified-container",
+                                     "note": "8B marker + u32 len + 32B sha256; "
+                                             "digest matches payload"})
+                art = ctx.save_artifact("pdf_stgs_container.bin", payload,
+                                        "stego-payload",
+                                        "STGS payload from PDF stream", pi)
+                if art:
+                    ctx.recurse(payload, label=os.path.basename(art),
+                                edge="pdf:stream")
         # trailing after last EOF handled by triage; note xref sanity
         if b"startxref" not in data[-2048:]:
             ctx.finding("PDF-001", "LOW", "PDF has no startxref near the end of file",
