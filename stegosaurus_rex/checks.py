@@ -99,6 +99,7 @@ _c("AI-TENSOR-PROBE", "tensor", "ai_probe", "Mandatory AI-encoding attempt: tens
 _c("AI-VIDEO-PROBE", "video", "ai_probe", "Mandatory AI-encoding attempt: per-frame residual battery + audio generative battery")
 _c("AI-CARRIER-NA", "any", "ai_probe", "Explicit n/a record when no AI encoder class exists for the carrier")
 _c("IMG-PNG-LSB-PLANE", "png", "images", "Pixel LSB plane carve over the decompressed IDAT stream (filter bytes skipped); sha256-verified container + strong-magic tiers — MODEL-BITPLANE analogue, GAP-001 countermeasure (red family png-lsb-01)")
+_c("IMG-PNG-009", "png", "images", "Trailing-DEFLATE tail scan: bytes after the zlib-stream end inside the declared IDAT length(s) (decoder-lenient polyglot channel); sha256-verified STGS container tier — GAP-004 countermeasure (red family png-deflate-tail-01)")
 
 # --- Audio -----------------------------------------------------------------
 for _id, _desc in [

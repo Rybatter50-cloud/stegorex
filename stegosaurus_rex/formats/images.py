@@ -933,6 +933,74 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
                                                 "strong-magic+context",
                                                 "printable-runs->user-markers"]}
 
+    # ---- trailing-DEFLATE tail scan (GAP-004 countermeasure; red family
+    # png-deflate-tail-01).  The container is appended after the end of the
+    # zlib stream but INSIDE the declared IDAT chunk length(s), so chunk
+    # structure and pixel statistics are blind by construction.  Inflate
+    # with a decompressobj and inspect unused_data: decoder-lenient tails
+    # are the channel.  A sha256-verified STGS container promotes to
+    # MEDIUM/HIGH; an unverified tail is a LOW structural note.
+    with ctx.check("IMG-PNG-009", "png") as ck:
+        idat = b"".join(c["data"] for c in chunks if c["type"] == b"IDAT")
+        if not idat:
+            ck.na("no IDAT data to scan for a trailing-DEFLATE tail")
+        else:
+            try:
+                d = zlib.decompressobj()
+                d.decompress(idat, 128 << 20)
+            except zlib.error as exc:
+                ck.unavailable(f"IDAT zlib stream could not be decompressed: {exc}")
+            else:
+                tail = d.unused_data if d.eof else b""
+                ck.details = {"idat_bytes": len(idat),
+                              "stream_complete": d.eof,
+                              "trailing_bytes": len(tail)}
+                if not d.eof:
+                    ck.partial = True
+                    ck.reason = ("zlib stream did not complete within the "
+                                 "decompression cap; tail scan limited to the "
+                                 "consumed portion")
+                if tail:
+                    payload = utils.stgs_container(tail)
+                    if payload is None:
+                        mi = tail.find(utils.STGS_MAGIC)
+                        if mi >= 0:
+                            payload = utils.stgs_container(tail, mi)
+                    if payload is not None:
+                        digest = hashlib.sha256(payload).hexdigest()
+                        ctx.finding("IMG-PNG-009", "MEDIUM",
+                                    f"sha256-verified STGS stego container in the "
+                                    f"trailing DEFLATE tail of the IDAT stream "
+                                    f"({len(payload)} payload bytes; decoders "
+                                    f"ignore it — image renders unchanged)",
+                                    confidence="HIGH", category="stego", carrier="png",
+                                    evidence={"payload_bytes": len(payload),
+                                              "payload_sha256": digest,
+                                              "trailing_bytes": len(tail),
+                                              "header_hex": utils.hexdump(tail[:44], 44)},
+                                    details={"tier": "verified-container",
+                                             "note": "8B marker + u32 len + 32B "
+                                                     "sha256; digest matches "
+                                                     "payload; tail sits inside "
+                                                     "the declared IDAT length(s)"})
+                        art = ctx.save_artifact("png_deflate_tail_stgs.bin", payload,
+                                                "stego-payload",
+                                                "STGS payload from PNG trailing "
+                                                "DEFLATE tail")
+                        if art:
+                            ctx.recurse(payload, label=os.path.basename(art),
+                                        edge="png:idat-tail")
+                    else:
+                        ctx.finding("IMG-PNG-009", "LOW",
+                                    f"{len(tail)} byte(s) of trailing data after "
+                                    f"the end of the IDAT zlib stream "
+                                    f"(decoder-lenient channel; no verified "
+                                    f"container)",
+                                    confidence="MEDIUM", category="structure",
+                                    carrier="png",
+                                    evidence={"trailing_bytes": len(tail),
+                                              "preview_hex": utils.hexdump(tail[:32], 32)})
+
     # decoded pixels
     pix = repaired_pixels or _decode_png_own(data, chunks)
     if pix is None:
