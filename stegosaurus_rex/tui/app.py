@@ -13,7 +13,7 @@ from typing import Optional
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.screen import ModalScreen
-from textual.widgets import Footer, Header, Static
+from textual.widgets import Footer, Header, Input, RichLog, Static
 from textual.containers import Vertical
 
 from .options import TuiOptions, default_concurrency
@@ -110,6 +110,47 @@ class PromptScreen(ModalScreen):
             cb(value)  # callbacks decide how to treat an empty value
 
     def action_cancel(self) -> None:
+        self.app.pop_screen()
+
+
+class ReportDetailScreen(ModalScreen):
+    """Scrollable per-file report view (tui-plan §3.4 detail overlay)."""
+
+    BINDINGS = [
+        Binding("s", "save", "save report"),
+        Binding("escape", "close", "close"),
+        Binding("q", "close", "close"),
+    ]
+
+    def __init__(self, job):
+        super().__init__()
+        self.job = job
+
+    def compose(self) -> ComposeResult:
+        from textual.widgets import RichLog
+        yield Vertical(
+            Static(f"report: {self.job.path}  ->  {self.job.verdict or 'n/a'}",
+                   id="help-title"),
+            RichLog(id="detail-log", markup=False, highlight=False, wrap=False),
+            Static("s: save report   esc/q: close", classes="help-line"),
+            id="help-body",
+        )
+
+    def on_mount(self) -> None:
+        from .. import report as R
+        log = self.query_one("#detail-log", RichLog)
+        if self.job.report is not None:
+            try:
+                log.write(R.render_file_text(self.job.report))
+            except Exception as exc:  # noqa: BLE001
+                log.write(f"(render failed: {type(exc).__name__}: {exc})")
+        else:
+            log.write("(no report — job may still be running or was cancelled)")
+
+    def action_save(self) -> None:
+        self.app.save_job_report(self.job)
+
+    def action_close(self) -> None:
         self.app.pop_screen()
 
 
@@ -279,6 +320,62 @@ class StegorexApp(App):
 
         self.push_screen(PromptScreen("filter by substring (empty = show all):",
                                       callback))
+
+    # -- output / export (tui-plan §5) ----------------------------------
+    def _resolve_output_dir(self) -> str:
+        import os
+        import time
+        outdir = self.opts.output_dir
+        if not outdir:
+            outdir = os.path.join("stegorex-tui-reports",
+                                  time.strftime("%Y%m%d-%H%M%S"))
+        os.makedirs(outdir, exist_ok=True)
+        return outdir
+
+    def save_job_report(self, job) -> None:
+        """Save one file's report JSON to the output dir (detail modal 's')."""
+        import os
+        if job.report is None:
+            self.add_log(f"save skipped (no report): {job.path}")
+            return
+        outdir = self._resolve_output_dir()
+        base = os.path.basename(os.path.abspath(job.path)) or "report"
+        dest = os.path.join(outdir, f"{base}.json")
+        from .. import report as R
+        with open(dest, "w", encoding="utf-8") as fh:
+            fh.write(R.dumps_json(job.report) + "\n")
+        self.add_log(f"saved report: {dest}")
+
+    def export_batch(self) -> None:
+        """Export the aggregated batch report in the CLI's --output-dir shape."""
+        import os
+        from .. import cli as C
+        from .. import report as R
+        outdir = self._resolve_output_dir()
+        reports = [j.report for j in self.jobs if j.report is not None]
+        errors = []
+        for j in self.jobs:
+            rep = j.report
+            if rep and rep.get("verdict") == "ERROR-INCOMPLETE":
+                errors.extend(rep.get("errors", []))
+        envelope = C.batch_envelope(
+            reports,
+            strict_coverage=self.opts.strict_coverage,
+            threshold=self.opts.threshold,
+            recursion_depth=self.opts.recursion_depth,
+            max_bytes=self.opts.max_bytes,
+            errors=errors,
+        )
+        with open(os.path.join(outdir, "report.json"), "w", encoding="utf-8") as fh:
+            fh.write(R.dumps_json(envelope) + "\n")
+        with open(os.path.join(outdir, "report.txt"), "w", encoding="utf-8") as fh:
+            fh.write(R.render_batch_text(envelope))
+        try:
+            with open(os.path.join(outdir, "report.sarif"), "w", encoding="utf-8") as fh:
+                fh.write(R.dumps_json(R.render_sarif(envelope)) + "\n")
+        except Exception as exc:  # noqa: BLE001 - sarif is best-effort
+            self.add_log(f"sarif export skipped: {type(exc).__name__}: {exc}")
+        self.add_log(f"exported batch report ({len(reports)} file(s)) to {outdir}")
 
     # -- quit ------------------------------------------------------------
     def action_quit(self) -> None:

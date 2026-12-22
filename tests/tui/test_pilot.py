@@ -108,3 +108,46 @@ def test_pilot_add_candidate_and_filter(benign_corpus, tmp_path):
             assert table.row_count == 2
 
     asyncio.run(run())
+
+
+def test_pilot_detail_modal_and_batch_export(benign_corpus, tmp_path):
+    """Phase 3: enter opens the report detail modal; 'e' exports the aggregated
+    batch report in the CLI --output-dir shape (json + txt + sarif)."""
+    pytest.importorskip("textual")
+    import json
+    import os
+    from stegosaurus_rex.tui.app import ReportDetailScreen
+
+    outdir = str(tmp_path / "out")
+
+    async def run():
+        app = StegorexApp(TuiOptions(targets=benign_corpus, output_dir=outdir))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            await pilot.press("a")
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            for _ in range(600):
+                if app._run_finished and app.all_terminal():
+                    break
+                await asyncio.sleep(0.05)
+            assert app._run_finished and app.all_terminal()
+            # detail modal opens on the row under the cursor
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ReportDetailScreen)
+            await pilot.press("escape")
+            await pilot.pause()
+            # batch export
+            await pilot.press("e")
+            await pilot.pause()
+            await pilot.pause()
+            assert os.path.isfile(os.path.join(outdir, "report.json"))
+            assert os.path.isfile(os.path.join(outdir, "report.txt"))
+            env = json.load(open(os.path.join(outdir, "report.json")))
+            assert env["mode"] == "batch"
+            assert len(env["files"]) == 3
+            assert env["verdict"] == "CLEAN"
+
+    asyncio.run(run())

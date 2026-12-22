@@ -241,6 +241,38 @@ def _worker_cmd(args, target: str, json_path: str, workdir: Optional[str]) -> li
     return cmd
 
 
+def batch_envelope(reports: list, *, strict_coverage: bool, threshold: float,
+                   recursion_depth: int, max_bytes: int, errors: list) -> dict:
+    """Assemble the batch report dict.  Shared by the CLI batch path and the
+    TUI's batch export so downstream tooling sees an identical shape
+    (tui-plan §5).  `reports` are per-file reports; `errors` are the synthetic
+    worker-level errors (timeout/crash) collected during the run."""
+    agg = aggregate_reports(reports)
+    return {
+        "mode": "batch",
+        "schema_version": SCHEMA_VERSION,
+        "tool_version": TOOL_VERSION,
+        "ruleset_version": RULESET_VERSION,
+        "registry_version": reports[0].get("registry_version", "") if reports else "",
+        "registry_sha256": reports[0].get("registry_sha256", "") if reports else "",
+        "generated_at": utils.now_iso(),
+        "options": {
+            "strict_coverage": strict_coverage,
+            "threshold": threshold,
+            "recursion_depth": recursion_depth,
+            "max_bytes": max_bytes,
+        },
+        "files": reports,
+        "aggregate": agg,
+        "verdict": agg["verdict"],
+        "verdict_summary": {"CLEAN": "not-found", "BENIGN-MARKERS": "not-found",
+                            "ANOMALOUS": "unclear", "SUSPECTED-STEGO": "found",
+                            "ERROR-INCOMPLETE": "unclear"}[agg["verdict"]],
+        "exit_code": agg["exit_code"],
+        "errors": errors,
+    }
+
+
 def run_batch(args, targets: list, markers: list) -> dict:
     files = _collect_targets(targets)
     env = dict(os.environ)
@@ -305,31 +337,12 @@ def run_batch(args, targets: list, markers: list) -> dict:
                 os.unlink(json_path)
             except OSError:
                 pass
-    agg = aggregate_reports(reports)
-    batch = {
-        "mode": "batch",
-        "schema_version": SCHEMA_VERSION,
-        "tool_version": TOOL_VERSION,
-        "ruleset_version": RULESET_VERSION,
-        "registry_version": reports[0].get("registry_version", "") if reports else "",
-        "registry_sha256": reports[0].get("registry_sha256", "") if reports else "",
-        "generated_at": utils.now_iso(),
-        "options": {
-            "strict_coverage": args.strict_coverage,
-            "threshold": args.threshold,
-            "recursion_depth": args.recursion_depth,
-            "max_bytes": args.max_bytes,
-        },
-        "files": reports,
-        "aggregate": agg,
-        "verdict": agg["verdict"],
-        "verdict_summary": {"CLEAN": "not-found", "BENIGN-MARKERS": "not-found",
-                            "ANOMALOUS": "unclear", "SUSPECTED-STEGO": "found",
-                            "ERROR-INCOMPLETE": "unclear"}[agg["verdict"]],
-        "exit_code": agg["exit_code"],
-        "errors": errors,
-    }
-    return batch
+    return batch_envelope(reports,
+                          strict_coverage=args.strict_coverage,
+                          threshold=args.threshold,
+                          recursion_depth=args.recursion_depth,
+                          max_bytes=args.max_bytes,
+                          errors=errors)
 
 
 def main(argv: Optional[list] = None) -> int:

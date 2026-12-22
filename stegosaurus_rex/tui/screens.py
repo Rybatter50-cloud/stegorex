@@ -133,6 +133,9 @@ class RunScreen(Screen):
     BINDINGS = [
         Binding("space", "pause_resume", "pause/resume"),
         Binding("x", "cancel_job", "cancel job"),
+        # priority so it wins over the focused DataTable's enter->select_cursor
+        Binding("enter", "detail", "details", priority=True),
+        Binding("e", "export_batch", "export"),
         Binding("q", "quit_app", "quit"),
         Binding("escape", "back", "back"),
     ]
@@ -142,6 +145,7 @@ class RunScreen(Screen):
         yield Static("", id="run-progress")
         yield DataTable(id="run-table", cursor_type="row")
         yield Static("", id="run-eta")
+        yield Static("", id="run-telemetry")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -150,6 +154,21 @@ class RunScreen(Screen):
         table.add_column("Verdict", width=18)
         table.add_column("File")
         self.refresh_table()
+        # telemetry strip at ~1 Hz (tui-plan §3.3); degrades to "—" without psutil
+        from .telemetry import Telemetry
+        self._telemetry = Telemetry()
+        self.set_interval(1.0, self._update_telemetry)
+        self._update_telemetry()
+
+    def _update_telemetry(self) -> None:
+        from .telemetry import format_telemetry
+        try:
+            t = self._telemetry.sample()
+            running = sum(1 for j in self.app.jobs
+                          if j.state.value in ("running", "queued"))
+            self.query_one("#run-telemetry", Static).update(format_telemetry(t, running))
+        except Exception:
+            self.query_one("#run-telemetry", Static).update("telemetry: —")
 
     def refresh_table(self) -> None:
         table = self.query_one("#run-table", DataTable)
@@ -182,11 +201,37 @@ class RunScreen(Screen):
     def action_pause_resume(self) -> None:
         self.app.toggle_pause()
 
+    def _row_key_at_cursor(self, table):
+        """RowKey of the row under the cursor, or None (table.rows is a dict,
+        not integer-indexable; use the coordinate API)."""
+        try:
+            return table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+        except Exception:
+            return None
+
     def action_cancel_job(self) -> None:
         table = self.query_one("#run-table", DataTable)
-        if table.cursor_row is not None:
-            row_key = table.rows[table.cursor_row]
-            self.app.cancel_job_by_path(row_key)
+        row_key = self._row_key_at_cursor(table)
+        if row_key is None:
+            return
+        path = getattr(row_key, "value", None) or str(row_key)
+        self.app.cancel_job_by_path(path)
+
+    def action_detail(self) -> None:
+        """Open the report detail modal for the row under the cursor."""
+        table = self.query_one("#run-table", DataTable)
+        row_key = self._row_key_at_cursor(table)
+        if row_key is None:
+            return
+        path = getattr(row_key, "value", None) or str(row_key)
+        job = next((j for j in self.app.jobs if j.path == path), None)
+        if job is None:
+            return
+        from .app import ReportDetailScreen
+        self.app.push_screen(ReportDetailScreen(job))
+
+    def action_export_batch(self) -> None:
+        self.app.export_batch()
 
     def action_back(self) -> None:
         self.app.pop_screen()
