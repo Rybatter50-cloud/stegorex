@@ -1,29 +1,25 @@
-"""StegorexApp — the TUI application shell (tui-plan §2/§3).
+"""StegorexApp — the TUI application (tui-plan §2/§3).
 
-Phase 1 scope: a shell that opens, renders the Strata-inspired header/footer,
-offers a help overlay and a log panel, and quits cleanly.  Later phases add
-the picker (Phase 2), the run/monitor panels (Phase 3) and hardening (Phase 4).
-
-This module imports Textual at module level; it is only imported by
-``tui.run_tui`` AFTER the dependency check, so the package import never
-hard-requires Textual (tui-plan §2).
+Owns the job list and supervisor, hosts the screens (QueueScreen picker →
+RunScreen monitor), and bridges supervisor events to the UI.  Textual is
+imported at module level; this module is only imported by ``tui.run_tui``
+after the dependency check, so the package import never hard-requires Textual.
 """
 from __future__ import annotations
+
+import asyncio
+from typing import Optional
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.screen import ModalScreen
-from textual.widgets import Footer, Header, RichLog, Static
-
-# Vertical/Horizontal live in textual.containers on modern Textual but were
-# re-exported from textual.widgets on older releases — accept either so the
-# declared `textual>=0.65` floor is honest (tui-plan §10 fix #2).
-try:
-    from textual.containers import Vertical
-except ImportError:  # pragma: no cover - older Textual
-    from textual.widgets import Vertical
+from textual.widgets import Footer, Header, Static
+from textual.containers import Vertical
 
 from .options import TuiOptions, default_concurrency
+from .picker import expand_targets, file_size
+from .progress import Job
+from .screens import LogScreen, QueueScreen, RunScreen, SettingsScreen
 from .widgets import GLYPHS, PALETTE
 
 
@@ -42,7 +38,7 @@ class HelpScreen(ModalScreen):
             Static("stegorex TUI — key hints", id="help-title"),
             Static("  1..5   jump between screens", classes="help-line"),
             Static("  space  pause/resume queue     x  cancel selected job", classes="help-line"),
-            Static("  l      log screen             r  refresh telemetry", classes="help-line"),
+            Static("  l      log screen             o  options", classes="help-line"),
             Static("  ? / f1 help                   q  quit", classes="help-line"),
             id="help-body",
         )
@@ -51,16 +47,83 @@ class HelpScreen(ModalScreen):
         self.app.pop_screen()
 
 
+class ConfirmQuitScreen(ModalScreen):
+    """Confirm stopping live workers on quit (tui-plan §9.2: always stop)."""
+
+    BINDINGS = [
+        Binding("y", "confirm", "stop & quit"),
+        Binding("n", "cancel", "keep running"),
+        Binding("escape", "cancel", "keep running"),
+        Binding("q", "confirm", "stop & quit"),
+    ]
+
+    def __init__(self, running: int):
+        super().__init__()
+        self.running = running
+
+    def compose(self) -> ComposeResult:
+        yield Vertical(
+            Static(f"Quit and stop {self.running} running worker(s)?", id="help-title"),
+            Static("  y / q : stop workers & quit    n / esc : keep running",
+                   classes="help-line"),
+            id="help-body",
+        )
+
+    def action_confirm(self) -> None:
+        self.app.pop_screen()
+        self.app.shutdown_and_exit()
+
+    def action_cancel(self) -> None:
+        self.app.pop_screen()
+
+
+class PromptScreen(ModalScreen):
+    """Single-line text prompt (add file/folder/list path, or filter)."""
+
+    BINDINGS = [
+        Binding("enter", "submit", "submit", priority=True),
+        Binding("escape", "cancel", "cancel"),
+    ]
+
+    def __init__(self, title: str, callback):
+        super().__init__()
+        self.title_text = title
+        self.callback = callback
+
+    def compose(self) -> ComposeResult:
+        from textual.widgets import Input
+        yield Vertical(
+            Static(self.title_text, id="help-title"),
+            Input(placeholder="type a path or filter, then Enter", id="prompt-input"),
+            Static("enter: submit   esc: cancel", classes="help-line"),
+            id="prompt-body",
+        )
+
+    def on_mount(self) -> None:
+        self.query_one("#prompt-input").focus()
+
+    def action_submit(self) -> None:
+        value = self.query_one("#prompt-input").value.strip()
+        cb = self.callback
+        self.app.pop_screen()
+        if cb is not None:
+            cb(value)  # callbacks decide how to treat an empty value
+
+    def action_cancel(self) -> None:
+        self.app.pop_screen()
+
+
 class StegorexApp(App):
-    """stegorex interactive UI shell."""
+    """stegorex interactive UI."""
 
     TITLE = "stegorex"
     SUB_TITLE = "interactive analysis"
     CSS = f"""
     Screen {{ background: {PALETTE.bg}; }}
-    #steg-body {{ background: {PALETTE.panel}; color: {PALETTE.text};
-                  border: solid {PALETTE.muted}; height: auto; padding: 1 2; }}
-    #steg-log {{ background: {PALETTE.bg}; color: {PALETTE.muted}; height: 1fr; }}
+    #queue-title, #run-progress, #run-eta, #settings-title {{
+        color: {PALETTE.accent}; padding: 0 1; }}
+    #queue-hint {{ color: {PALETTE.muted}; padding: 0 1; }}
+    #run-table, #picker-table {{ background: {PALETTE.panel}; color: {PALETTE.text}; }}
     #help-body {{ background: {PALETTE.panel}; color: {PALETTE.text};
                   border: round {PALETTE.accent}; padding: 1 2; }}
     #help-title {{ color: {PALETTE.accent}; text-style: bold; }}
@@ -71,41 +134,184 @@ class StegorexApp(App):
         Binding("question_mark", "help", "help"),
         Binding("f1", "help", "help"),
         Binding("l", "log", "log"),
+        Binding("o", "settings", "options"),
     ]
 
     def __init__(self, opts: TuiOptions):
         super().__init__()
         self.opts = opts
         self.concurrency = default_concurrency(opts.concurrency)
+        self.candidates = expand_targets(opts.targets)
+        self.jobs: list[Job] = []
+        self.supervisor = None
+        self.log_lines: list[str] = []
+        self.run_task = None
+        self._run_finished = False
+        self.filter_text = ""
+
+    # -- lifecycle -------------------------------------------------------
+    def on_mount(self) -> None:
+        self.push_screen(QueueScreen())
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=False)
-        yield Static(self._ready_text(), id="steg-body")
-        yield RichLog(id="steg-log", markup=False, highlight=False)
-        yield Footer()
+        # The default screen is empty; QueueScreen is pushed in on_mount.
+        return iter([])
 
-    def _ready_text(self) -> str:
-        g = GLYPHS
-        targets = ", ".join(self.opts.targets) if self.opts.targets else "(none — add targets in the picker)"
-        return (f"{g.arrow_r} stegorex TUI ready\n"
-                f"{g.rule * 40}\n"
-                f" seeded targets: {targets}\n"
-                f" concurrency:    {self.concurrency}\n"
-                f" output dir:     {self.opts.output_dir or '(default)'}\n"
-                f"\n{g.bullet} press ? for help, q to quit")
+    # -- logging ---------------------------------------------------------
+    def add_log(self, msg: str) -> None:
+        self.log_lines.append(msg)
+        if len(self.log_lines) > LogScreen.MAX_LINES:
+            del self.log_lines[: len(self.log_lines) - LogScreen.MAX_LINES]
 
-    def on_mount(self) -> None:
+    # -- run control -----------------------------------------------------
+    def queue_selected_and_run(self) -> None:
+        """Queue the picker's selected rows and start the run."""
+        screen = self.screen
         try:
-            log = self.query_one("#steg-log", RichLog)
-            log.write(f"{GLYPHS.bullet} stegorex TUI started (shell; picker arrives in Phase 2)")
+            table = screen.query_one("#picker-table")
         except Exception:
-            pass
+            return
+        selected = []
+        for row_key in list(table.rows):
+            row = table.get_row(row_key)
+            if row and str(row[0]).strip() == "[x]":
+                # rows are added with key=path; RowKey.value carries the path
+                selected.append(getattr(row_key, "value", None) or str(row_key))
+        if not selected:
+            self.add_log("queue: nothing selected")
+            return
+        self.jobs = [Job(path=p, size=file_size(p)) for p in selected]
+        self._run_finished = False
+        self.push_screen(RunScreen())
+        self._start_run()
 
+    def _start_run(self) -> None:
+        from .supervisor import Supervisor
+        from .worker import make_cmd_factory, worker_env
+        self.supervisor = Supervisor(
+            self.jobs,
+            cmd_factory=make_cmd_factory(self.opts),
+            on_event=self._on_supervisor_event,
+            concurrency=self.concurrency,
+            file_timeout=self.opts.timeout,
+            env=worker_env(),
+        )
+        self.run_task = self.run_worker(self._run_wrapper(), exclusive=False)
+
+    async def _run_wrapper(self) -> None:
+        try:
+            await self.supervisor.run()
+        finally:
+            self._run_finished = True
+
+    def _on_supervisor_event(self, ev) -> None:
+        verdict = f" -> {ev.job.verdict}" if ev.kind == "finished" and ev.job.verdict else ""
+        err = f" ({ev.error})" if ev.error else ""
+        self.add_log(f"[{ev.job.path}] {ev.kind}{err}{verdict}")
+        screen = self.screen
+        if isinstance(screen, RunScreen):
+            try:
+                screen.refresh_table()
+            except Exception:
+                pass
+
+    def all_terminal(self) -> bool:
+        return bool(self.jobs) and all(j.is_terminal for j in self.jobs)
+
+    def toggle_pause(self) -> None:
+        if self.supervisor is None:
+            return
+        if self.supervisor.paused:
+            self.supervisor.resume()
+            self.add_log("queue resumed")
+        else:
+            self.supervisor.pause()
+            self.add_log("queue paused")
+        screen = self.screen
+        if isinstance(screen, RunScreen):
+            try:
+                screen.refresh_progress()
+            except Exception:
+                pass
+
+    def cancel_job_by_path(self, path: str) -> None:
+        job = next((j for j in self.jobs if j.path == path), None)
+        if job is None or self.supervisor is None:
+            return
+        self.add_log(f"cancel requested: {path}")
+        asyncio.ensure_future(self.supervisor.cancel(job))
+
+    # -- add sources / filter (tui-plan §3.1) ---------------------------
+    def prompt_add(self, kind: str) -> None:
+        """Push a prompt for a file/folder/list path; add the expanded targets."""
+        qs = self.screen  # QueueScreen (the picker) is beneath the modal
+        from .picker import expand_targets, load_batch_list
+
+        def callback(value: str) -> None:
+            if not value:
+                return  # empty add prompt -> no-op
+            if kind == "list":
+                try:
+                    targets = load_batch_list(value)
+                except OSError as exc:
+                    self.add_log(f"add list failed: {exc}")
+                    return
+            else:
+                targets = [value]
+            added = 0
+            for p in expand_targets(targets):
+                before = len(self.candidates)
+                qs.add_candidate(p)
+                if len(self.candidates) > before:
+                    added += 1
+            self.add_log(f"added {added} target(s) from {kind}: {value}")
+
+        titles = {"file": "add file path:", "dir": "add folder path:",
+                  "list": "add batch-list path:"}
+        self.push_screen(PromptScreen(titles.get(kind, "path:"), callback))
+
+    def prompt_filter(self) -> None:
+        qs = self.screen
+
+        def callback(value: str) -> None:
+            qs.apply_filter(value)
+            self.add_log(f"filter: {value!r}")
+
+        self.push_screen(PromptScreen("filter by substring (empty = show all):",
+                                      callback))
+
+    # -- quit ------------------------------------------------------------
+    def action_quit(self) -> None:
+        running = sum(1 for j in self.jobs
+                      if j.state.value == "running" or j.state.value == "queued")
+        if self.jobs and not self._run_finished and running:
+            self.push_screen(ConfirmQuitScreen(running))
+        else:
+            self.shutdown_and_exit()
+
+    def shutdown_and_exit(self) -> None:
+        if self.supervisor is not None:
+            self.supervisor.stop()
+            # Reap live workers (kill + wait) before the loop closes, so no
+            # zombie subprocesses outlive the TUI (tui-plan §6).
+            self.run_worker(self._reap_then_exit())
+        else:
+            self.exit()
+
+    async def _reap_then_exit(self) -> None:
+        if self.supervisor is not None:
+            try:
+                await self.supervisor.shutdown()
+            except Exception:
+                pass
+        self.exit()
+
+    # -- navigation ------------------------------------------------------
     def action_help(self) -> None:
         self.push_screen(HelpScreen())
 
     def action_log(self) -> None:
-        try:
-            self.query_one("#steg-log", RichLog).scroll_end(animate=False)
-        except Exception:
-            pass
+        self.push_screen(LogScreen())
+
+    def action_settings(self) -> None:
+        self.push_screen(SettingsScreen())

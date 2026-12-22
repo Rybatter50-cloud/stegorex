@@ -87,14 +87,17 @@ def _require_textual():
 def test_app_composes_and_quits():
     _require_textual()
     from stegosaurus_rex.tui.app import StegorexApp
+    from stegosaurus_rex.tui.screens import QueueScreen
 
     async def run():
         app = StegorexApp(TuiOptions(targets=["x.gguf"]))
         async with app.run_test() as pilot:
             await pilot.pause()
-            from textual.widgets import RichLog, Static
-            assert app.query_one("#steg-body", Static) is not None
-            assert app.query_one("#steg-log", RichLog) is not None
+            # Phase 2: the app starts on the QueueScreen picker, seeded with
+            # the CLI targets.
+            assert isinstance(app.screen, QueueScreen)
+            table = app.screen.query_one("#picker-table")
+            assert table.row_count == 1
             await pilot.press("q")
 
     asyncio.run(run())

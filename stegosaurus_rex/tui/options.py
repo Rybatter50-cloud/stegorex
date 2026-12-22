@@ -12,7 +12,14 @@ from typing import Optional
 @dataclass
 class TuiOptions:
     """Parsed TUI configuration (subset of the CLI's AnalysisOptions plus
-    TUI-specific knobs).  Defaults mirror the CLI defaults (tui-plan §3.2)."""
+    TUI-specific knobs).  Defaults mirror the CLI defaults (tui-plan §3.2).
+
+    The analysis fields (max_bytes/timeout/recursion_depth/threshold) plus the
+    Phase 2 options-drawer fields (modules/skip_modules/disable_check/markers/
+    strict_coverage) are forwarded to workers verbatim via the shared
+    ``cli._worker_cmd`` helper, so TUI runs and CLI batch runs produce
+    identical worker argv (tui-plan §7).
+    """
     targets: list = field(default_factory=list)
     output_dir: Optional[str] = None
     concurrency: Optional[int] = None
@@ -20,6 +27,12 @@ class TuiOptions:
     timeout: float = 300.0
     recursion_depth: int = 3
     threshold: float = 0.10
+    # Phase 2 options drawer (bound to AnalysisOptions):
+    modules: Optional[set] = None          # None = all modules
+    skip_modules: set = field(default_factory=set)
+    disable_check: list = field(default_factory=list)
+    markers: list = field(default_factory=list)
+    strict_coverage: bool = False
 
 
 def parse_tui_args(argv: list) -> TuiOptions:
