@@ -1,0 +1,393 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-22T21:04:38Z",
+  "input": {
+    "path": "/home/david/projects/stego/ori-2-0.1.wav",
+    "size": 97234,
+    "hashes": {
+      "sha256": "bbe8a283fed692f7870bfdfa504d8bccbadaeea640f7ca78d9285890a3331a2d",
+      "md5": "02fecc65745f299db4483e2878f02684",
+      "sha1": "2204d96218769cae094d83c0525aae266678b174"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "wav",
+      "description": "RIFF/WAVE audio",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ],
+      "mime": "audio/wav"
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".wav",
+        "identified": [
+          "wav"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 6.9179,
+        "chi_square": 513235.5,
+        "serial_correlation": 0.089,
+        "windows": 24,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 97234,
+        "structural_format": "wav"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 8,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 60,
+        "blob_candidates": 3,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 68104,
+            "chain": [
+              "base32"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 18,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "Composite:Duration",
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:MIMEType",
+          "RIFF:AvgBytesPerSec",
+          "RIFF:BitsPerSample",
+          "RIFF:Encoding",
+          "RIFF:NumChannels",
+          "RIFF:SampleRate",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "AUD-WAV-STRUCT",
+      "carrier": "wav",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "riff_size": 97226,
+        "chunks": [
+          {
+            "id": "fmt ",
+            "offset": 12,
+            "size": 16,
+            "truncated": false,
+            "body_offset": 20
+          },
+          {
+            "id": "data",
+            "offset": 36,
+            "size": 97190,
+            "truncated": false,
+            "body_offset": 44
+          }
+        ],
+        "fmt": {
+          "format_tag": 1,
+          "channels": 1,
+          "sample_rate": 16000,
+          "bits": 16
+        },
+        "data_bytes": 97190
+      }
+    },
+    {
+      "check_id": "AUD-FFPROBE",
+      "carrier": "wav",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tags": {}
+      }
+    },
+    {
+      "check_id": "STAT-CHISQUARE",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "ch0",
+        "chi2": 63.495,
+        "df": 127,
+        "p": 1.0,
+        "p_block_mean": 0.999931,
+        "score": 0.9999
+      }
+    },
+    {
+      "check_id": "STAT-RS",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "ch0",
+        "regular": 3573,
+        "singular": 3407,
+        "unusable": 5168,
+        "regular_neg": 3680,
+        "singular_neg": 3306,
+        "regular_dual": 3258,
+        "singular_dual": 3046,
+        "regular_dual_neg": 3406,
+        "singular_dual_neg": 2974,
+        "regular_frac": 0.2941,
+        "singular_frac": 0.2805,
+        "x": -0.22222,
+        "raw_ml": 0.3077,
+        "score": 0.3077
+      }
+    },
+    {
+      "check_id": "STAT-SPA",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "ch0",
+        "pairs": 24297,
+        "W": 571,
+        "Z": 554,
+        "X": 11746,
+        "Y": 11997,
+        "estimate": 0.45905,
+        "raw_estimate": 0.45905,
+        "score": 0.459
+      }
+    },
+    {
+      "check_id": "STAT-PRIMARY-SETS",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "ch0",
+        "pairs": 24297,
+        "W": 6264,
+        "V": 5733,
+        "Z": 554,
+        "X": 11746,
+        "Y": 11997,
+        "estimate": 0.3118,
+        "raw_estimate": -0.3118,
+        "score": 0.3118
+      }
+    },
+    {
+      "check_id": "STAT-POV",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "ch0",
+        "mean_abs_pair_diff": 0.0419,
+        "equalised_fraction": 0.9688
+      }
+    },
+    {
+      "check_id": "STAT-FUSION",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "fusion_score": 0.3854,
+        "threshold": 0.1,
+        "positive": true,
+        "best_channel": "ch0",
+        "estimated_rate": 0.3595
+      }
+    },
+    {
+      "check_id": "AUD-LSB-STATS",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "fusion_score": 0.3854,
+        "positive": true,
+        "threshold": 0.1,
+        "lsb_one_bias": {
+          "ch0": 0.49254
+        },
+        "best_channel": "ch0",
+        "estimated_rate": 0.3595,
+        "note": "DETECTION-ONLY statistical evidence",
+        "audio_effective_threshold": 0.5
+      }
+    },
+    {
+      "check_id": "AUD-LSB-DECODE",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "attempted": "low-byte LSB streams, channels ch0"
+      }
+    },
+    {
+      "check_id": "AUD-DTMF",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "sequences": []
+      }
+    },
+    {
+      "check_id": "AUD-MULTIMON",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": [],
+        "raw_lines": [
+          "II"
+        ]
+      }
+    },
+    {
+      "check_id": "AUD-SPECTRAL",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "duration_s": 3.037,
+        "sample_rate": 16000,
+        "dc_offset": -4e-05,
+        "clipped_fraction": 0.0,
+        "exact_zero_fraction": 0.00078,
+        "rail_samples": 0,
+        "bandwidth_edge_hz": 7628.9,
+        "noise_floor_p01_db": -51.09,
+        "generative_flags": []
+      }
+    },
+    {
+      "check_id": "AI-AUDIO-PROBE",
+      "carrier": "audio",
+      "status": "negative",
+      "partial": true,
+      "reason": "generative fingerprint battery only; no learned audio discriminator installed",
+      "mandatory": true,
+      "details": {
+        "generative_flags": [],
+        "reference_match": null
+      }
+    },
+    {
+      "check_id": "AUD-GENERATIVE",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "generative_flags": [],
+        "reference_match": null,
+        "partial": true,
+        "note": "fingerprint/statistical battery"
+      }
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.772
+}
