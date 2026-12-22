@@ -1,0 +1,939 @@
+==============================================================================
+STEGOSAURUS-REX 1.1.0 — analysis report
+==============================================================================
+Input: /home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig  (9527501984 bytes)
+SHA-256: 237001ae814c9cde55d73fb25d69523bb58827bd02e7bc0c3a2d856fad17e233
+MD5: bff8c2ff119ea18464a125f1fb342f85  SHA-1: 4f037284ee99f709f738e9b94f2f22fdb367888f
+Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+VERDICT: ANOMALOUS  (plain-language: unclear)  exit_code=1
+
+IDENTIFICATIONS
+  - gguf (HIGH): GGUF model file offsets=[0]
+
+FINDINGS (33)
+  [LOW] GGUF-001  GGUF metadata key 'tokenizer.chat_template' carries a long/encoded value (7593 chars)
+      confidence=LOW  category=structure  carrier=gguf
+  [INFO] ELF-001  ELF section header table extends beyond end of file
+      confidence=MEDIUM  category=structure  carrier=elf  chain=carve:elf@79264932
+      evidence: offsets=3682707628
+  [INFO] IMG-JPEG-003  Unusually long JPEG COM segment (22816 chars)
+      confidence=MEDIUM  category=structure  carrier=jpeg  chain=carve:jpeg@267193862
+      evidence: offsets=190405
+  [INFO] IMG-JPEG-004  APP2 segment not in ICC_PROFILE format (3298 bytes) — possible metadata carrier
+      confidence=MEDIUM  category=structure  carrier=jpeg  chain=carve:jpeg@44310457
+      evidence: offsets=2 hex=1fcb12251081d2b8e24e0307f328302eeeb1faa5013940b1
+  [INFO] IMG-JPEG-007  4 non-standard JPEG quantization table(s) (custom encoder or re-encoding)
+      confidence=LOW  category=structure  carrier=jpeg  chain=carve:jpeg@174448600
+  [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:pcapng@20774334
+      evidence: offsets=0,1048576 hex=0a0d0d0a12e7bdbfd5ee011422df0402fde42f41c2e33923021509b031caeb7f
+  [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:pcapng@29999248
+      evidence: offsets=0,1048576 hex=0a0d0d0acd0404ea161822c242ce0216ddf6142c13102e8122d5304da013b1d3
+  [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:pcapng@90190162
+      evidence: offsets=0,1048576 hex=0a0d0d0ad411f2811bd5c2c8f0de23e2874520d9985e83ca5c17f4c0f5551ac6
+  [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:pcapng@119383038
+      evidence: offsets=0,1048576 hex=0a0d0d0ac9f030e71028f222eaee46dc04b40fe9d0f935c20faf0fdb3e7f0db0
+  [INFO] PCAP-001  187472 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:jpeg@174448600
+      evidence: offsets=0,187472 hex=0a0d0d0a200cab24e8f94154ddb1c5025945a4fc06a347d1e37f01ea04b705e0
+  [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:pcapng@191038344
+      evidence: offsets=0,1048576 hex=0a0d0d0a200cab24e8f94154ddb1c5025945a4fc06a347d1e37f01ea04b705e0
+  [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+      confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:pcapng@234241940
+      evidence: offsets=0,1048576 hex=0a0d0d0a0d1560fd1b1dc10cf1411d50e8e42093f70406d0fa14190d2c13fff9
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:pcapng@20774334
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+      confidence=HIGH  category=structure  carrier=any  chain=carve:gzip@24454860
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:pcapng@29999248
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+      confidence=HIGH  category=structure  carrier=any  chain=carve:jpeg@44310457
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is elf
+      confidence=HIGH  category=structure  carrier=any  chain=carve:elf@79264932
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:pcapng@90190162
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:pcapng@119383038
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+      confidence=HIGH  category=structure  carrier=any  chain=carve:gzip@138739642
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+      confidence=HIGH  category=structure  carrier=any  chain=carve:gzip@143557947
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+      confidence=HIGH  category=structure  carrier=any  chain=carve:jpeg@147511946
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+      confidence=HIGH  category=structure  carrier=any  chain=carve:gzip@165583083
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+      confidence=HIGH  category=structure  carrier=any  chain=carve:jpeg@174448600
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:jpeg@174448600
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:pcapng@191038344
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+      confidence=HIGH  category=structure  carrier=any  chain=carve:gzip@223849863
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+      confidence=HIGH  category=structure  carrier=any  chain=carve:pcapng@234241940
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+      confidence=HIGH  category=structure  carrier=any  chain=carve:gzip@257763771
+  [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+      confidence=HIGH  category=structure  carrier=any  chain=carve:jpeg@267193862
+  [INFO] TRIAGE-003  34,065 byte(s) of trailing data after jpeg end at offset 16743151
+      confidence=MEDIUM  category=stego  carrier=any  chain=carve:jpeg@44310457
+      evidence: offsets=16743151,16777216 hex=a4c3fdb23f61faf8f7fcc6b1345cd2da200ce608b797695bd1aad8f138091539
+  [INFO] TRIAGE-003  21,630 byte(s) of trailing data after jpeg end at offset 16755586
+      confidence=MEDIUM  category=stego  carrier=any  chain=carve:jpeg@147511946
+      evidence: offsets=16755586,16777216 hex=30e5ed34ef25c7d05eb714f0d81f1b8124ef2fe8fbfc322ef83bfb2a080c6fed
+  [INFO] TRIAGE-003  9,203 byte(s) of trailing data after jpeg end at offset 16768013
+      confidence=MEDIUM  category=stego  carrier=any  chain=carve:jpeg@174448600
+      evidence: offsets=16768013,16777216 hex=3a0338e2f95a07ff240deb81993c57eba5cef9f4aab018edb7ff0e180c4e29ed
+
+COVERAGE (attempted=1, n/a=57, ran=189, skipped=4, unavailable=10)
+  - TRIAGE-IDENTITY [any] skipped (file larger than --max-bytes (268435456); analysis limited to first 268435456 bytes)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+  - TENSOR-SPECTRAL-TAIL [tensor] skipped (no float tensor sampled)
+  - TENSOR-QIM-LATTICE [tensor] skipped (no float tensor sampled)
+  - TENSOR-RMT-BULK [tensor] skipped (no float tensor sampled)
+  - AI-TENSOR-PROBE [tensor] attempted (partial; mandatory; GGUF float tensors sampled (experimental battery); quantized tensors not dequantized)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_20774334_pcapng.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_20774334_pcapng.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_20774334_pcapng.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_24454860_gzip.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_24454860_gzip.bin)
+  - GZIP-STRUCT [gzip] unavailable (decompression produced no data; scope=carved:carved_24454860_gzip.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_24454860_gzip.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_29999248_pcapng.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_29999248_pcapng.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_29999248_pcapng.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_44310457_jpeg.bin)
+  - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run; scope=carved:carved_44310457_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_44310457_jpeg.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_44310457_jpeg.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_44310457_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_79264932_elf.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_79264932_elf.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_79264932_elf.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_90190162_pcapng.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_90190162_pcapng.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_90190162_pcapng.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_119383038_pcapng.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_119383038_pcapng.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_119383038_pcapng.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_138739642_gzip.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_138739642_gzip.bin)
+  - GZIP-STRUCT [gzip] unavailable (decompression produced no data; scope=carved:carved_138739642_gzip.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_138739642_gzip.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_143557947_gzip.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_143557947_gzip.bin)
+  - GZIP-STRUCT [gzip] unavailable (decompression produced no data; scope=carved:carved_143557947_gzip.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_143557947_gzip.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_147511946_jpeg.bin)
+  - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run; scope=carved:carved_147511946_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_147511946_jpeg.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_147511946_jpeg.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_147511946_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_165583083_gzip.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_165583083_gzip.bin)
+  - GZIP-STRUCT [gzip] unavailable (decompression produced no data; scope=carved:carved_165583083_gzip.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_165583083_gzip.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_174448600_jpeg.bin)
+  - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run; scope=carved:carved_174448600_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_174448600_jpeg.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_174448600_jpeg.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_174448600_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_174448600_jpeg.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_174448600_jpeg.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_174448600_jpeg.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_191038344_pcapng.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_191038344_pcapng.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_191038344_pcapng.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_223849863_gzip.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_223849863_gzip.bin)
+  - GZIP-STRUCT [gzip] unavailable (decompression produced no data; scope=carved:carved_223849863_gzip.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_223849863_gzip.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_234241940_pcapng.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_234241940_pcapng.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_234241940_pcapng.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_257763771_gzip.bin)
+  - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_257763771_gzip.bin)
+  - GZIP-STRUCT [gzip] unavailable (decompression produced no data; scope=carved:carved_257763771_gzip.bin)
+  - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_257763771_gzip.bin)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_267193862_jpeg.bin)
+  - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run; scope=carved:carved_267193862_jpeg.bin)
+  Checked (ran): GGUF-003, GGUF-004, GGUF-005, GGUF-STRUCT, MODEL-BITPLANE, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+  AI-encoding coverage (Principle 7):
+    - tensor: attempted (partial: fingerprint/statistical only) — GGUF float tensors sampled (experimental battery); quantized tensors not dequantized
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - other: n/a — no known AI encoder class in scope for this carrier
+    - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+
+ARTIFACTS (28)
+  - artifacts/carved_20774334_pcapng.bin [carved] 1048576 bytes sha256=bd04dda0b7d8b47a… (Carved pcapng at offset 20774334)
+  - artifacts/carved_24454860_gzip.bin [carved] 1048576 bytes sha256=5c8225beeeca2173… (Carved gzip at offset 24454860)
+  - artifacts/carved_29999248_pcapng.bin [carved] 1048576 bytes sha256=95e1a0b8e0e47482… (Carved pcapng at offset 29999248)
+  - artifacts/carved_44310457_jpeg.bin [carved] 16777216 bytes sha256=742c2d1773f34144… (Carved jpeg at offset 44310457)
+  - artifacts/carved_79264932_elf.bin [carved] 1048576 bytes sha256=cacb142901a7d71a… (Carved elf at offset 79264932)
+  - artifacts/carved_90190162_pcapng.bin [carved] 1048576 bytes sha256=17ce4770a44ecd97… (Carved pcapng at offset 90190162)
+  - artifacts/carved_119383038_pcapng.bin [carved] 1048576 bytes sha256=367f9c460d038764… (Carved pcapng at offset 119383038)
+  - artifacts/carved_138739642_gzip.bin [carved] 1048576 bytes sha256=f49d51138b0c6b48… (Carved gzip at offset 138739642)
+  - artifacts/carved_143557947_gzip.bin [carved] 1048576 bytes sha256=fa03da78053f72e3… (Carved gzip at offset 143557947)
+  - artifacts/carved_147511946_jpeg.bin [carved] 16777216 bytes sha256=793d2f9c764cf118… (Carved jpeg at offset 147511946)
+  - artifacts/carved_165583083_gzip.bin [carved] 1048576 bytes sha256=bae76eec9ee6d31f… (Carved gzip at offset 165583083)
+  - artifacts/carved_174448600_jpeg.bin [carved] 16777216 bytes sha256=4e1694c7b71273aa… (Carved jpeg at offset 174448600)
+  - artifacts/carved_191038344_pcapng.bin [carved] 1048576 bytes sha256=76e08cb7f3659536… (Carved pcapng at offset 191038344)
+  - artifacts/carved_223849863_gzip.bin [carved] 1048576 bytes sha256=6ee3361204b8ff81… (Carved gzip at offset 223849863)
+  - artifacts/carved_234241940_pcapng.bin [carved] 1048576 bytes sha256=2a7d2c993cf9c1e4… (Carved pcapng at offset 234241940)
+  - artifacts/carved_257763771_gzip.bin [carved] 1048576 bytes sha256=f5d0eacfdabefd40… (Carved gzip at offset 257763771)
+  - artifacts/carved_267193862_jpeg.bin [carved] 1220329 bytes sha256=bda470dc1e57d75a… (Carved jpeg at offset 267193862)
+  - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=bd04dda0b7d8b47a… (Trailing data after last pcap record)
+  - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=95e1a0b8e0e47482… (Trailing data after last pcap record)
+  - artifacts/overlay_jpeg_16743151.bin [overlay] 34065 bytes sha256=dfe5d9f68b80acd5… (Trailing data after jpeg end)
+  - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=17ce4770a44ecd97… (Trailing data after last pcap record)
+  - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=367f9c460d038764… (Trailing data after last pcap record)
+  - artifacts/overlay_jpeg_16755586.bin [overlay] 21630 bytes sha256=242824f490bed774… (Trailing data after jpeg end)
+  - artifacts/overlay_jpeg_16768013.bin [overlay] 9203 bytes sha256=959f044975fa3ad4… (Trailing data after jpeg end)
+  - artifacts/carved_16589744_pcapng.bin [carved] 187472 bytes sha256=ccd76c8a36c05e01… (Carved pcapng at offset 16589744)
+  - artifacts/pcap_trailing.bin [trailing-data] 187472 bytes sha256=ccd76c8a36c05e01… (Trailing data after last pcap record)
+  - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=76e08cb7f3659536… (Trailing data after last pcap record)
+  - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=2a7d2c993cf9c1e4… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_20774334_pcapng.bin  (1048576 bytes)
+  SHA-256: bd04dda0b7d8b47a56baf37b2a90b4e750d6f38692d8e1ab84134afcf63b58e4
+  MD5: fcb76db4a1a059a5cf0d16b976d18e93  SHA-1: 3583bc61dcdf43610294724ab913c642e47530bf
+  Carved: chain=carve:pcapng@20774334 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=20774334
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=2
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - pcapng (HIGH): pcapng capture offsets=[0]
+
+  FINDINGS (2)
+    [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap
+        evidence: offsets=0,1048576 hex=0a0d0d0a12e7bdbfd5ee011422df0402fde42f41c2e33923021509b031caeb7f
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=11)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=bd04dda0b7d8b47a… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_24454860_gzip.bin  (1048576 bytes)
+  SHA-256: 5c8225beeeca2173cce72ac79224f6d8a84ab4d539ffff1f30e4b15d1821956f
+  MD5: f2e89687a5d0e71a5792cfd5ac911624  SHA-1: 71f8f83d36a584ecff390dd97e33a4a63b6d44d6
+  Carved: chain=carve:gzip@24454860 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=24454860
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - gzip (HIGH): gzip stream offsets=[0]
+
+  FINDINGS (1)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=6, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - GZIP-STRUCT [gzip] unavailable (decompression produced no data)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_29999248_pcapng.bin  (1048576 bytes)
+  SHA-256: 95e1a0b8e0e47482775449fd6cda243c87187a1733ccfc20be67c503383303bd
+  MD5: 9dde4034491682d1a7690c0735924558  SHA-1: 1866ce1878d824bab97e97ae701963aa2e0bd0bd
+  Carved: chain=carve:pcapng@29999248 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=29999248
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=2
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - pcapng (HIGH): pcapng capture offsets=[0]
+
+  FINDINGS (2)
+    [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap
+        evidence: offsets=0,1048576 hex=0a0d0d0acd0404ea161822c242ce0216ddf6142c13102e8122d5304da013b1d3
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=11)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=95e1a0b8e0e47482… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_44310457_jpeg.bin  (16777216 bytes)
+  SHA-256: 742c2d1773f3414413a3b7e0b2c5a70d5a7f9d3dfe5d5ce038a074988737de46
+  MD5: 526dfc52fe265742d60d60a92c14a907  SHA-1: f217ea0bb3e7d8accb70fc2f73e1725c873a923e
+  Carved: chain=carve:jpeg@44310457 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=44310457
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=4
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - jpeg (HIGH): JPEG image offsets=[0]
+
+  FINDINGS (3)
+    [INFO] IMG-JPEG-004  APP2 segment not in ICC_PROFILE format (3298 bytes) — possible metadata carrier
+        confidence=MEDIUM  category=structure  carrier=jpeg
+        evidence: offsets=2 hex=1fcb12251081d2b8e24e0307f328302eeeb1faa5013940b1
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+        confidence=HIGH  category=structure  carrier=any
+    [INFO] TRIAGE-003  34,065 byte(s) of trailing data after jpeg end at offset 16743151
+        confidence=MEDIUM  category=stego  carrier=any
+        evidence: offsets=16743151,16777216 hex=a4c3fdb23f61faf8f7fcc6b1345cd2da200ce608b797695bd1aad8f138091539
+
+  COVERAGE (n/a=4, ran=16, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:overlay_jpeg_16743151.bin)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:overlay_jpeg_16743151.bin)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:overlay_jpeg_16743151.bin)
+    Checked (ran): IMG-JPEG-PROV, IMG-JPEG-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-METADATA, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/overlay_jpeg_16743151.bin [overlay] 34065 bytes sha256=dfe5d9f68b80acd5… (Trailing data after jpeg end)
+
+  --- carved/embedded artifact ---
+    ==============================================================================
+    STEGOSAURUS-REX 1.1.0 — analysis report
+    ==============================================================================
+    Input: carved:overlay_jpeg_16743151.bin  (34065 bytes)
+    SHA-256: dfe5d9f68b80acd5c4189da37b97483e21fa773867c97102e30c6ef963ad4013
+    MD5: 0341041c3bf33a8e3044cf7742c9b0d2  SHA-1: e90348c51e0b054db29d729f5625e0ce853f1d05
+    Carved: chain=carve:jpeg@44310457 > overlay:jpeg depth=2 source=carved:carved_44310457_jpeg.bin offset=16743151
+    Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+    VERDICT: CLEAN  (plain-language: not-found)  exit_code=0
+      CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+      Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+      (absence of evidence after a lossy pipeline is not evidence of absence).
+
+    IDENTIFICATIONS
+      - unknown (MEDIUM): Unrecognised binary content (entropy 7.68 bits/byte) offsets=[0]
+
+    FINDINGS: none
+
+    COVERAGE (n/a=3, ran=7)
+      - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+      - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+      - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+      Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING, UNKNOWN-TRIAGE
+      AI-encoding coverage (Principle 7):
+        - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_79264932_elf.bin  (1048576 bytes)
+  SHA-256: cacb142901a7d71a50eb815009cfd613e4eb965ac3ee2edc7b1017c4788f1b8c
+  MD5: edbfbdc03393eaeea73997cdb5ec3d44  SHA-1: eb7a8799bd7799e0a41a5d3b3f4f6af7efeacc30
+  Carved: chain=carve:elf@79264932 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=79264932
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - elf (HIGH): ELF executable offsets=[0]
+
+  FINDINGS (2)
+    [INFO] ELF-001  ELF section header table extends beyond end of file
+        confidence=MEDIUM  category=structure  carrier=elf
+        evidence: offsets=3682707628
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is elf
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=8)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): ELF-SECTIONS, ELF-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_90190162_pcapng.bin  (1048576 bytes)
+  SHA-256: 17ce4770a44ecd97db2179050d109250a17ee6490d6a0d05cf46704cf028bfe1
+  MD5: bd142aa205e17b4351eb1612c7c2478e  SHA-1: 5ba422beefacc25241c71b6992f9660c50e42a97
+  Carved: chain=carve:pcapng@90190162 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=90190162
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=2
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - pcapng (HIGH): pcapng capture offsets=[0]
+
+  FINDINGS (2)
+    [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap
+        evidence: offsets=0,1048576 hex=0a0d0d0ad411f2811bd5c2c8f0de23e2874520d9985e83ca5c17f4c0f5551ac6
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=11)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=17ce4770a44ecd97… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_119383038_pcapng.bin  (1048576 bytes)
+  SHA-256: 367f9c460d038764b740dd919d9b089a71046c308af13a2a24058e82221e6f99
+  MD5: 3bb86dbcf127ec978d3cadb6bf51ad34  SHA-1: f12f99971f8843a4ae0a6cfc2f711ba529a71947
+  Carved: chain=carve:pcapng@119383038 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=119383038
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=2
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - pcapng (HIGH): pcapng capture offsets=[0]
+
+  FINDINGS (2)
+    [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap
+        evidence: offsets=0,1048576 hex=0a0d0d0ac9f030e71028f222eaee46dc04b40fe9d0f935c20faf0fdb3e7f0db0
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=11)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=367f9c460d038764… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_138739642_gzip.bin  (1048576 bytes)
+  SHA-256: f49d51138b0c6b48f1a08a38c1f517121750d6632060361b84e283fc7c38ba4a
+  MD5: 87b7e474b9b8d6505e849ddcb61ac499  SHA-1: 1e241cff3cc30a972e4af4caecf41ce61ae42bbe
+  Carved: chain=carve:gzip@138739642 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=138739642
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - gzip (HIGH): gzip stream offsets=[0]
+
+  FINDINGS (1)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=6, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - GZIP-STRUCT [gzip] unavailable (decompression produced no data)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_143557947_gzip.bin  (1048576 bytes)
+  SHA-256: fa03da78053f72e386bb3b56af5b75b26f969e66b7b8b6d93609768c4b997d34
+  MD5: e95d949f70f5383bf9623b848442bae8  SHA-1: b9a220bfe037774fe278d8d71e8f4d0f9c3255e3
+  Carved: chain=carve:gzip@143557947 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=143557947
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - gzip (HIGH): gzip stream offsets=[0]
+
+  FINDINGS (1)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=6, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - GZIP-STRUCT [gzip] unavailable (decompression produced no data)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_147511946_jpeg.bin  (16777216 bytes)
+  SHA-256: 793d2f9c764cf118a0107575a2f9463200d2e5a4475797f3c4ac62a58a756d23
+  MD5: 9e66c74d16727cd4ba691b981d65f244  SHA-1: b0890e73b8b42e593e41a297e21e623a7380b4f7
+  Carved: chain=carve:jpeg@147511946 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=147511946
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=4
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - jpeg (HIGH): JPEG image offsets=[0]
+
+  FINDINGS (2)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+        confidence=HIGH  category=structure  carrier=any
+    [INFO] TRIAGE-003  21,630 byte(s) of trailing data after jpeg end at offset 16755586
+        confidence=MEDIUM  category=stego  carrier=any
+        evidence: offsets=16755586,16777216 hex=30e5ed34ef25c7d05eb714f0d81f1b8124ef2fe8fbfc322ef83bfb2a080c6fed
+
+  COVERAGE (n/a=4, ran=16, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:overlay_jpeg_16755586.bin)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:overlay_jpeg_16755586.bin)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:overlay_jpeg_16755586.bin)
+    Checked (ran): IMG-JPEG-PROV, IMG-JPEG-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-METADATA, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/overlay_jpeg_16755586.bin [overlay] 21630 bytes sha256=242824f490bed774… (Trailing data after jpeg end)
+
+  --- carved/embedded artifact ---
+    ==============================================================================
+    STEGOSAURUS-REX 1.1.0 — analysis report
+    ==============================================================================
+    Input: carved:overlay_jpeg_16755586.bin  (21630 bytes)
+    SHA-256: 242824f490bed774fd1495aa6f1dee4162246a87413a135854d39f81e5167028
+    MD5: 906e8658b75e29445a6dce13997ea466  SHA-1: ed47289ec887e8a553eb7b35abde73e484873e5f
+    Carved: chain=carve:jpeg@147511946 > overlay:jpeg depth=2 source=carved:carved_147511946_jpeg.bin offset=16755586
+    Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+    VERDICT: CLEAN  (plain-language: not-found)  exit_code=0
+      CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+      Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+      (absence of evidence after a lossy pipeline is not evidence of absence).
+
+    IDENTIFICATIONS
+      - unknown (MEDIUM): Unrecognised binary content (entropy 7.66 bits/byte) offsets=[0]
+
+    FINDINGS: none
+
+    COVERAGE (n/a=3, ran=7)
+      - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+      - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+      - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+      Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING, UNKNOWN-TRIAGE
+      AI-encoding coverage (Principle 7):
+        - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_165583083_gzip.bin  (1048576 bytes)
+  SHA-256: bae76eec9ee6d31fbd6983b63fa9416b9dd16d9538246d1ced6d93642d14aeca
+  MD5: abc0ff5a46352e4316918db0197edc5e  SHA-1: 1d611875281d853ef4135d0310dff6e954b78a1b
+  Carved: chain=carve:gzip@165583083 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=165583083
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - gzip (HIGH): gzip stream offsets=[0]
+
+  FINDINGS (1)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=6, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - GZIP-STRUCT [gzip] unavailable (decompression produced no data)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_174448600_jpeg.bin  (16777216 bytes)
+  SHA-256: 4e1694c7b71273aad426e9e27206604f192e70562e13b0c6a862805d966de6b3
+  MD5: 71be747886b9362749b1c883192287d9  SHA-1: 5ba8e6eb4919af35754fa335005b45fe636fb16d
+  Carved: chain=carve:jpeg@174448600 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=174448600
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=4
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - jpeg (HIGH): JPEG image offsets=[0]
+
+  FINDINGS (5)
+    [INFO] IMG-JPEG-007  4 non-standard JPEG quantization table(s) (custom encoder or re-encoding)
+        confidence=LOW  category=structure  carrier=jpeg
+    [INFO] PCAP-001  187472 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap  chain=carve:jpeg@174448600 > carve:pcapng@16589744
+        evidence: offsets=0,187472 hex=0a0d0d0a200cab24e8f94154ddb1c5025945a4fc06a347d1e37f01ea04b705e0
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+        confidence=HIGH  category=structure  carrier=any
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any  chain=carve:jpeg@174448600 > carve:pcapng@16589744
+    [INFO] TRIAGE-003  9,203 byte(s) of trailing data after jpeg end at offset 16768013
+        confidence=MEDIUM  category=stego  carrier=any
+        evidence: offsets=16768013,16777216 hex=3a0338e2f95a07ff240deb81993c57eba5cef9f4aab018edb7ff0e180c4e29ed
+
+  COVERAGE (n/a=7, ran=27, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:overlay_jpeg_16768013.bin)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:overlay_jpeg_16768013.bin)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:overlay_jpeg_16768013.bin)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present; scope=carved:carved_16589744_pcapng.bin)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified; scope=carved:carved_16589744_pcapng.bin)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier; scope=carved:carved_16589744_pcapng.bin)
+    Checked (ran): IMG-JPEG-PROV, IMG-JPEG-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-METADATA, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+      - other: n/a — no known AI encoder class in scope for this carrier
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (3)
+    - artifacts/overlay_jpeg_16768013.bin [overlay] 9203 bytes sha256=959f044975fa3ad4… (Trailing data after jpeg end)
+    - artifacts/carved_16589744_pcapng.bin [carved] 187472 bytes sha256=ccd76c8a36c05e01… (Carved pcapng at offset 16589744)
+    - artifacts/pcap_trailing.bin [trailing-data] 187472 bytes sha256=ccd76c8a36c05e01… (Trailing data after last pcap record)
+
+  --- carved/embedded artifact ---
+    ==============================================================================
+    STEGOSAURUS-REX 1.1.0 — analysis report
+    ==============================================================================
+    Input: carved:overlay_jpeg_16768013.bin  (9203 bytes)
+    SHA-256: 959f044975fa3ad4d480ca041b4c24e00b97d9ca4e580b439cfc3ba89c74681e
+    MD5: d207fd8f43aae1febf8fa5f8424a4707  SHA-1: 2f5deaca397f17217b39288aef3e26ab20d62168
+    Carved: chain=carve:jpeg@174448600 > overlay:jpeg depth=2 source=carved:carved_174448600_jpeg.bin offset=16768013
+    Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+    VERDICT: CLEAN  (plain-language: not-found)  exit_code=0
+      CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+      Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+      (absence of evidence after a lossy pipeline is not evidence of absence).
+
+    IDENTIFICATIONS
+      - unknown (MEDIUM): Unrecognised binary content (entropy 7.63 bits/byte) offsets=[0]
+
+    FINDINGS: none
+
+    COVERAGE (n/a=3, ran=7)
+      - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+      - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+      - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+      Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING, UNKNOWN-TRIAGE
+      AI-encoding coverage (Principle 7):
+        - other: n/a — no known AI encoder class in scope for this carrier
+
+  --- carved/embedded artifact ---
+    ==============================================================================
+    STEGOSAURUS-REX 1.1.0 — analysis report
+    ==============================================================================
+    Input: carved:carved_16589744_pcapng.bin  (187472 bytes)
+    SHA-256: ccd76c8a36c05e01bf335d95e8e43cabb6fb98082f7865f43efdcad75257ce34
+    MD5: 9a5b08455874b0270776fae1285a348b  SHA-1: 94bf488bfe7824154aec7b70bc5fee1aedef24d8
+    Carved: chain=carve:jpeg@174448600 > carve:pcapng@16589744 depth=2 source=carved:carved_174448600_jpeg.bin offset=16589744
+    Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+    VERDICT: SUSPECTED-STEGO  (plain-language: found)  exit_code=2
+
+    IDENTIFICATIONS
+      - pcapng (HIGH): pcapng capture offsets=[0]
+
+    FINDINGS (2)
+      [MEDIUM] PCAP-001  187472 byte(s) of trailing data after the last capture record
+          confidence=MEDIUM  category=stego  carrier=pcap
+          evidence: offsets=0,187472 hex=0a0d0d0a200cab24e8f94154ddb1c5025945a4fc06a347d1e37f01ea04b705e0
+      [LOW] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+          confidence=HIGH  category=structure  carrier=any
+
+    COVERAGE (n/a=3, ran=11)
+      - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+      - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+      - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+      Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+      AI-encoding coverage (Principle 7):
+        - other: n/a — no known AI encoder class in scope for this carrier
+
+    ARTIFACTS (1)
+      - artifacts/pcap_trailing.bin [trailing-data] 187472 bytes sha256=ccd76c8a36c05e01… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_191038344_pcapng.bin  (1048576 bytes)
+  SHA-256: 76e08cb7f36595363457d216d09cc13f21b0faca85e67bad0e42b36850ce2d68
+  MD5: 5af59b5b690ce0ea0c738c2a09e45730  SHA-1: 0a8b5074605a4513df5cf9f770022734deecbbe1
+  Carved: chain=carve:pcapng@191038344 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=191038344
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=2
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - pcapng (HIGH): pcapng capture offsets=[0]
+
+  FINDINGS (2)
+    [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap
+        evidence: offsets=0,1048576 hex=0a0d0d0a200cab24e8f94154ddb1c5025945a4fc06a347d1e37f01ea04b705e0
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=11)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=76e08cb7f3659536… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_223849863_gzip.bin  (1048576 bytes)
+  SHA-256: 6ee3361204b8ff81ddc61ae74902abd66c34543f30778028e427ef08cff2e74e
+  MD5: 8bd54d5f27e4bcd7011b705d77905188  SHA-1: ac115c1e17da62c7b29c00a8c28c0f49f7ce2673
+  Carved: chain=carve:gzip@223849863 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=223849863
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - gzip (HIGH): gzip stream offsets=[0]
+
+  FINDINGS (1)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=6, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - GZIP-STRUCT [gzip] unavailable (decompression produced no data)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_234241940_pcapng.bin  (1048576 bytes)
+  SHA-256: 2a7d2c993cf9c1e4ba0adb07f71ab1d9718c8c448b348a17fa3c1596958989ce
+  MD5: 28978193f2ec553c6a17206bfcbb7fe4  SHA-1: c197f137bf37ccafe0814282f3296a024723a7de
+  Carved: chain=carve:pcapng@234241940 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=234241940
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=2
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - pcapng (HIGH): pcapng capture offsets=[0]
+
+  FINDINGS (2)
+    [INFO] PCAP-001  1048576 byte(s) of trailing data after the last capture record
+        confidence=MEDIUM  category=stego  carrier=pcap
+        evidence: offsets=0,1048576 hex=0a0d0d0a0d1560fd1b1dc10cf1411d50e8e42093f70406d0fa14190d2c13fff9
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is pcapng
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=11)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): PCAP-COMMENTS, PCAP-CREDS, PCAP-IPID, PCAP-PAYLOAD, PCAP-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+  ARTIFACTS (1)
+    - artifacts/pcap_trailing.bin [trailing-data] 1048576 bytes sha256=2a7d2c993cf9c1e4… (Trailing data after last pcap record)
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_257763771_gzip.bin  (1048576 bytes)
+  SHA-256: f5d0eacfdabefd406a507870c2035be0ed2b8d7446c4cf8d820169dea24e3bfc
+  MD5: e2e32a5ef1a8c829ded78173884f99ef  SHA-1: 0832c47257ea3c944c291a9b2f0365d731448883
+  Carved: chain=carve:gzip@257763771 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=257763771
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=1
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - gzip (HIGH): gzip stream offsets=[0]
+
+  FINDINGS (1)
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is gzip
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=3, ran=6, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - TRIAGE-METADATA [any] n/a (no metadata-bearing container identified)
+    - GZIP-STRUCT [gzip] unavailable (decompression produced no data)
+    - AI-CARRIER-NA [other] n/a (no known AI encoder class in scope for this carrier)
+    Checked (ran): TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - other: n/a — no known AI encoder class in scope for this carrier
+
+--- carved/embedded artifact ---
+  ==============================================================================
+  STEGOSAURUS-REX 1.1.0 — analysis report
+  ==============================================================================
+  Input: carved:carved_267193862_jpeg.bin  (1220329 bytes)
+  SHA-256: bda470dc1e57d75a5cf120b0ac0ccc9b7f7ae9f7f3192e98ace34ccd06a0a22d
+  MD5: 38111fb6e2051650d21682a8f10b96b9  SHA-1: b3b9283d238eac134e2eb77f02941d0937c60467
+  Carved: chain=carve:jpeg@267193862 depth=1 source=/home/david/projects/stego/Ornith-1.5-9B-uncensored.Q8_0.gguf.orig offset=267193862
+  Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+  VERDICT: CLEAN  (plain-language: not-found)  exit_code=4
+    CLEAN means: no evidence among the checks that ran — not proof of cleanliness.
+    Transport-fragility: metadata stripping or lossy re-encoding can destroy payloads
+    (absence of evidence after a lossy pipeline is not evidence of absence).
+
+  IDENTIFICATIONS
+    - jpeg (HIGH): JPEG image offsets=[0]
+
+  FINDINGS (2)
+    [INFO] IMG-JPEG-003  Unusually long JPEG COM segment (22816 chars)
+        confidence=MEDIUM  category=structure  carrier=jpeg
+        evidence: offsets=190405
+    [INFO] TRIAGE-001  Extension claim mismatch: '.bin' but content is jpeg
+        confidence=HIGH  category=structure  carrier=any
+
+  COVERAGE (n/a=1, ran=9, unavailable=1)
+    - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+    - AI-IMAGE-PROBE [image] unavailable (partial; mandatory; image pixels could not be decoded; residual battery did not run)
+    Checked (ran): IMG-JPEG-PROV, IMG-JPEG-STRUCT, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-METADATA, TRIAGE-OVERLAY, TRIAGE-PADDING
+    AI-encoding coverage (Principle 7):
+      - image: unavailable (partial: fingerprint/statistical only) — image pixels could not be decoded; residual battery did not run
+
