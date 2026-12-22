@@ -8,6 +8,7 @@ textual.widgets.
 from __future__ import annotations
 
 import os
+import time
 
 from textual.app import ComposeResult
 from textual.screen import Screen, ModalScreen
@@ -170,6 +171,7 @@ class RunScreen(Screen):
         yield DataTable(id="run-table", cursor_type="row")
         yield Static("", id="run-eta")
         yield Static("", id="run-telemetry")
+        yield Static("", id="run-explain")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -178,6 +180,7 @@ class RunScreen(Screen):
         table.add_column("Verdict", width=18)
         table.add_column("File")
         self.refresh_table()
+        table.focus()  # arrows move the cursor straight away
         # telemetry strip at ~1 Hz (tui-plan §3.3); degrades to "—" without psutil
         from .telemetry import Telemetry
         self._telemetry = Telemetry()
@@ -216,6 +219,7 @@ class RunScreen(Screen):
             verdict = job.verdict or "—"
             table.add_row(st, verdict, job.path, key=job.path)
         self.refresh_progress()
+        self._refresh_explain()
 
     def refresh_progress(self) -> None:
         app = self.app
@@ -233,6 +237,77 @@ class RunScreen(Screen):
         eta_txt = "paused" if paused else format_eta(eta)
         self.query_one("#run-eta", Static).update(
             f"ETA: {eta_txt}   output: {app.opts.output_dir or '(default)'}")
+
+    # -- selected-row explanation + next-action hint (operator request) ----
+    def on_data_table_row_highlighted(self, event) -> None:
+        """Follow the cursor: the explanation tracks the highlighted row."""
+        self._refresh_explain()
+
+    def _cursor_job(self):
+        table = self.query_one("#run-table", DataTable)
+        row_key = self._row_key_at_cursor(table)
+        if row_key is None:
+            return None
+        path = getattr(row_key, "value", None) or str(row_key)
+        return next((j for j in self.app.jobs if j.path == path), None)
+
+    def _explain_text(self, job) -> str:
+        """Short verdict explanation + next-action hint for the selected row.
+
+        Fills the space below the telemetry strip so the operator always sees
+        *what* the selected file's verdict means and *what to do next*."""
+        if job is None:
+            return ""
+        st = job.state.value
+        paused = self.app.supervisor is not None and self.app.supervisor.paused
+        if job.report is not None:
+            rep = job.report
+            verdict = rep.get("verdict") or "?"
+            color = PALETTE.verdict_colour(verdict)
+            findings = rep.get("findings") or []
+            errors = rep.get("errors") or []
+            if findings:
+                top = findings[0]
+                title = str(top.get("title") or top.get("rule_id") or "?")
+                if len(title) > 78:
+                    title = title[:78] + "..."
+                more = f"  (+{len(findings) - 1} more)" if len(findings) > 1 else ""
+                body = f"{verdict} — {len(findings)} finding(s) · {title}{more}"
+            elif errors:
+                emsg = str(errors[0].get("error") or errors[0].get("check_id") or "?")
+                if len(emsg) > 88:
+                    emsg = emsg[:88] + "..."
+                body = f"{verdict} — {emsg}"
+            else:
+                n_checks = len(rep.get("coverage") or [])
+                body = f"{verdict} — no findings ({n_checks} checks ran)"
+            hint = "Enter: findings report   s: save report   e: export batch"
+        elif st == "running":
+            if paused:
+                body = "worker frozen (paused)"
+                hint = "space: resume   x: cancel job"
+            else:
+                el = int(time.monotonic() - (job.started_at or time.monotonic()))
+                body = f"worker running — {el}s elapsed"
+                hint = "space: pause   x: cancel job"
+        elif st == "queued":
+            body = "queued — waiting for a worker slot"
+            hint = "space: pause   x: cancel job"
+        elif st == "cancelled":
+            body = "cancelled"
+            hint = "e: export batch   1: back to picker"
+        else:  # failed / timed-out without a usable report
+            body = f"{st} — no report"
+            hint = "e: export batch   1: back to picker"
+        return (f"[bold {color if job.report is not None else PALETTE.warn}]{body}[/]\n"
+                f"[{PALETTE.muted}]{hint}[/]")
+
+    def _refresh_explain(self) -> None:
+        try:
+            self.query_one("#run-explain", Static).update(
+                self._explain_text(self._cursor_job()))
+        except Exception:
+            pass
 
     def action_pause_resume(self) -> None:
         self.app.toggle_pause()

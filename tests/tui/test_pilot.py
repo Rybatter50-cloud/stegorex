@@ -172,3 +172,61 @@ def test_ui_reflects_paused_state(benign_corpus):
             assert table.get_row(k)[0] == GLYPHS.pause
 
     asyncio.run(run())
+
+
+def test_run_explain_shows_verdict_and_hint(benign_corpus):
+    """The space below the telemetry strip explains the selected file's
+    verdict and names the next action (operator request)."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions(targets=benign_corpus))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            await pilot.press("a")
+            await pilot.press("enter")
+            await pilot.pause()
+            for _ in range(600):
+                if app._run_finished and app.all_terminal():
+                    break
+                await asyncio.sleep(0.05)
+            assert app._run_finished and app.all_terminal()
+            await pilot.pause()
+            explain = app.screen.query_one("#run-explain")
+            assert "CLEAN" in explain.content
+            assert "no findings" in explain.content
+            assert "Enter: findings report" in explain.content
+
+    asyncio.run(run())
+
+
+def test_run_explain_follows_cursor_and_state():
+    """The explanation tracks the highlighted row and reflects per-state
+    next-action hints (done vs running)."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions())
+        from stegosaurus_rex.tui.progress import Job, JobState
+        app.jobs = [
+            Job(path="weird.bin", state=JobState.DONE,
+                report={"verdict": "ANOMALOUS",
+                        "findings": [{"title": "embedded regf signature"}],
+                        "coverage": [1, 2, 3]}),
+            Job(path="big.gguf", state=JobState.RUNNING),
+        ]
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            app.push_screen(RunScreen())
+            await pilot.pause()
+            explain = app.screen.query_one("#run-explain")
+            assert "ANOMALOUS" in explain.content
+            assert "embedded regf signature" in explain.content
+            assert "Enter: findings report" in explain.content
+            # move the cursor down -> explanation follows the running worker
+            await pilot.press("down")
+            await pilot.pause()
+            assert "worker running" in explain.content
+            assert "space: pause" in explain.content
+
+    asyncio.run(run())

@@ -177,6 +177,7 @@ class StegorexApp(App):
     #run-table, #picker-table {{ background: {PALETTE.panel}; color: {PALETTE.text};
                                  min-width: 30; min-height: 3; }}
     #run-progress, #run-eta, #run-telemetry {{ min-width: 20; height: 1; }}
+    #run-explain {{ min-width: 20; padding: 1 0 0 0; color: {PALETTE.text}; }}
     #help-body, #prompt-body {{ background: {PALETTE.panel}; color: {PALETTE.text};
                   border: round {PALETTE.accent}; padding: 1 2;
                   min-width: 40; min-height: 5; }}
