@@ -55,3 +55,11 @@ Determinism verified (byte-identical across runs). The EOCD is located by
 scanning backwards and validating the declared comment length against the
 trailing bytes, so a comment that itself contains the EOCD signature is
 handled.
+
+## Rev 3.9 update (2026-12-22)
+
+Red-team verification run (independent A/B at commit df13d0c; reports
+archived as `*-rev39.json`) confirms the rev 3.9 work: sha256-verified
+container findings now fire on the attacked fixture (payload hash matches
+this registry exactly), pristine behaviour unchanged (documented
+pre-existing findings retained as context).
