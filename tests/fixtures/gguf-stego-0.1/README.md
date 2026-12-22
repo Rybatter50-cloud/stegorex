@@ -42,3 +42,16 @@ Original §0.1 prototype tool: `/home/david/projects/stego/tools/gguf_stego.py`.
 Rev 3.3 also lets `GGUF-001` fire on the legitimately long
 `tokenizer.chat_template` (7,593 chars) in both runs — a parser-fix
 side effect, not a stego signal.
+
+## Verdict note (rev 3.4)
+
+All rev 3.3 runs report `ERROR-INCOMPLETE` (exit 4) — by design, not a
+detection failure. The sole mandatory-gap class is `AI-IMAGE-PROBE`
+`unavailable` ×4 on four carved JPEG magic-collision blobs in the
+quantized weights (carve offsets 44,310,457 / 147,511,946 / 174,448,600 /
+267,193,862; sha256 `742c2d17…`, `793d2f9c…`, `4e1694c7…`, `bda470dc…`;
+byte-identical across runs — neither payload span intersects the carve
+windows). They carry no decodable frame structure (no SOF/DQT, or no EOI),
+so the mandatory probe records an honest gap. See the §8 M1 sign-off note
+in `ai-file-scan-plan.md` (rev 3.4); the §3.2 carve-adjudication item is
+the planned remedy.
