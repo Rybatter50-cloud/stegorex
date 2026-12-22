@@ -333,6 +333,14 @@ def run_batch(args, targets: list, markers: list) -> dict:
 
 
 def main(argv: Optional[list] = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    # `tui` subcommand: handled BEFORE the main parser so the literal token
+    # "tui" is not swallowed as a target (tui-plan §2).  Textual/psutil are an
+    # optional extra; run_tui degrades gracefully when they are absent.
+    if argv and argv[0] == "tui":
+        from . import tui as _tui
+        return _tui.run_tui(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.list_checks:

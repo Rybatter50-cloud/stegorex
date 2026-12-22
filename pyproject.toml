@@ -17,6 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 crypto = ["cryptography>=41"]
 test = ["pytest>=7"]
+tui = ["textual>=0.65", "psutil>=5.9"]
 
 [project.scripts]
 stegorex = "stegosaurus_rex.cli:entrypoint"

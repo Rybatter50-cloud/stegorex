@@ -1,0 +1,57 @@
+"""TUI configuration parsing — deliberately Textual-free so it (and the glyph
+fallbacks) are importable and testable without the optional ``tui`` extra.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+@dataclass
+class TuiOptions:
+    """Parsed TUI configuration (subset of the CLI's AnalysisOptions plus
+    TUI-specific knobs).  Defaults mirror the CLI defaults (tui-plan §3.2)."""
+    targets: list = field(default_factory=list)
+    output_dir: Optional[str] = None
+    concurrency: Optional[int] = None
+    max_bytes: int = 256 << 20
+    timeout: float = 300.0
+    recursion_depth: int = 3
+    threshold: float = 0.10
+
+
+def parse_tui_args(argv: list) -> TuiOptions:
+    """Parse the arguments after the ``tui`` subcommand.
+
+    Positional targets seed the picker (tui-plan §3.1); ``--output-dir`` and
+    ``--tui-concurrency`` configure the run.  Kept deliberately small — the
+    full AnalysisOptions drawer is a Phase 2 concern.
+    """
+    p = argparse.ArgumentParser(prog="stegorex tui", add_help=True,
+                                description="Interactive stegorex UI")
+    p.add_argument("targets", nargs="*", help="files/folders to seed the picker")
+    p.add_argument("--output-dir", default=None, help="where reports are written")
+    p.add_argument("--tui-concurrency", type=int, default=None,
+                   help="max concurrent workers (default min(4, cpu_count))")
+    p.add_argument("--max-bytes", type=int, default=256 << 20)
+    p.add_argument("--timeout", type=float, default=300.0)
+    p.add_argument("--recursion-depth", type=int, default=3)
+    p.add_argument("--threshold", type=float, default=0.10)
+    args = p.parse_args(argv)
+    return TuiOptions(targets=list(args.targets), output_dir=args.output_dir,
+                      concurrency=args.tui_concurrency, max_bytes=args.max_bytes,
+                      timeout=args.timeout, recursion_depth=args.recursion_depth,
+                      threshold=args.threshold)
+
+
+def default_concurrency(concurrency: Optional[int]) -> int:
+    """min(4, cpu_count) cap, per tui-plan §9.1 (workers spawn external tools)."""
+    if concurrency:
+        return max(1, concurrency)
+    try:
+        cpus = os.cpu_count() or 1
+    except Exception:
+        cpus = 1
+    return max(1, min(4, cpus))
