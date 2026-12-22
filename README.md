@@ -70,13 +70,16 @@ pip install 'stegosaurus-rex[tui]'
 ./stegorex tui --output-dir ./reports --tui-concurrency 4 corpus_dir/
 ```
 
-Keys: `a` select all, `i` invert, `f`/`d`/`L` add file/folder/batch-list,
-`/` filter, `Enter` queue + run, `Space` pause/resume, `x` cancel a job,
-`Enter` open a file's report detail, `s` save it, `e` export the aggregated
-batch report (same `--output-dir` shape as the CLI), `l` log, `o` options,
-`?` help, `g` resume log scroll, `q` quit.  If Textual or psutil is missing,
-`stegorex tui` prints a one-line install hint and exits 4 — the CLI is
-unaffected, and the analysis engine is reused unchanged.
+Keys (picker): `a` select all, `i` invert, `b` browse (a directory browser —
+pick files/folders without typing long paths), `f`/`d`/`L` add file/folder/
+batch-list by path (the prompt accepts typed **or pasted** paths — Ctrl+V or
+your terminal's paste), `/` filter, `x` remove the highlighted candidate,
+`Enter` queue + run.  Keys (run view): `Space` pause/resume, `x` cancel a
+job, `Enter` open a file's report detail, `s` save it, `e` export the
+aggregated batch report (same `--output-dir` shape as the CLI), `r` refresh
+telemetry.  Anywhere: `l` log, `o` options, `?` help, `q` quit.  If Textual
+or psutil is missing, `stegorex tui` prints a one-line install hint and
+exits 4 — the CLI is unaffected, and the analysis engine is reused unchanged.
 
 ---
 

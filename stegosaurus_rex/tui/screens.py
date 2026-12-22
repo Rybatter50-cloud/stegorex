@@ -7,8 +7,10 @@ textual.widgets.
 """
 from __future__ import annotations
 
+import os
+
 from textual.app import ComposeResult
-from textual.screen import Screen
+from textual.screen import Screen, ModalScreen
 from textual.widgets import DataTable, Footer, Header, Label, RichLog, Static
 from textual.binding import Binding
 
@@ -30,7 +32,9 @@ class QueueScreen(Screen):
         Binding("f", "add_file", "add file"),
         Binding("d", "add_dir", "add folder"),
         Binding("L", "add_list", "add list"),
+        Binding("b", "browse", "browse files"),
         Binding("slash", "filter", "filter"),
+        Binding("x", "delete_candidate", "remove"),
         # priority so it wins over the focused DataTable's enter->select_cursor
         Binding("enter", "queue_run", "queue + run", priority=True),
         Binding("escape", "quit_app", "quit"),
@@ -46,20 +50,19 @@ class QueueScreen(Screen):
     def on_mount(self) -> None:
         table = self.query_one("#picker-table", DataTable)
         table.add_column(" ", key="sel", width=3)
-        table.add_column("Size", key="size", width=12)
+        table.add_column("Size", key="size", width=10)
+        table.add_column("Modified", key="modified", width=10)
         table.add_column("File", key="file")
-        app = self.app
-        for path in getattr(app, "candidates", []):
-            from .picker import file_size
-            table.add_row("[ ]", _human_size(file_size(path)), path, key=path)
+        for path in getattr(self.app, "candidates", []):
+            table.add_row(*self._row_values(path), key=path)
         self._refresh_hint()
 
     def _refresh_hint(self) -> None:
         table = self.query_one("#picker-table", DataTable)
         n = table.row_count
         self.query_one("#queue-hint", Static).update(
-            f"{n} candidate(s) — a: select all, i: invert, space: toggle, "
-            f"enter: queue + run, q/esc: quit")
+            f"{n} candidate(s) — b: browse, f/d/L: add, /: filter, "
+            f"a/i: select, x: remove, enter: queue + run, q/esc: quit")
 
     def action_select_all(self) -> None:
         self._set_all("[x]")
@@ -95,6 +98,26 @@ class QueueScreen(Screen):
     def action_filter(self) -> None:
         self.app.prompt_filter()
 
+    def action_browse(self) -> None:
+        self.app.open_browser()
+
+    def action_delete_candidate(self) -> None:
+        """Remove the candidate under the cursor from the picker (usability
+        request: delete an added file before queueing)."""
+        table = self.query_one("#picker-table", DataTable)
+        try:
+            row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+        except Exception:
+            return
+        path = getattr(row_key, "value", None) or str(row_key)
+        if path in self.app.candidates:
+            self.app.candidates.remove(path)
+        try:
+            table.remove_row(row_key)
+        except Exception:
+            pass
+        self._refresh_hint()
+
     # -- add sources / filter (tui-plan §3.1) ---------------------------
     def _passes_filter(self, path: str) -> bool:
         f = getattr(self.app, "filter_text", "")
@@ -104,7 +127,7 @@ class QueueScreen(Screen):
 
     def _row_values(self, path: str):
         from .picker import file_size
-        return ["[ ]", _human_size(file_size(path)), path]
+        return ["[ ]", _human_size(file_size(path)), _last_modified(path), path]
 
     def add_candidate(self, path: str) -> None:
         """Append a newly-added target; respects the active filter."""
@@ -136,6 +159,7 @@ class RunScreen(Screen):
         # priority so it wins over the focused DataTable's enter->select_cursor
         Binding("enter", "detail", "details", priority=True),
         Binding("e", "export_batch", "export"),
+        Binding("r", "refresh_telemetry", "refresh telemetry"),
         Binding("q", "quit_app", "quit"),
         Binding("escape", "back", "back"),
     ]
@@ -169,6 +193,10 @@ class RunScreen(Screen):
             self.query_one("#run-telemetry", Static).update(format_telemetry(t, running))
         except Exception:
             self.query_one("#run-telemetry", Static).update("telemetry: —")
+
+    def action_refresh_telemetry(self) -> None:
+        """'r' — sample telemetry immediately (tui-plan §3 keybindings)."""
+        self._update_telemetry()
 
     def refresh_table(self) -> None:
         table = self.query_one("#run-table", DataTable)
@@ -343,6 +371,113 @@ class SettingsScreen(Screen):
         self.app.action_quit()
 
 
+class FileBrowserScreen(ModalScreen):
+    """Directory browser for picking files/folders without typing long paths
+    (usability request).  Arrow keys move the cursor; Enter opens a directory
+    or selects a file; 'd' selects a folder; 'h'/Backspace goes to the parent;
+    Esc/q cancels.  Selecting hands the path back to the app, which adds it to
+    the picker (folders expand with the same walk semantics as the CLI)."""
+
+    BINDINGS = [
+        # priority so Enter wins over the focused DataTable's select_cursor
+        Binding("enter", "open_selected", "open/select", priority=True),
+        Binding("h", "parent_dir", "parent dir"),
+        Binding("backspace", "parent_dir", "parent dir"),
+        Binding("d", "select_folder", "select folder"),
+        Binding("escape", "cancel", "cancel"),
+        Binding("q", "cancel", "cancel"),
+    ]
+
+    def __init__(self, start_dir: str = ""):
+        super().__init__()
+        self.current_dir = os.path.abspath(start_dir) if start_dir else os.getcwd()
+        self.filter_text = ""
+
+    def compose(self) -> ComposeResult:
+        yield Header(show_clock=False)
+        yield Static("", id="browse-path")
+        yield DataTable(id="browse-table", cursor_type="row")
+        yield Static("", id="browse-hint")
+        yield Footer()
+
+    def on_mount(self) -> None:
+        table = self.query_one("#browse-table", DataTable)
+        table.add_column("Type", key="type", width=5)
+        table.add_column("Name", key="name")
+        table.add_column("Size", key="size", width=10)
+        self._repaint()
+        table.focus()
+
+    def _entries(self):
+        try:
+            names = os.listdir(self.current_dir)
+        except OSError:
+            names = []
+        entries = []
+        for name in names:
+            if self.filter_text and self.filter_text.lower() not in name.lower():
+                continue
+            full = os.path.join(self.current_dir, name)
+            try:
+                is_dir = os.path.isdir(full)
+            except OSError:
+                is_dir = False
+            size = 0
+            if not is_dir:
+                try:
+                    size = os.path.getsize(full)
+                except OSError:
+                    size = 0
+            entries.append((is_dir, name, full, size))
+        entries.sort(key=lambda e: (not e[0], e[1].lower()))
+        return entries
+
+    def _repaint(self) -> None:
+        table = self.query_one("#browse-table", DataTable)
+        table.clear()
+        for is_dir, name, full, size in self._entries():
+            table.add_row("dir" if is_dir else "file", name,
+                          "—" if is_dir else _human_size(size), key=full)
+        self.query_one("#browse-path", Static).update(self.current_dir)
+        self.query_one("#browse-hint", Static).update(
+            "enter: open dir / select file   d: select folder   "
+            "h/bs: parent   esc/q: cancel")
+
+    def _row_path(self):
+        table = self.query_one("#browse-table", DataTable)
+        try:
+            row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
+        except Exception:
+            return None
+        return getattr(row_key, "value", None) or str(row_key)
+
+    def action_open_selected(self) -> None:
+        path = self._row_path()
+        if path is None:
+            return
+        if os.path.isdir(path):
+            self.current_dir = path
+            self._repaint()
+        else:
+            self.app.add_browsed_target(path, is_dir=False)
+            self.app.pop_screen()
+
+    def action_parent_dir(self) -> None:
+        parent = os.path.dirname(self.current_dir)
+        if parent and parent != self.current_dir:
+            self.current_dir = parent
+            self._repaint()
+
+    def action_select_folder(self) -> None:
+        path = self._row_path()
+        target = path if (path and os.path.isdir(path)) else self.current_dir
+        self.app.add_browsed_target(target, is_dir=True)
+        self.app.pop_screen()
+
+    def action_cancel(self) -> None:
+        self.app.pop_screen()
+
+
 def _human_size(n: int) -> str:
     n = float(n)
     for unit in ("B", "K", "M", "G"):
@@ -350,3 +485,23 @@ def _human_size(n: int) -> str:
             return f"{n:.0f}{unit}" if unit == "B" else f"{n:.1f}{unit}"
         n /= 1024
     return f"{n:.1f}T"
+
+
+def _last_modified(path: str) -> str:
+    """Compact human relative mtime for the picker's Modified column."""
+    import os
+    import time
+    try:
+        mt = os.path.getmtime(path)
+    except OSError:
+        return "—"
+    age = time.time() - mt
+    if age < 0:
+        age = 0
+    if age < 3600:
+        return f"{max(1, int(age // 60))}m ago"
+    if age < 86400:
+        return f"{int(age // 3600)}h ago"
+    if age < 86400 * 30:
+        return f"{int(age // 86400)}d ago"
+    return time.strftime("%Y-%m-%d", time.localtime(mt))

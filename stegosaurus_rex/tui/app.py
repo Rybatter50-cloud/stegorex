@@ -8,6 +8,7 @@ after the dependency check, so the package import never hard-requires Textual.
 from __future__ import annotations
 
 import asyncio
+import os
 from typing import Optional
 
 from textual.app import App, ComposeResult
@@ -36,10 +37,15 @@ class HelpScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         yield Vertical(
             Static("stegorex TUI — key hints", id="help-title"),
-            Static("  1..5   jump between screens", classes="help-line"),
-            Static("  space  pause/resume queue     x  cancel selected job", classes="help-line"),
-            Static("  l      log screen             o  options", classes="help-line"),
-            Static("  ? / f1 help                   q  quit", classes="help-line"),
+            Static("  picker:  b browse   f/d/L add   / filter   x remove",
+                   classes="help-line"),
+            Static("  run:     space pause   x cancel   enter detail   s save",
+                   classes="help-line"),
+            Static("           e export   r refresh telemetry", classes="help-line"),
+            Static("  1..5     jump: picker / options / run / results / log",
+                   classes="help-line"),
+            Static("  l log    o options   ? / f1 help   q quit",
+                   classes="help-line"),
             id="help-body",
         )
 
@@ -94,8 +100,9 @@ class PromptScreen(ModalScreen):
         from textual.widgets import Input
         yield Vertical(
             Static(self.title_text, id="help-title"),
-            Input(placeholder="type a path or filter, then Enter", id="prompt-input"),
-            Static("enter: submit   esc: cancel", classes="help-line"),
+            Input(placeholder="type or paste a path, then Enter", id="prompt-input"),
+            Static("enter: submit   esc: cancel   ctrl+v or right-click: paste",
+                   classes="help-line"),
             id="prompt-body",
         )
 
@@ -182,7 +189,25 @@ class StegorexApp(App):
         Binding("f1", "help", "help"),
         Binding("l", "log", "log"),
         Binding("o", "settings", "options"),
+        # 1..5 jump between screens (tui-plan §3 keybindings)
+        Binding("1", "goto_picker", "picker"),
+        Binding("2", "goto_options", "options"),
+        Binding("3", "goto_run", "run"),
+        Binding("4", "goto_results", "results"),
+        Binding("5", "goto_log", "log"),
     ]
+
+    def render(self):
+        """Defensive app background renderable.
+
+        ``Screen.render`` defers to ``App.render`` when a screen's background
+        is transparent (e.g. modal screens during teardown); the base
+        ``Widget.render`` returns ``None`` and Textual's compositor then
+        crashes on the ``None`` visual ("'NoneType' object has no attribute
+        'render_strips'").  Returning a solid Blank avoids that.
+        """
+        from textual.renderables.blank import Blank
+        return Blank(PALETTE.bg)
 
     def __init__(self, opts: TuiOptions):
         super().__init__()
@@ -338,9 +363,32 @@ class StegorexApp(App):
         self.push_screen(PromptScreen("filter by substring (empty = show all):",
                                       callback))
 
+    def open_browser(self, start_dir: str = "") -> None:
+        """Open the directory browser (usability: pick files/folders without
+        typing long paths).  Defaults to the working directory."""
+        from .screens import FileBrowserScreen
+        self.push_screen(FileBrowserScreen(start_dir or os.getcwd()))
+
+    def add_browsed_target(self, path: str, is_dir: bool) -> None:
+        """Add a path chosen in the FileBrowserScreen to the picker.  Folders
+        expand with the same walk semantics as the CLI (_collect_targets)."""
+        from .picker import expand_targets
+        targets = expand_targets([path]) if is_dir else [path]
+        qs = next((s for s in self.screen_stack if isinstance(s, QueueScreen)), None)
+        added = 0
+        for p in targets:
+            if qs is not None:
+                before = len(self.candidates)
+                qs.add_candidate(p)
+                if len(self.candidates) > before:
+                    added += 1
+            else:
+                self.candidates.append(p)
+                added += 1
+        self.add_log(f"added {added} target(s) from browser: {path}")
+
     # -- output / export (tui-plan §5) ----------------------------------
     def _resolve_output_dir(self) -> str:
-        import os
         import time
         outdir = self.opts.output_dir
         if not outdir:
@@ -351,7 +399,6 @@ class StegorexApp(App):
 
     def save_job_report(self, job) -> None:
         """Save one file's report JSON to the output dir (detail modal 's')."""
-        import os
         if job.report is None:
             self.add_log(f"save skipped (no report): {job.path}")
             return
@@ -365,7 +412,6 @@ class StegorexApp(App):
 
     def export_batch(self) -> None:
         """Export the aggregated batch report in the CLI's --output-dir shape."""
-        import os
         from .. import cli as C
         from .. import report as R
         outdir = self._resolve_output_dir()
@@ -429,3 +475,46 @@ class StegorexApp(App):
 
     def action_settings(self) -> None:
         self.push_screen(SettingsScreen())
+
+    def _pop_to(self, cls) -> bool:
+        """Pop screens until one of type *cls* is on top.  The picker lives
+        at the stack bottom, so this always terminates; the last screen is
+        never popped."""
+        while len(self.screen_stack) > 1 and not isinstance(self.screen, cls):
+            self.pop_screen()
+        return isinstance(self.screen, cls)
+
+    def _show_screen(self, cls) -> None:
+        """Bring up *cls*: pop to an existing instance if one is already on
+        the stack, otherwise push a fresh one (pressing the jump key twice
+        must not stack duplicates)."""
+        if not any(isinstance(s, cls) for s in self.screen_stack):
+            self.push_screen(cls())
+        else:
+            self._pop_to(cls)
+
+    def action_goto_picker(self) -> None:
+        """'1' — back to the queue/picker screen."""
+        self._show_screen(QueueScreen)
+
+    def action_goto_options(self) -> None:
+        """'2' — the options drawer."""
+        self._show_screen(SettingsScreen)
+
+    def action_goto_run(self) -> None:
+        """'3' — the run/monitor screen."""
+        if not self.jobs:
+            self.add_log("no jobs yet — queue targets from the picker first (1)")
+            return
+        self._show_screen(RunScreen)
+
+    def action_goto_results(self) -> None:
+        """'4' — the detail/results view for the selected job."""
+        if isinstance(self.screen, RunScreen):
+            self.screen.action_detail()
+        else:
+            self.add_log("results: open the run view first (3)")
+
+    def action_goto_log(self) -> None:
+        """'5' — the log screen."""
+        self._show_screen(LogScreen)

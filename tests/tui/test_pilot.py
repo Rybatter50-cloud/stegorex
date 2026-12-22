@@ -30,6 +30,9 @@ def test_pilot_queue_and_complete(benign_corpus):
             await pilot.pause()
             assert isinstance(app.screen, RunScreen)
             assert len(app.jobs) == 3
+            # 'r' refreshes the telemetry strip on demand (tui-plan §3)
+            await pilot.press("r")
+            await pilot.pause()
             # wait for the run to drain (real workers on tiny files)
             for _ in range(600):  # up to ~30s
                 if app._run_finished and app.all_terminal():
