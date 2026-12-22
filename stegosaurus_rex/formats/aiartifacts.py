@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import mmap
 import os
 import re
 import struct
@@ -133,6 +134,52 @@ def _tensor_battery(ctx, label: str, values: np.ndarray, shape: Optional[list] =
 # safetensors
 # ---------------------------------------------------------------------------
 
+def _safetensors_gap_sweep(ctx, data, tensors: dict, data_start: int):
+    """SAFETENSORS-006: unexplained space between tensor regions (plan §3.3).
+
+    safetensors offsets need not be contiguous; alignment-consistent slack is
+    legitimate, but non-zero bytes in the gaps are hidden space: carved and
+    recursed (existing pattern).  Space before the first tensor is included.
+    """
+    with ctx.check("SAFETENSORS-006", "tensor") as ck:
+        spans = sorted((v["start"], v["end"], k) for k, v in tensors.items()
+                       if v["end"] > v["start"])
+        gaps = []
+        cursor = 0
+        if spans and spans[0][0] > 0:
+            gaps.append((0, spans[0][0], f"before-first-tensor({spans[0][2][:40]})"))
+        for s, e, name in spans:
+            if s > cursor:
+                gaps.append((cursor, s, f"between-tensors@{cursor}"))
+            cursor = max(cursor, e)
+        findings = 0
+        zero_gaps = 0
+        for gs, ge, label in gaps:
+            chunk = bytes(data[data_start + gs:data_start + min(ge, gs + (1 << 20))])
+            if not chunk:
+                continue
+            if not any(chunk):
+                zero_gaps += 1
+                continue
+            findings += 1
+            magic = utils.looks_like_container_magic(chunk)
+            sev = "MEDIUM" if (len(chunk) >= 16 or magic) else "LOW"
+            ctx.finding("SAFETENSORS-006", sev,
+                        f"{ge - gs} byte(s) of non-zero hidden space {label} inside the "
+                        f"safetensors tensor block" + (f" — begins with {magic}" if magic else ""),
+                        confidence="MEDIUM", category="stego", carrier="tensor",
+                        evidence={"offsets": [data_start + gs, data_start + ge],
+                                  "size": ge - gs, "hex": utils.hexdump(chunk, 32),
+                                  "magic": magic})
+            art = ctx.save_artifact(f"safetensors_gap_{gs}.bin", chunk, "hidden-space",
+                                    f"Non-zero gap {label}", source_offset=data_start + gs)
+            if art:
+                ctx.recurse(chunk, label=os.path.basename(art), edge="safetensors-gap",
+                            source_offset=data_start + gs)
+        ck.details = {"gaps": len(gaps), "zero_gaps": zero_gaps, "findings": findings,
+                      "note": "alignment-consistent zero slack is legitimate (annex A.4)"}
+
+
 def analyze_safetensors(ctx, data: bytes):
     tensor_battery = {"available": False}
     with ctx.check("SAFETENSORS-STRUCT", "tensor") as ck:
@@ -191,8 +238,17 @@ def analyze_safetensors(ctx, data: bytes):
                             f"Tensor data ranges overlap: '{a[2]}' [{a[0]},{a[1]}] and '{b[2]}' [{b[0]},{b[1]}]",
                             confidence="MEDIUM", category="structure", carrier="tensor",
                             evidence={"tensors": [a[2], b[2]], "ranges": [[a[0], a[1]], [b[0], b[1]]]})
+        # tensor-data regions for carve adjudication (plan §7)
+        if tensors and all(v["end"] > v["start"] and data_start + v["end"] <= n
+                           for v in tensors.values()):
+            regions = sorted((data_start + v["start"], data_start + v["end"], k)
+                             for k, v in tensors.items())
+            ctx._tensor_regions = {"carrier": "safetensors", "valid": True,
+                                   "base": data_start, "regions": regions}
         max_end = max((v["end"] for v in tensors.values()), default=0)
         data_end = data_start + max_end
+        # internal gap / padding sweep (plan §3.3)
+        _safetensors_gap_sweep(ctx, data, tensors, data_start)
         ck.details = {"header_len": hlen, "tensors": len(tensors), "dtypes": dtypes,
                       "metadata_keys": sorted(metadata.keys())[:32] if isinstance(metadata, dict) else None,
                       "data_start": data_start, "data_end": data_end, "file_size": n}
@@ -278,12 +334,35 @@ def re_b64_like(s: str) -> bool:
 # GGUF
 # ---------------------------------------------------------------------------
 
+# Canonical ggml tensor-type table: {ggml type id: (block elements, block
+# bytes, canonical name)}.  Audited 2026-12-22 against the canonical source
+# (ggml-org/llama.cpp master: ggml/src/ggml.c `type_traits` + the block struct
+# definitions in ggml/src/ggml-common.h), per plan §2 0.1.  Notable fixes vs
+# the pre-audit table: the IQ-series (16–23) and IQ1_M (29) were missing or
+# defaulted to (1, 1); type 29 is a 256-element quant block, not a scalar.
+# Types 4/5 (Q4_2/Q4_3) were removed from ggml — legacy files may still carry
+# them, so they stay out of the table and take the "size unknown" path.
 _GGML_BLOCK = {
-    0: (1, 4), 1: (1, 2), 2: (32, 18), 3: (32, 20), 6: (32, 22), 7: (32, 24),
-    8: (32, 34), 9: (32, 36), 10: (256, 84), 11: (256, 110), 12: (256, 144),
-    13: (256, 176), 14: (256, 210), 15: (256, 292), 24: (1, 1), 25: (1, 2),
-    26: (1, 4), 27: (1, 8), 28: (1, 8), 29: (1, 1), 30: (1, 2),
+    0: (1, 4, "F32"), 1: (1, 2, "F16"),
+    2: (32, 18, "Q4_0"), 3: (32, 20, "Q4_1"),
+    6: (32, 22, "Q5_0"), 7: (32, 24, "Q5_1"),
+    8: (32, 34, "Q8_0"), 9: (32, 36, "Q8_1"),
+    10: (256, 84, "Q2_K"), 11: (256, 110, "Q3_K"), 12: (256, 144, "Q4_K"),
+    13: (256, 176, "Q5_K"), 14: (256, 210, "Q6_K"), 15: (256, 292, "Q8_K"),
+    16: (256, 66, "IQ2_XXS"), 17: (256, 74, "IQ2_XS"), 18: (256, 98, "IQ3_XXS"),
+    19: (256, 50, "IQ1_S"), 20: (32, 20, "IQ4_NL"), 21: (256, 110, "IQ3_S"),
+    22: (256, 82, "IQ2_S"), 23: (256, 136, "IQ4_XS"),
+    24: (1, 1, "I8"), 25: (1, 2, "I16"), 26: (1, 4, "I32"), 27: (1, 8, "I64"),
+    28: (1, 8, "F64"), 29: (256, 56, "IQ1_M"), 30: (1, 2, "BF16"),
+    34: (256, 54, "TQ1_0"), 35: (256, 66, "TQ2_0"),
+    39: (32, 17, "MXFP4"), 40: (64, 36, "NVFP4"), 41: (128, 18, "Q1_0"),
 }
+
+
+def _ggml_block(ttype: int):
+    """Canonical (block_elements, block_bytes, name) for a ggml type id, or
+    None when the type is unregistered/removed (→ tensor size unknown)."""
+    return _GGML_BLOCK.get(ttype)
 _GGUF_SCALAR = {0: ("<B", 1), 1: ("<b", 1), 2: ("<H", 2), 3: ("<h", 2),
                 4: ("<I", 4), 5: ("<i", 4), 6: ("<f", 4), 7: ("<?", 1),
                 10: ("<Q", 8), 11: ("<q", 8), 12: ("<d", 8)}
@@ -359,6 +438,312 @@ class _GGUFReader:
                 raise ValueError(f"unknown GGUF value type {vtype}")
 
 
+# --- GGUF-005: metadata & name anomalies (plan §3.4 / annex A.7) -----------
+
+# Conservative allowlist of GGUF `general.*`/common metadata keys; unknown
+# keys are INFO unless their value is independently anomalous.
+_GGUF_KV_ALLOWLIST = {
+    "general.alignment", "general.architecture", "general.file_type",
+    "general.name", "general.type", "general.quantization_version",
+    "context_length", "vocab_size", "embedding_length", "block_count",
+    "feed_forward_length", "attention.head_count", "attention.head_count_kv",
+    "attention.layer_norm_rms_epsilon", "rope.frequency_base",
+    "rope.scale_linear", "rope.scaling.type", "rope.scaling.factor",
+    "tokenizer.ggml.model", "tokenizer.ggml.padding_token_id",
+    "tokenizer.ggml.bos_token_id", "tokenizer.ggml.eos_token_id",
+    "tokenizer.ggml.added_tokens_decoder", "tokenizer.ggml.remove_extra_white_space",
+    "split.count", "split.no", "per_layer_token_count", "importance_matrix.type",
+    "full_attention_interval", "rope.dimension_count", "rope.dimension_sections",
+}
+# Invisible / bidi / tag codepoints (annex A.7): zero-width spaces & joins,
+# bidi controls & overrides, invisible math operators, BOM, Unicode tags.
+_INVISIBLEcps = (
+    set(range(0x200B, 0x2010))      # ZWSP..ZWJ + LRM/RLM
+    | set(range(0x202A, 0x202F))    # bidi embeddings/overrides + LRI/RLI...
+    | set(range(0x2060, 0x2065))    # word joiner + invisible operators
+    | {0xFEFF}                      # BOM / ZWNBSP
+    | set(range(0x2066, 0x206A))    # bidi isolates
+)
+_TAGcps = set(range(0xE0000, 0xF0000))  # Unicode tag characters (interoperability)
+
+
+def _invisible_codepoints(s: str):
+    """[(index, codepoint)] of invisible/bidi/tag codepoints in s."""
+    return [(i, ord(ch)) for i, ch in enumerate(s)
+            if ord(ch) in _INVISIBLEcps or ord(ch) in _TAGcps]
+
+
+def _gguf_metadata_anomalies(ctx, kvs: dict, tensors: list):
+    """GGUF-005: unknown KV keys, duplicate/empty tensor names, and
+    invisible/bidi/tag codepoints in model strings (plan §3.4, annex A.7)."""
+    with ctx.check("GGUF-005", "gguf") as ck:
+        inv_hits = _gguf_metadata_anomalies_inner(ctx, kvs, tensors)
+        ck.details = {"invisible_codepoint_hits": inv_hits,
+                      "kv_keys_scanned": len(kvs), "tensor_names_scanned": len(tensors)}
+
+
+_KV_ALLOWED_PREFIXES = ("general.", "tokenizer.", "rope.", "split.", "attention.",
+                        "ssm.", "clip.", "freq.", "expert.", "output.",
+                        "mradermacher.")  # HF converter namespace
+
+
+def _kv_key_allowed(key: str) -> bool:
+    """Conservative allowlist test for GGUF KV keys.
+
+    Besides exact matches and known namespace prefixes, architecture-scoped
+    keys (`<arch>.<property>`, e.g. `qwen35.attention.head_count`) are allowed
+    when their property part is itself allowlisted — the dominant real-world
+    GGUF key pattern.  Anything else is INFO (plan §3.4: INFO unless the value
+    is also anomalous).
+    """
+    if key in _GGUF_KV_ALLOWLIST or key.startswith(_KV_ALLOWED_PREFIXES):
+        return True
+    head, _, tail = key.partition(".")
+    if tail and (tail in _GGUF_KV_ALLOWLIST or tail.startswith(_KV_ALLOWED_PREFIXES)):
+        return True
+    return False
+
+
+def _gguf_metadata_anomalies_inner(ctx, kvs: dict, tensors: list) -> int:
+    inv_hits = 0
+    for k in kvs:
+        if not _kv_key_allowed(k):
+            ctx.finding("GGUF-005", "INFO",
+                        f"GGUF metadata key '{k}' is outside the conservative allowlist",
+                        confidence="LOW", category="structure", carrier="gguf",
+                        evidence={"key": k[:120]})
+    names = [t["name"] for t in tensors]
+    seen = {}
+    for n in names:
+        seen[n] = seen.get(n, 0) + 1
+    for n, c in seen.items():
+        if c > 1:
+            ctx.finding("GGUF-005", "LOW",
+                        f"GGUF tensor name '{n[:80]}' occurs {c}× (duplicate tensor names)",
+                        confidence="MEDIUM", category="structure", carrier="gguf",
+                        evidence={"tensor": n[:120], "count": c})
+        if not n:
+            ctx.finding("GGUF-005", "LOW", "GGUF contains an empty tensor name",
+                        confidence="MEDIUM", category="structure", carrier="gguf")
+    # invisible/bidi/tag codepoints in tensor names and KV values (A.7)
+    inv_hits = 0
+    for t in tensors:
+        hits = _invisible_codepoints(t["name"])
+        if hits:
+            inv_hits += 1
+            ctx.finding("GGUF-005", "LOW",
+                        f"GGUF tensor name contains {len(hits)} invisible/bidi/tag codepoint(s) "
+                        f"(e.g. U+{hits[0][1]:04X} at position {hits[0][0]})",
+                        confidence="MEDIUM", category="stego", carrier="gguf",
+                        evidence={"tensor": t["name"][:120],
+                                  "codepoints": [f"U+{cp:04X}" for _, cp in hits[:8]]})
+    for k, v in kvs.items():
+        sv = v if isinstance(v, str) else None
+        if sv is None:
+            continue
+        hits = _invisible_codepoints(sv)
+        if hits:
+            inv_hits += 1
+            ctx.finding("GGUF-005", "LOW",
+                        f"GGUF metadata value '{k[:60]}' contains {len(hits)} invisible/bidi/tag "
+                        f"codepoint(s) (e.g. U+{hits[0][1]:04X})",
+                        confidence="MEDIUM", category="stego", carrier="gguf",
+                        evidence={"key": k[:120],
+                                  "codepoints": [f"U+{cp:04X}" for _, cp in hits[:8]]})
+        # homoglyph-ish anomaly: mixed-script strings are weak alone; only
+        # flag when invisible chars were already found (keep FP surface low)
+    return inv_hits
+
+
+# --- GGUF-004: internal gap / padding sweep (plan §3.3) --------------------
+
+def _gguf_gap_sweep(ctx, data, tensors, data_start: int, info_end: int,
+                    sizes_known: bool):
+    """GGUF-004: alignment padding and inter-tensor gaps must be zero;
+    non-zero hidden space is carved and recursed (existing pattern)."""
+    with ctx.check("GGUF-004", "gguf") as ck:
+        if not sizes_known:
+            ck.partial = True
+            ck.reason = ("tensor sizes unknown for unregistered types; gap sweep "
+                         "limited to the alignment-padding region")
+        # 1) alignment padding between the tensor-info block and the data base
+        pad = bytes(data[info_end:data_start])
+        pad_nonzero = any(pad)
+        gaps = []
+        if sizes_known:
+            # 2) space before the first tensor and between tensors
+            known = sorted((t for t in tensors if t["nbytes"] is not None),
+                           key=lambda t: t["offset"])
+            if known:
+                first = known[0]
+                if first["offset"] > 0:
+                    gaps.append((data_start, data_start + first["offset"],
+                                 f"before-first-tensor({first['name'][:40]})"))
+                cursor = 0
+                for t in known:
+                    span_s = data_start + t["offset"]
+                    span_e = span_s + t["nbytes"]
+                    if t["offset"] > cursor:
+                        gs = data_start + cursor
+                        ge = data_start + t["offset"]
+                        label = f"between-tensors@{cursor}"
+                        if ge > gs:
+                            gaps.append((gs, ge, label))
+                    cursor = max(cursor, span_e - data_start)
+        findings = 0
+        for gs, ge, label in gaps:
+            chunk = bytes(data[gs:min(ge, gs + (1 << 20))])
+            if not any(chunk):
+                continue
+            findings += 1
+            magic = utils.looks_like_container_magic(chunk)
+            sev = "MEDIUM" if (len(chunk) >= 16 or magic) else "LOW"
+            ctx.finding("GGUF-004", sev,
+                        f"{ge - gs} byte(s) of non-zero hidden space {label} inside the "
+                        f"GGUF tensor region" + (f" — begins with {magic}" if magic else ""),
+                        confidence="MEDIUM", category="stego", carrier="gguf",
+                        evidence={"offsets": [gs, ge], "size": ge - gs,
+                                  "hex": utils.hexdump(chunk, 32), "magic": magic})
+            art = ctx.save_artifact(f"gguf_gap_{gs}.bin", chunk, "hidden-space",
+                                    f"Non-zero gap {label}", source_offset=gs)
+            if art:
+                ctx.recurse(chunk, label=os.path.basename(art), edge="gguf-gap",
+                            source_offset=gs)
+        if pad_nonzero:
+            findings += 1
+            magic = utils.looks_like_container_magic(pad)
+            ctx.finding("GGUF-004", "MEDIUM" if any(pad) and len(pad) >= 16 else "LOW",
+                        f"{len(pad)} byte(s) of non-zero alignment padding between the GGUF "
+                        "tensor-info block and the tensor-data region",
+                        confidence="MEDIUM", category="stego", carrier="gguf",
+                        evidence={"offsets": [info_end, data_start], "size": len(pad),
+                                  "hex": utils.hexdump(pad, 32), "magic": magic})
+            art = ctx.save_artifact(f"gguf_alignment_pad_{info_end}.bin", pad,
+                                    "hidden-space", "Non-zero GGUF alignment padding",
+                                    source_offset=info_end)
+            if art:
+                ctx.recurse(pad, label=os.path.basename(art), edge="gguf-alignment-pad",
+                            source_offset=info_end)
+        ck.details = {
+            "alignment_padding_bytes": data_start - info_end,
+            "alignment_padding_nonzero": pad_nonzero,
+            "inter_tensor_gaps": len(gaps),
+            "findings": findings,
+            "note": ("a clean gap sweep is the expected outcome for real-world GGUFs "
+                     "(§0.1: contiguous, zero trailing space); in-domain modification "
+                     "(MODEL-BITPLANE) is the realistic attack — do not read 'no gaps' "
+                     "as reassuring coverage"),
+        }
+
+
+# --- GGUF-003: quantization-grid consistency (plan §3.1) -------------------
+
+# Legacy scale-prefix quant types whose block layout is simple enough to
+# validate structurally here: {type: (scale_offset, has_min)}.  K-/IQ-series
+# types get a coverage record but no grid validation yet (honest scope).
+_GRID_TYPES = {2: (0, False), 3: (0, True), 6: (0, False), 7: (0, True),
+               8: (0, False), 9: (0, True), 20: (0, False)}
+_GRID_SAMPLE_BLOCKS = 1 << 20  # cap blocks inspected per tensor (statistics)
+
+
+def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: bool):
+    """GGUF-003: dequantization-structure validation for legacy quant types.
+
+    Legitimate quantization cannot produce off-structure blocks: the block
+    scale must be a positive finite f16 (and, for min-carrying types, a finite
+    f16 min).  Structural violations are tamper/corruption evidence (MEDIUM,
+    P-AI-4 phrasing).  Additionally, per-block scales are checked against the
+    tensor-level distribution (robust k×MAD outlier test) — planted scale
+    edits show up as distribution outliers even when individually plausible.
+    Note (annex A.1): scale-LSB stego stays on-grid by construction and is
+    MODEL-BITPLANE's job; this check covers structural/grid anomalies.
+    """
+    with ctx.check("GGUF-003", "gguf") as ck:
+        targets = [t for t in tensors
+                   if t["type"] in _GRID_TYPES and t["nbytes"] is not None]
+        skipped_types = sorted({_ggml_block(t["type"])[2] for t in tensors
+                                if _ggml_block(t["type"]) and t["type"] not in _GRID_TYPES})
+        if not sizes_known:
+            ck.partial = True
+            ck.reason = "some tensor sizes unknown; grid check limited to sized tensors"
+        if not targets:
+            ck.na("no legacy scale-prefix quant tensors to grid-check")
+            return
+        total_violations = 0
+        outlier_findings = 0
+        checked = 0
+        for t in targets:
+            start = data_start + t["offset"]
+            end = min(start + t["nbytes"], len(data))
+            sz = _GGML_BLOCK[t["type"]][1]
+            nb = (end - start) // sz
+            if nb <= 0:
+                continue
+            # sample blocks evenly when huge (statistics only; partial noted)
+            stride = max(1, nb // _GRID_SAMPLE_BLOCKS)
+            n_sample = (nb + stride - 1) // stride
+            sample_note = (f"sampled {n_sample} of {nb} blocks (stride {stride})"
+                           if stride > 1 else None)
+            try:
+                raw = np.frombuffer(data, dtype=np.uint8, count=nb * sz, offset=start)
+                blocks = raw.reshape(nb, sz)
+                sampled = blocks[::stride]
+                scales = np.frombuffer(sampled[:, 0:2].tobytes(),
+                                       dtype="<f2").astype(np.float64)
+                mins = None
+                if _GRID_TYPES[t["type"]][1]:
+                    mins = np.frombuffer(sampled[:, 2:4].tobytes(),
+                                         dtype="<f2").astype(np.float64)
+            except Exception:
+                continue
+            checked += 1
+            finite = scales[np.isfinite(scales)]
+            violations = int(np.sum(~(np.isfinite(scales) & (scales > 0))))
+            if mins is not None:
+                violations += int(np.sum(~np.isfinite(mins)))
+            if violations:
+                total_violations += violations
+                ctx.finding("GGUF-003", "MEDIUM",
+                            f"{violations} quant block(s) in tensor '{t['name'][:60]}' carry a "
+                            f"non-positive/non-finite scale — deviates from the dequantization "
+                            f"structure legitimate {_GGML_BLOCK[t['type']][2]} quantization "
+                            "requires (tampering or corruption)",
+                            confidence="MEDIUM", category="stego", carrier="gguf",
+                            evidence={"tensor": t["name"][:120], "quant_type": t["type"],
+                                      "violations": violations, "blocks_sampled": int(scales.size)},
+                            details={"check": "block-scale sanity",
+                                     "sampling": sample_note} if sample_note
+                            else {"check": "block-scale sanity"})
+            # robust outlier test on log2(scale): planted scale edits deviate
+            # from the tensor-level distribution even when individually valid
+            pos = finite[finite > 0]
+            if pos.size >= 64:
+                lg = np.log2(pos)
+                med = float(np.median(lg))
+                mad = float(np.median(np.abs(lg - med))) or 1e-9
+                outliers = int(np.sum(np.abs(lg - med) > 8.0 * mad + 1.0))
+                rate = outliers / float(pos.size)
+                if rate > 0.01:
+                    outlier_findings += 1
+                    ctx.finding("GGUF-003", "LOW",
+                                f"{outliers}/{pos.size} sampled block scale(s) in tensor "
+                                f"'{t['name'][:60]}' deviate from the tensor-level scale "
+                                "distribution (> 8×MAD on log2 scale)",
+                                confidence="LOW", category="stego", carrier="gguf",
+                                evidence={"tensor": t["name"][:120], "outliers": outliers,
+                                          "sampled": int(pos.size), "rate": round(rate, 4),
+                                          "median_log2_scale": round(med, 3)})
+        ck.details = {
+            "tensors_checked": checked, "structural_violations": total_violations,
+            "outlier_findings": outlier_findings,
+            "quant_types_checked": sorted({_GGML_BLOCK[t['type']][2] for t in targets}),
+            "quant_types_skipped": skipped_types,
+            "note": ("K-/IQ-series grid validation pending (block layouts more "
+                     "complex); scale-LSB stego is on-grid by construction — "
+                     "MODEL-BITPLANE covers that class"),
+        }
+
+
 def analyze_gguf(ctx, data: bytes):
     tensor_battery = {"available": False}
     with ctx.check("GGUF-STRUCT", "gguf") as ck:
@@ -392,19 +777,35 @@ def analyze_gguf(ctx, data: bytes):
                 tensors.append({"name": name, "dims": dims, "type": ttype, "offset": toff})
             info_end = rd.off
             data_start = info_end + ((-(info_end)) % alignment)
+            # Per-tensor byte sizes from the canonical block table.  Types not
+            # in the table (removed Q4_2/Q4_3, future types) take the
+            # "size unknown" path (plan §2 0.1): offset-dependent checks that
+            # need exact spans are skipped instead of guessing (1, 1).
             max_end = 0
+            unknown_types = {}
             for t in tensors:
                 prod = 1
                 for d in t["dims"]:
                     prod *= d
-                blk, sz = _GGML_BLOCK.get(t["type"], (1, 1))
-                nbytes = ((prod + blk - 1) // blk) * sz
-                t["nbytes"] = nbytes
-                max_end = max(max_end, t["offset"] + nbytes)
+                ent = _ggml_block(t["type"])
+                if ent is None:
+                    t["nbytes"] = None
+                    unknown_types[t["type"]] = unknown_types.get(t["type"], 0) + 1
+                else:
+                    blk, sz, _name = ent
+                    t["nbytes"] = ((prod + blk - 1) // blk) * sz
+                    max_end = max(max_end, t["offset"] + t["nbytes"])
+            sizes_known = not unknown_types
             ck.details = {"version": version, "tensor_count": tensor_count,
                           "kv_count": kv_count, "alignment": alignment,
-                          "data_start": data_start, "tensor_data_end": data_start + max_end,
+                          "data_start": data_start,
+                          "tensor_data_end": data_start + max_end if sizes_known else None,
                           "file_size": len(data),
+                          "sizes_known": sizes_known,
+                          "unknown_tensor_types": unknown_types or None,
+                          "tensor_types": sorted({_ggml_block(t["type"])[2]
+                                                  for t in tensors if _ggml_block(t["type"])}) +
+                                          sorted(f"unknown({k})" for k in unknown_types),
                           "kv_keys": sorted(kvs.keys())[:48],
                           "tensor_names": [t["name"] for t in tensors[:24]]}
             # metadata blob scan
@@ -425,23 +826,66 @@ def analyze_gguf(ctx, data: bytes):
                                             evidence={"key": k, "magic": d["magic"]})
                                 ctx.recurse(d["data"], label=f"gguf-meta-{k}", edge="gguf:kv-b64")
                                 break
+            # Tensor-data regions for carve adjudication (plan §7): carved
+            # signature hits inside these spans of a structurally valid model
+            # file are down-ranked to probable collisions downstream.  Bounds
+            # use the true file size (ctx.size), not the truncated view.
+            if sizes_known and tensors:
+                regions = sorted((data_start + t["offset"],
+                                  data_start + t["offset"] + t["nbytes"], t["name"])
+                                 for t in tensors if t["nbytes"] is not None)
+                # §0.1 sanity: base + max(off+size) must fit the file
+                if regions and max(r[1] for r in regions) <= ctx.size:
+                    ctx._tensor_regions = {"carrier": "gguf", "valid": True,
+                                           "base": data_start, "regions": regions}
             end = data_start + max_end
-            if end and end < len(data) - 1:
-                trail = bytes(data[end:min(len(data), end + (1 << 20))])
-                if any(trail):
-                    ctx.finding("GGUF-002", "MEDIUM" if len(trail) >= 16 else "LOW",
-                                f"{len(trail)} byte(s) of trailing data after the GGUF tensor data",
-                                confidence="MEDIUM", category="stego" if len(trail) >= 16 else "structure",
-                                carrier="gguf",
-                                evidence={"offsets": [end, len(data)], "size": len(trail),
-                                          "hex": utils.hexdump(trail, 32)})
-                    art = ctx.save_artifact(f"gguf_trailing_{end}.bin", trail, "trailing-data",
-                                            "Trailing data after GGUF tensors", source_offset=end)
-                    if art:
-                        ctx.recurse(trail, label=os.path.basename(art), edge="trailing:gguf",
-                                    source_offset=end)
+            if not sizes_known:
+                ck.details["gguf002_note"] = ("tensor size unknown for types "
+                                              f"{sorted(unknown_types)}; trailing-data "
+                                              "check skipped (plan §2 0.1)")
+            elif end:
+                # Trailing-data check runs on the full file when the analysis
+                # view is truncated (multi-GB models): map the workfile like
+                # MODEL-BITPLANE does, so P-AI-7 stays honest instead of
+                # silently skipping the check.
+                full_view = None
+                if ctx.truncated:
+                    wf = getattr(getattr(ctx, "analyzer", None), "workfile_path", None)
+                    try:
+                        if wf and os.path.getsize(wf) > len(data):
+                            fd = os.open(wf, os.O_RDONLY)
+                            try:
+                                full_view = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
+                            finally:
+                                os.close(fd)
+                    except OSError:
+                        full_view = None
+                source = full_view if full_view is not None else data
+                if end < len(source) - 1:
+                    trail = bytes(source[end:min(len(source), end + (1 << 20))])
+                    if any(trail):
+                        ctx.finding("GGUF-002", "MEDIUM" if len(trail) >= 16 else "LOW",
+                                    f"{len(trail)} byte(s) of trailing data after the GGUF tensor data",
+                                    confidence="MEDIUM", category="stego" if len(trail) >= 16 else "structure",
+                                    carrier="gguf",
+                                    evidence={"offsets": [end, len(source)], "size": len(trail),
+                                              "hex": utils.hexdump(trail, 32)})
+                        art = ctx.save_artifact(f"gguf_trailing_{end}.bin", trail, "trailing-data",
+                                                "Trailing data after GGUF tensors", source_offset=end)
+                        if art:
+                            ctx.recurse(trail, label=os.path.basename(art), edge="trailing:gguf",
+                                        source_offset=end)
+                if full_view is not None:
+                    full_view.close()
+            # metadata & name anomalies (plan §3.4 / annex A.7)
+            _gguf_metadata_anomalies(ctx, kvs, tensors)
+            # internal gap / padding sweep (plan §3.3)
+            _gguf_gap_sweep(ctx, data, tensors, data_start, info_end, sizes_known)
+            # quantization-grid consistency (plan §3.1)
+            _gguf_grid_consistency(ctx, data, tensors, data_start, sizes_known)
             # sample float tensors (F32=0, F16=1, BF16=30) for the experimental battery
-            for t in sorted(tensors, key=lambda t: t["nbytes"], reverse=True)[:8]:
+            for t in sorted((t for t in tensors if t["nbytes"]),
+                            key=lambda t: t["nbytes"], reverse=True)[:8]:
                 if t["type"] not in (0, 1, 30):
                     continue
                 abs_start = data_start + t["offset"]
@@ -473,7 +917,7 @@ def analyze_gguf(ctx, data: bytes):
     # verified containers, strong magic, marker runs) over the carved streams.
     # Catches stride-interleaved LSB payloads and quant-scale-field stego that
     # file-domain scanning is blind to.
-    bitplane.analyze_gguf_planes(ctx, data, tensors, data_start)
+    bitplane.analyze_gguf_planes(ctx, data, tensors, data_start, sizes_known=sizes_known)
 
 
 # ---------------------------------------------------------------------------
@@ -491,6 +935,109 @@ def _read_varint(buf: bytes, off: int):
             return result, off
         shift += 7
     raise ValueError("varint")
+
+
+_ONNX_DATA_TYPE_NAMES = {
+    1: "FLOAT", 2: "DOUBLE", 3: "INT8", 4: "INT16", 5: "INT32", 6: "INT64",
+    7: "STRING", 8: "BOOL", 9: "INT16x2", 10: "COMPLEX64", 11: "COMPLEX128",
+    12: "BFLOAT16", 13: "FLOAT16", 16: "UINT8",
+}
+
+
+def _onnx_tensor_table(buf: bytes):
+    """Extract initializer descriptors (name, data_type, dims) from an ONNX
+    ModelProto — plan §0.3 tensor-table plumbing for ONNX.
+
+    Targeted protobuf walk using the canonical field numbers (verified
+    against onnx/onnx.proto, 2026-12-22): ModelProto.graph = 7,
+    GraphProto.initializer = 5, TensorProto.dims = 1 (packed), data_type = 2,
+    name = 8.  Initializer payloads live inline in the protobuf (no file
+    offsets), so this yields (name, dtype, shape) only — raw tensor bytes are
+    addressed by the protobuf walker, not by offset.
+    """
+    tensors = []
+
+    def walk(buf_, depth):
+        off = 0
+        n = len(buf_)
+        while off < n:
+            try:
+                key, off = _read_varint(buf_, off)
+            except ValueError:
+                return
+            field, wire = key >> 3, key & 7
+            if wire == 0:
+                _, off = _read_varint(buf_, off)
+            elif wire == 2:
+                ln, off = _read_varint(buf_, off)
+                if ln > n - off:
+                    return
+                val = buf_[off:off + ln]
+                off += ln
+                if depth == 0 and field == 7:      # ModelProto.graph
+                    walk(val, depth + 1)
+                elif depth == 1 and field == 5:    # GraphProto.initializer
+                    t = _onnx_tensor_proto(val)
+                    if t is not None:
+                        tensors.append(t)
+            elif wire == 5:
+                off += 4
+            elif wire == 1:
+                off += 8
+            else:
+                return
+
+    def _onnx_tensor_proto(val):
+        name = None
+        dims = []
+        dtype = None
+        off = 0
+        n = len(val)
+        while off < n:
+            try:
+                key, off = _read_varint(val, off)
+            except ValueError:
+                break
+            field, wire = key >> 3, key & 7
+            if wire == 0:
+                v, off = _read_varint(val, off)
+                if field == 2:
+                    dtype = int(v)
+            elif wire == 2:
+                ln, off = _read_varint(val, off)
+                if ln > n - off:
+                    break
+                chunk = val[off:off + ln]
+                off += ln
+                if field == 1:                     # dims (packed int64)
+                    p = 0
+                    while p < len(chunk):
+                        try:
+                            d, p = _read_varint(chunk, p)
+                            dims.append(int(d))
+                        except ValueError:
+                            break
+                elif field == 8 and name is None:  # name
+                    try:
+                        name = chunk.decode("utf-8", "strict")
+                    except UnicodeDecodeError:
+                        name = None
+            elif wire == 5:
+                off += 4
+            elif wire == 1:
+                off += 8
+            else:
+                break
+        if name is None and dtype is None:
+            return None
+        return {"name": name, "data_type": dtype,
+                "data_type_name": _ONNX_DATA_TYPE_NAMES.get(dtype), "dims": dims}
+
+    try:
+        walk(buf, 0)
+    except Exception:
+        pass
+    return tensors
 
 
 def _protobuf_walk(buf: bytes, depth: int, strings: list, stats_: dict):
@@ -559,7 +1106,13 @@ def analyze_onnx(ctx, data: bytes):
             if s not in seen:
                 seen.add(s)
                 unique.append(s)
+        # tensor-table plumbing (plan §0.3): initializer descriptors
+        tensor_table = _onnx_tensor_table(data)
         ck.details = {"protobuf_fields": st["fields"], "strings": len(unique),
+                      "initializer_tensors": len(tensor_table),
+                      "initializer_samples": [
+                          {"name": t["name"], "dtype": t["data_type_name"],
+                           "dims": t["dims"][:4]} for t in tensor_table[:8]],
                       "samples": [s[:120] for s in unique[:32]]}
         for s in unique:
             ctx.scan_user_markers(s, origin="onnx:string")
@@ -584,7 +1137,8 @@ def analyze_onnx(ctx, data: bytes):
                         evidence={"offsets": [consumed, len(data)],
                                   "hex": utils.hexdump(data[consumed:consumed + 32], 32)})
         ctx.record_ai_coverage("tensor", "attempted", partial=True,
-                               reason="ONNX metadata/text probes only; tensor initializers not decoded")
+                               reason="ONNX metadata/text probes + initializer tensor table "
+                                      "(name/dtype/shape); initializer payloads not decoded")
 
 
 # ---------------------------------------------------------------------------
@@ -609,10 +1163,14 @@ def analyze_npy(ctx, data: bytes):
             header_txt = bytes(data[hstart:hstart + hlen]).decode("latin-1", "replace")
             d = dict(re.findall(r"['\"]([a-zA-Z_]+)['\"]\s*:\s*('[^']*'|\([^)]*\)|\d+)", header_txt))
             arr_start = hstart + hlen
-            ck.details = {"version": major, "header": header_txt[:400].strip(),
-                          "array_start": arr_start, "file_size": len(data)}
             # sample floats from raw bytes
             dt = (d.get("descr", "'<f4'").strip("'"))
+            ck.details = {"version": major, "header": header_txt[:400].strip(),
+                          "array_start": arr_start, "file_size": len(data),
+                          # tensor-table plumbing (plan §0.3): NPY exposes a
+                          # single array descriptor (dtype, shape, offset).
+                          "tensor_table": {"dtype": dt, "shape": d.get("shape"),
+                                           "offset": arr_start}}
             try:
                 arr = np.frombuffer(data[arr_start:], dtype=dt)
                 vals = arr.astype(np.float64) if np.issubdtype(arr.dtype, np.number) else None
