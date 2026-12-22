@@ -17,7 +17,7 @@ from scipy import signal as _signal
 from scipy.fft import dct as _dct
 
 from .. import utils
-from . import ai_probe, stats
+from . import ai_probe, bitplane, stats
 
 try:
     from .images import _emit_stat_coverage
@@ -798,6 +798,47 @@ def analyze_decoded_samples(ctx, x: np.ndarray, sr: int, stereo=None, low_ch=Non
                                             "confidence": "LOW"})
 
 
+def _analyze_wav_lsb_plane(ctx, parsed: dict):
+    """AUD-LSB-PLANE — WAV PCM sample LSB plane carve (GAP-002
+    countermeasure; MODEL-BITPLANE analogue — red family wav-lsb-01).
+
+    The low bit of every PCM sample (file/interleave order) is
+    re-concatenated into a virtual plane and run through the bitplane
+    T1/T2/T3 battery.  Audio LSB statistics (AUD-LSB-*) are blind to this
+    class by construction (plan §3.2 / GAP-002): natural audio noise
+    masks single-bit changes.
+    """
+    with ctx.check("AUD-LSB-PLANE", "audio") as ck:
+        fmt = parsed.get("fmt") or {}
+        pcm = parsed.get("pcm") or b""
+        tag = fmt.get("format_tag")
+        bits = int(fmt.get("bits") or 0)
+        if tag not in (1, 3):
+            ck.skip(f"non-PCM format tag {tag}: sample LSB plane not defined")
+        elif bits not in (8, 16, 24, 32) or not pcm:
+            ck.skip(f"{bits}-bit PCM: sample LSB plane not supported")
+        else:
+            plane = bitplane.carve_wav_lsb_plane(pcm, bits // 8)
+            if not plane:
+                ck.na("data chunk holds no complete samples")
+            else:
+                label = "WAV PCM sample LSB plane (low bit of each sample, file order)"
+                n_find, n_rec = bitplane.scan_carved_stream(
+                    ctx, "AUD-LSB-PLANE", plane, "audio", label)
+                ck.details = {"samples": len(pcm) // (bits // 8),
+                              "sample_bits": bits,
+                              "plane_bytes": len(plane),
+                              "findings": n_find, "recursed": n_rec,
+                              "tiers": ["verified-container(sha256)",
+                                        "strong-magic+context",
+                                        "printable-runs->user-markers"]}
+        if getattr(ctx, "truncated", False):
+            ck.partial = True
+            ck.reason = ((ck.reason + "; " if ck.reason else "")
+                         + "file truncated to --max-bytes; plane carved from "
+                           "the visible samples only")
+
+
 def _analyze_pcm_payload(ctx, parsed: dict, carrier: str):
     fmt = parsed["fmt"]
     tag = fmt.get("format_tag")
@@ -1283,6 +1324,7 @@ def analyze(ctx, identifications=None):
             with ctx.check("AUD-FFPROBE", "wav") as ck:
                 _ffprobe_audio(ctx, ck)
             _analyze_pcm_payload(ctx, parsed, "wav")
+            _analyze_wav_lsb_plane(ctx, parsed)
         else:
             if "audio" not in ctx._ai_recorded:
                 ctx.record_ai_coverage("audio", "negative" if False else "unavailable",

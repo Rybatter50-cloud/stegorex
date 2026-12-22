@@ -281,6 +281,44 @@ def _magic_hits(plane: bytes, budget) -> Iterator[tuple]:
 
 
 # ---------------------------------------------------------------------------
+# non-GGUF LSB planes (PNG pixel / WAV PCM sample — GAP-001/002 countermeasures)
+# ---------------------------------------------------------------------------
+
+def carve_png_lsb_plane(raw: bytes, width: int, channels: int) -> bytes:
+    """Bit-0 plane of the pixel bytes of a decompressed PNG IDAT stream,
+    packed MSB-first, scanline order, filter bytes skipped.
+
+    This is the exact channel definition of the commodity LSB rung
+    (red family png-lsb-01 / GAP-001): the low bit of every pixel byte,
+    all channels.  A container written into those slots re-concatenates
+    here as a contiguous byte stream, where the T1/T2 batteries apply.
+    """
+    stride = 1 + width * channels
+    rows = len(raw) // stride
+    if rows <= 0 or width <= 0 or channels <= 0:
+        return b""
+    arr = np.frombuffer(raw, dtype=np.uint8,
+                        count=rows * stride).reshape(rows, stride)[:, 1:]
+    return np.packbits(arr & 1).tobytes()
+
+
+def carve_wav_lsb_plane(pcm: bytes, sample_stride: int) -> bytes:
+    """Bit-0 plane of the low byte of every PCM sample, packed MSB-first,
+    file (interleave) order.
+
+    Little-endian PCM stores the low byte first in each sample, so the
+    plane is column 0 of the sample matrix — the exact channel definition
+    of red family wav-lsb-01 / GAP-002 (1 bit/sample).
+    """
+    n = len(pcm) // sample_stride if sample_stride > 0 else 0
+    if n <= 0:
+        return b""
+    arr = np.frombuffer(pcm, dtype=np.uint8,
+                        count=n * sample_stride).reshape(n, sample_stride)[:, 0]
+    return np.packbits(arr & 1).tobytes()
+
+
+# ---------------------------------------------------------------------------
 # entry point
 # ---------------------------------------------------------------------------
 
@@ -489,3 +527,81 @@ def analyze_gguf_planes(ctx, data, tensors, data_start: int, sizes_known: bool =
             "statistics": "deferred — marginal entropy/uniformity signals need a "
                           "corpus baseline (plan §3.2, P-AI-3)",
         }
+
+def scan_carved_stream(ctx, check_id: str, stream: bytes, carrier: str,
+                       plane_label: str):
+    """Run the T1/T2/T3 battery over an arbitrary carved plane stream.
+
+    Carrier-agnostic companion to analyze_gguf_planes for LSB planes that
+    live outside the GGUF tensor model (PNG pixel LSBs, WAV PCM sample
+    LSBs — the GAP-001/GAP-002 countermeasures).  No tensor mapping: the
+    stream is one virtual carrier-domain sequence, so findings carry the
+    stream offset only.
+
+    Tiers and severities mirror MODEL-BITPLANE (§3.2): T1 sha256-verified
+    container → MEDIUM/HIGH; T2 strong magic + context → MEDIUM/MEDIUM;
+    T3 printable runs → user marker scanner (no finding of its own).
+    Returns (findings, recursed).
+    """
+    budget = ctx.check_budget
+    findings = 0
+    recursed = 0
+
+    # T1: sha256-verified containers (format-agnostic).
+    for off, length in _verified_containers(stream, budget):
+        findings += 1
+        payload = stream[off + 44: off + 44 + length]
+        digest = hashlib.sha256(payload).hexdigest()
+        ctx.finding(
+            check_id, "MEDIUM",
+            f"sha256-verified stego container carved from {plane_label}",
+            confidence="HIGH", category="stego", carrier=carrier,
+            evidence={"plane": plane_label, "plane_offset": off,
+                      "payload_bytes": length, "payload_sha256": digest,
+                      "offsets": [off, off + 44 + length],
+                      "header_hex": utils.hexdump(stream[off:off + 44], 44)},
+            details={"tier": "verified-container",
+                     "note": "8B marker + u32 len + 32B sha256; digest "
+                             "matches payload; offset is plane-relative",
+                     "marker_hex": utils.hexdump(stream[off:off + 8], 8)})
+        art = ctx.save_artifact(
+            f"bitplane_{_slug(plane_label)}_{off}.bin", payload,
+            "stego-payload",
+            f"Payload carved from {plane_label}", source_offset=off + 44)
+        if art and recursed < _MAX_RECURSE_PER_PLANE:
+            recursed += 1
+            ctx.recurse(payload, label=f"lsb-payload-{off}",
+                        edge=f"bitplane:{plane_label}", source_offset=off + 44)
+
+    # T2: strong file magic anywhere in the stream.
+    for off, mname in _magic_hits(stream, budget):
+        findings += 1
+        blob = stream[off:off + _BLOB_LIMIT]
+        ctx.finding(
+            check_id, "MEDIUM",
+            f"{mname} magic carved from {plane_label}",
+            confidence="MEDIUM", category="stego", carrier=carrier,
+            evidence={"plane": plane_label, "plane_offset": off, "magic": mname,
+                      "blob_bytes": len(blob),
+                      "offsets": [off, off + len(blob)],
+                      "preview_hex": utils.hexdump(blob[:32], 32)},
+            details={"tier": "magic"})
+        if recursed < _MAX_RECURSE_PER_PLANE:
+            recursed += 1
+            art = ctx.save_artifact(
+                f"bitplane_{_slug(plane_label)}_{mname}_{off}.bin", blob,
+                "carved-blob",
+                f"{len(blob)} bytes carved from {plane_label} at plane "
+                f"offset {off} ({mname} magic)", source_offset=off)
+            if art:
+                ctx.recurse(blob, label=f"lsb-{mname}-{off}",
+                            edge=f"bitplane:{plane_label}", source_offset=off)
+
+    # T3: long printable runs -> user marker scanner (no finding on its own).
+    for m in _PRINTABLE_RUN.finditer(stream):
+        budget()
+        ctx.scan_user_markers(m.group(0).decode("latin-1", "replace"),
+                              origin=f"bitplane:{plane_label}",
+                              offset=m.start())
+
+    return findings, recursed

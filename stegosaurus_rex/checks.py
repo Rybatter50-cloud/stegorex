@@ -98,6 +98,7 @@ _c("AI-AUDIO-PROBE", "audio", "ai_probe", "Mandatory AI-encoding attempt: genera
 _c("AI-TENSOR-PROBE", "tensor", "ai_probe", "Mandatory AI-encoding attempt: tensor-domain detectors (spectral tail, QIM lattice, RMT bulk)", mandatory=True)
 _c("AI-VIDEO-PROBE", "video", "ai_probe", "Mandatory AI-encoding attempt: per-frame residual battery + audio generative battery")
 _c("AI-CARRIER-NA", "any", "ai_probe", "Explicit n/a record when no AI encoder class exists for the carrier")
+_c("IMG-PNG-LSB-PLANE", "png", "images", "Pixel LSB plane carve over the decompressed IDAT stream (filter bytes skipped); sha256-verified container + strong-magic tiers — MODEL-BITPLANE analogue, GAP-001 countermeasure (red family png-lsb-01)")
 
 # --- Audio -----------------------------------------------------------------
 for _id, _desc in [
@@ -108,6 +109,7 @@ for _id, _desc in [
     ("AUD-AIFF-STRUCT", "AIFF/AIFC/AU structure and trailing data"),
     ("AUD-LSB-STATS", "PCM LSB statistics (chi-square/RS/SPA on samples) and LSB bias"),
     ("AUD-LSB-DECODE", "PCM LSB decode attempts (bit planes, channel orders) and magic detection"),
+    ("AUD-LSB-PLANE", "PCM sample LSB plane carve (low bit of each sample, file order); sha256-verified container + strong-magic tiers — MODEL-BITPLANE analogue, GAP-002 countermeasure (red family wav-lsb-01)"),
     ("AUD-DTMF", "DTMF tone decoding via Goertzel filter bank"),
     ("AUD-MULTIMON", "Optional multimon-ng adapter (Morse/AFSK/DTMF)"),
     ("AUD-SPECTRAL", "Spectral checks: DC offset, clipping, hard bandwidth edge, noise floor"),

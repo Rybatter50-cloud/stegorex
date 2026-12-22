@@ -17,7 +17,7 @@ from typing import Optional
 import numpy as np
 
 from .. import utils
-from . import ai_probe, stats
+from . import ai_probe, bitplane, stats
 
 try:
     from PIL import Image, ImageSequence
@@ -862,6 +862,47 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
                     pass
         if "IMG-REPAIR" not in {c.check_id for c in ctx.coverage}:
             ctx.add_coverage("IMG-REPAIR", "png", "n/a", reason="no repairable structure detected")
+
+    # ---- pixel LSB plane carve (GAP-001 countermeasure; MODEL-BITPLANE
+    # analogue — red family png-lsb-01).  The decompressed IDAT stream's
+    # pixel-byte low bits are re-concatenated into a virtual plane and run
+    # through the bitplane T1/T2/T3 battery.  LSB statistics (IMG-LSB-*)
+    # are blind to this class by construction (plan §3.2 / GAP-001).
+    with ctx.check("IMG-PNG-LSB-PLANE", "png") as ck:
+        ihdr_c = next((c for c in chunks if c["type"] == b"IHDR"), None)
+        idat = b"".join(c["data"] for c in chunks if c["type"] == b"IDAT")
+        if ihdr_c is None or len(ihdr_c["data"]) != 13 or not idat:
+            ck.na("no IHDR/IDAT to carve a pixel LSB plane from")
+        else:
+            w_, h_, depth_, ctype_, _comp, _filt, inter_ = struct.unpack(
+                ">IIBBBBB", ihdr_c["data"])
+            chans = {0: 1, 2: 3, 4: 2, 6: 4}.get(ctype_)
+            if depth_ != 8 or inter_ != 0 or chans is None:
+                ck.na(f"pixel LSB plane undefined for bit depth {depth_}, "
+                      f"interlace {inter_}, color type {ctype_} "
+                      f"(needs 8-bit, non-interlaced, color type 0/2/4/6)")
+            else:
+                try:
+                    raw = zlib.decompressobj().decompress(idat, 128 << 20)
+                except zlib.error as exc:
+                    ck.unavailable(f"IDAT stream could not be decompressed: {exc}")
+                else:
+                    plane = bitplane.carve_png_lsb_plane(raw, w_, chans)
+                    if not plane:
+                        ck.na("IDAT decompressed to no complete pixel rows")
+                    else:
+                        label = "PNG pixel LSB plane (IDAT raw stream, filter bytes skipped)"
+                        n_find, n_rec = bitplane.scan_carved_stream(
+                            ctx, "IMG-PNG-LSB-PLANE", plane, "png", label)
+                        rowlen = 1 + w_ * chans
+                        ck.details = {"plane_bytes": len(plane),
+                                      "pixel_bytes": w_ * chans * (len(raw) // rowlen),
+                                      "rows_carved": len(raw) // rowlen,
+                                      "declared_height": h_,
+                                      "findings": n_find, "recursed": n_rec,
+                                      "tiers": ["verified-container(sha256)",
+                                                "strong-magic+context",
+                                                "printable-runs->user-markers"]}
 
     # decoded pixels
     pix = repaired_pixels or _decode_png_own(data, chunks)
