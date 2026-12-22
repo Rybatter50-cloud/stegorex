@@ -123,6 +123,10 @@ class AnalysisContext:
         self._ai_recorded: dict = {}
         self._artifact_bytes = 0
         self._seen_finding_keys = set()
+        # Tensor-data regions of a structurally valid model carrier, stashed
+        # by the aiartifacts module for carve adjudication (plan §7):
+        # {"carrier", "valid", "base", "regions": [(start, end, name), ...]}
+        self._tensor_regions: Optional[dict] = None
         self.truncated = size > options.max_bytes if size else False
         if isinstance(data, (bytes, bytearray)) and len(data) > options.max_bytes:
             self.data = bytes(data[:options.max_bytes])
