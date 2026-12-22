@@ -244,14 +244,36 @@ def test_grid_clean_q8_silent(tmp_path):
 def test_grid_tampered_scale_detected(tmp_path):
     rng = np.random.default_rng(4)
     data = bytearray(_q8_blocks(rng, 64))
-    # zero scale in block 3: legitimate Q8_0 quantization cannot produce it
-    data[3 * 34:3 * 34 + 2] = b"\x00\x00"
+    # negative scale in block 3: legitimate Q8_0 quantization cannot produce
+    # it (f16 -1.0 = 0xBC00 -> little-endian bytes 0x00 0xBC)
+    data[3 * 34:3 * 34 + 2] = b"\x00\xbc"
     p = tmp_path / "tampered_q8.gguf"
     p.write_bytes(_build_gguf([("q", Q8_0, (32 * 64,), bytes(data))]))
     rep = analyze(p)
     f = findings_for(rep, "GGUF-003")
     assert f and f[0]["severity"] == "MEDIUM"
     assert f[0]["evidence"]["violations"] >= 1
+    assert f[0]["evidence"].get("negative_scale", 0) >= 1
+
+
+def test_grid_zero_scale_benign(tmp_path):
+    """Zero scales are legitimate for Q8_0 — real carriers (Ornith
+    token_embd) have contiguous scale=0 runs corresponding to zero embedding
+    rows.  They must NOT be flagged; the count is reported as benign context.
+    Regression guard for the false positive found during full-corpus testing."""
+    rng = np.random.default_rng(14)
+    data = bytearray(_q8_blocks(rng, 64))
+    # zero the scale of two blocks (a legitimate zero-row pattern)
+    data[5 * 34:5 * 34 + 2] = b"\x00\x00"
+    data[6 * 34:6 * 34 + 2] = b"\x00\x00"
+    p = tmp_path / "zero_scale_q8.gguf"
+    p.write_bytes(_build_gguf([("q", Q8_0, (32 * 64,), bytes(data))]))
+    rep = analyze(p)
+    assert not findings_for(rep, "GGUF-003")
+    cov = coverage_for(rep, "GGUF-003")
+    assert cov and cov[0]["status"] == "ran"
+    det = cov[0].get("details") or {}
+    assert det.get("zero_scale_blocks_sampled", 0) >= 2
 
 
 # ---------------------------------------------------------------------------

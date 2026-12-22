@@ -673,9 +673,11 @@ def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: boo
     assumptions:
       * scale/min must be FINITE f16 — true for every grid type measured on
         clean carriers (NaN/Inf is unambiguous tamper/corruption → MEDIUM);
-      * scale must be POSITIVE — asserted only for types verified to always
-        carry a positive scale (Q8_0); signed-scale types (Q4_0/Q5_0/IQ4_NL)
-        skip this so clean files stay silent;
+      * scale must be FINITE and, for verified positive-scale types (Q8_0),
+        not NEGATIVE — a zero scale is legitimate (zero embedding rows: real
+        carriers have contiguous scale=0 runs) and is reported as context, not
+        flagged; signed-scale types (Q4_0/Q5_0/IQ4_NL) skip the sign check so
+        clean files stay silent;
       * a robust k×MAD outlier test on log2 scale runs only for the
         positive-scale types, where log2 is defined and the clean distribution
         is tight.
@@ -697,6 +699,7 @@ def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: boo
             return
         total_violations = 0
         outlier_findings = 0
+        zero_scale_total = 0
         checked = 0
         for t in targets:
             start = data_start + t["offset"]
@@ -747,18 +750,26 @@ def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: boo
                             else {"check": "block-scale finiteness"})
             # (2) sign — only for types verified to always carry a positive
             # scale (Q8_0); signed-scale types would false-positive here.
+            # A zero scale is EMPIRICALLY LEGITIMATE for Q8_0: real carriers
+            # (e.g. Ornith token_embd) have contiguous runs of scale=0 blocks
+            # corresponding to zero embedding rows (padding/unused tokens).
+            # Only a strictly negative (or non-finite, handled above) scale is
+            # a genuine deviation, so zero counts are reported as benign
+            # context in the coverage details rather than flagged.
             if positive_scale:
-                nonpos = int(np.sum(scales <= 0))
-                if nonpos:
-                    total_violations += nonpos
+                neg = int(np.sum((scales < 0) & np.isfinite(scales)))
+                zero = int(np.sum(scales == 0))
+                zero_scale_total += zero
+                if neg:
+                    total_violations += neg
                     ctx.finding("GGUF-003", "MEDIUM",
-                                f"{nonpos} quant block(s) in tensor '{t['name'][:60]}' carry a "
-                                f"non-positive scale — deviates from the dequantization "
+                                f"{neg} quant block(s) in tensor '{t['name'][:60]}' carry a "
+                                f"negative scale — deviates from the dequantization "
                                 f"structure legitimate {qname} quantization requires "
                                 "(tampering or corruption)",
                                 confidence="MEDIUM", category="stego", carrier="gguf",
                                 evidence={"tensor": t["name"][:120], "quant_type": t["type"],
-                                          "violations": nonpos, "nonpositive_scale": nonpos,
+                                          "violations": neg, "negative_scale": neg,
                                           "blocks_sampled": int(scales.size)},
                                 details={"check": "block-scale sign",
                                          "sampling": sample_note} if sample_note
@@ -785,14 +796,16 @@ def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: boo
         ck.details = {
             "tensors_checked": checked, "structural_violations": total_violations,
             "outlier_findings": outlier_findings,
+            "zero_scale_blocks_sampled": zero_scale_total,
             "quant_types_checked": sorted({_GGML_BLOCK[t['type']][2] for t in targets}),
             "quant_types_skipped": skipped_types,
             "positive_scale_types": sorted({_GGML_BLOCK[t][2] for t in _GRID_POSITIVE_SCALE}),
-            "note": ("scale-finiteness checked for all grid types; sign + log2-outlier "
-                     "checks only for empirically verified positive-scale types (Q8_0) — "
-                     "Q4_0/Q5_0/IQ4_NL carry signed scales on clean files. K-/IQ-series "
-                     "grid validation pending; scale-LSB stego is on-grid by construction "
-                     "and is MODEL-BITPLANE's job"),
+            "note": ("scale-finiteness checked for all grid types; negative-scale + "
+                     "log2-outlier checks only for empirically verified positive-scale "
+                     "types (Q8_0) — Q4_0/Q5_0/IQ4_NL carry signed scales on clean files. "
+                     "Zero scales are legitimate (zero embedding rows) and reported as "
+                     "context, not flagged. K-/IQ-series grid validation pending; "
+                     "scale-LSB stego is on-grid by construction and is MODEL-BITPLANE's job"),
         }
 
 
