@@ -236,14 +236,19 @@ def inspect(family: str, carrier: str):
     fam = FAMILIES[family]
     offsets, data_base = parse_gguf(carrier)
     size = os.path.getsize(carrier)
-    n_floats = max(0, (size - data_base) // 4)
+    # Actual usable capacity = the real F32 element count (sum of tensor
+    # sizes), NOT a file-size heuristic: quantized carriers spend most of the
+    # data region on non-F32 tensors, so (size - data_base) // 4 would badly
+    # overestimate.  This matches exactly what encode() can embed.
+    n_floats = sum(ne for _, ne in offsets)
     cap_bytes = n_floats * fam["capacity_per_float"] // 8
     print(json.dumps({
         "family": family, "mode": fam["mode"], "carrier": carrier,
-        "data_base": data_base, "f32_tensor_offsets": len(offsets),
+        "data_base": data_base, "file_size": size,
+        "f32_tensor_offsets": len(offsets), "f32_elements": n_floats,
         "f32_capacity_bytes": cap_bytes,
         "container_overhead_bytes": HEADER_LEN,
-        "usable_payload_bytes": cap_bytes - HEADER_LEN,
+        "usable_payload_bytes": max(0, cap_bytes - HEADER_LEN),
     }, indent=2))
 
 
