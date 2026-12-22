@@ -18,6 +18,7 @@ from typing import Optional
 import numpy as np
 
 from .. import utils
+from . import bitplane
 from . import stats
 
 _DTYPE_INFO = {
@@ -319,14 +320,43 @@ class _GGUFReader:
         if vtype == 8:
             return self.string()
         if vtype == 9:
-            if depth > 4:
+            if depth > 6:
                 raise ValueError("GGUF array nesting")
             atype = self.u32()
             count = self.u64()
-            if count > 1_000_000:
+            if count > 16_000_000:
                 raise ValueError("GGUF array too long")
-            return [self.value(atype, depth + 1) for _ in range(min(count, 4096))]
+            if count <= 4096:
+                return [self.value(atype, depth + 1) for _ in range(count)]
+            # Large arrays (e.g. tokenizer vocabularies): consume every
+            # element without materializing it, or the stream desyncs.
+            self._skip_value(atype, depth + 1, count)
+            return {"array_elements": count, "materialized": False}
         raise ValueError(f"unknown GGUF value type {vtype}")
+
+    def _skip_value(self, vtype: int, depth: int = 0, repeat: int = 1):
+        """Consume `repeat` consecutive values of `vtype` without keeping them."""
+        for _ in range(repeat):
+            if vtype in _GGUF_SCALAR:
+                self.read(_GGUF_SCALAR[vtype][1])
+            elif vtype == 8:
+                ln = self.u64()
+                if ln > (4 << 20):
+                    raise ValueError("GGUF string too long")
+                self.read(ln)
+            elif vtype == 9:
+                if depth > 6:
+                    raise ValueError("GGUF array nesting")
+                atype = self.u32()
+                count = self.u64()
+                if count > 16_000_000:
+                    raise ValueError("GGUF array too long")
+                if atype in _GGUF_SCALAR:
+                    self.read(count * _GGUF_SCALAR[atype][1])  # bulk skip
+                else:
+                    self._skip_value(atype, depth + 1, count)
+            else:
+                raise ValueError(f"unknown GGUF value type {vtype}")
 
 
 def analyze_gguf(ctx, data: bytes):
@@ -438,6 +468,12 @@ def analyze_gguf(ctx, data: bytes):
                            partial=True,
                            reason="GGUF float tensors sampled (experimental battery); quantized tensors not dequantized",
                            details={"indicators": tensor_battery.get("indicators", [])})
+    # MODEL-BITPLANE (plan §3.2): carve low-bit planes from ALL float tensors
+    # and scale-prefix quant blocks, then run structure detection (sha256-
+    # verified containers, strong magic, marker runs) over the carved streams.
+    # Catches stride-interleaved LSB payloads and quant-scale-field stego that
+    # file-domain scanning is blind to.
+    bitplane.analyze_gguf_planes(ctx, data, tensors, data_start)
 
 
 # ---------------------------------------------------------------------------
