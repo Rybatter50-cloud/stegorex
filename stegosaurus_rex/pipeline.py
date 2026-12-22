@@ -6,6 +6,7 @@ import hashlib
 import json
 import mmap
 import os
+import re
 import shutil
 import stat
 import tempfile
@@ -29,6 +30,10 @@ _ARCHIVE_IDS = {"zip", "tar", "7z", "rar", "gzip", "bzip2", "xz", "zstd", "cab",
 _CONTAINER_IDS = {"mp4", "mov", "heic", "avif"}
 _AI_IDS = {"safetensors", "gguf", "onnx", "npcap", "npy"}
 _REG_IDS = {"regf", "ntfs"}
+
+# Above this size the intake working copy is a hardlink, not a byte copy
+# (plan §2 0.2): multi-GB model carriers must not be duplicated on disk.
+_LARGE_FILE_LINK_THRESHOLD = 1 << 30  # 1 GiB
 
 
 class Analyzer:
@@ -109,9 +114,25 @@ class Analyzer:
                 return self._error_report(path, f"cannot read input: {exc}", t0, generated_at)
             workdir = self._new_workdir()
             workfile = os.path.join(workdir, "target.bin")
+            # Large models (plan §2 0.2): above the threshold, avoid
+            # duplicating multi-GB files on disk — hardlink instead of copy.
+            # The workfile is read-only for the whole scan (no check writes
+            # in place; repairs go to artifacts), so the link is safe.
+            # Falls back to a full copy across filesystems or when linking
+            # is not permitted.  chmod is only applied to real copies: chmod
+            # on a hardlink would touch the original's inode permissions.
+            workfile_mode = "copy"
             try:
-                shutil.copyfile(path, workfile)
-                os.chmod(workfile, 0o444)
+                if st.st_size > _LARGE_FILE_LINK_THRESHOLD:
+                    try:
+                        os.link(path, workfile)
+                        workfile_mode = "hardlink"
+                    except OSError:
+                        shutil.copyfile(path, workfile)
+                else:
+                    shutil.copyfile(path, workfile)
+                if workfile_mode == "copy":
+                    os.chmod(workfile, 0o444)
             except Exception as exc:  # noqa: BLE001
                 return self._error_report(path, f"workdir copy failed: {exc}", t0, generated_at)
             self.workfile_path = workfile
@@ -134,6 +155,7 @@ class Analyzer:
             self._run(ctx)
             report = self._finalize(ctx, operational_error=False, generated_at=generated_at)
             report["input"]["path"] = display_path
+            report["input"]["workfile_mode"] = workfile_mode
             # Forensic hygiene: hash the original again; never mutated by us.
             after = utils.hash_file_stream(path)
             if after["sha256"] != before["sha256"]:
@@ -360,6 +382,10 @@ class Analyzer:
         if ident_ids & _AI_IDS:
             run_module("aiartifacts", _call_format, "aiartifacts")
 
+        # --- legacy pickle (.pt/.bin/.pth) — static disassembly only ---
+        if "pickle" in ident_ids:
+            run_module("picklestatic", _call_format, "picklestatic")
+
         # --- Windows registry artifacts ---
         if ident_ids & _REG_IDS:
             run_module("reghive", _call_format, "reghive")
@@ -407,6 +433,10 @@ class Analyzer:
             own.append(d)
 
         children = list(ctx.children)
+        # Carve adjudication vs. tensor table (plan §7): down-rank carve
+        # findings that land inside tensor-data regions of a structurally
+        # valid model file; evidence retained, never suppressed.
+        _adjudicate_carve_children(ctx, children)
         all_findings = list(own)
         coverage_all = [c.as_dict() for c in ctx.coverage]
         artifacts_all = [a.as_dict() for a in ctx.artifacts]
@@ -430,7 +460,15 @@ class Analyzer:
                 ca2["scope"] = label
                 artifacts_all.append(ca2)
             cm, co = _gaps_from_coverage(child.get("coverage", []), label)
-            mandatory_gaps.extend(cm)
+            if child.get("carve_adjudication"):
+                # Adjudicated carve FP child: its coverage gaps no longer gate
+                # the verdict (plan §7 — retires the §0.1 verdict noise).
+                for g in cm:
+                    g["adjudicated_carve_fp"] = True
+                    g["note"] = child["carve_adjudication"]["note"]
+                optional_gaps.extend(cm)
+            else:
+                mandatory_gaps.extend(cm)
             optional_gaps.extend(co)
 
         verdict = compute_verdict(all_findings, mandatory_gaps, optional_gaps,
@@ -485,6 +523,69 @@ def _mark_module_disabled(ctx, module_name: str):
 def _ensure_video_ai(ctx, reason: str):
     if "video" not in ctx._ai_recorded:
         ctx.record_ai_coverage("video", "attempted", partial=True, reason=reason)
+
+
+_CARVE_EDGE = re.compile(r"^carve:([A-Za-z0-9_.-]+)@(\d+)$")
+
+
+def _adjudicate_carve_children(ctx: AnalysisContext, children: list):
+    """Carve adjudication vs. the tensor table (plan §7, annex A.10).
+
+    When the parent file is a structurally valid model carrier (GGUF /
+    safetensors with a complete tensor table), carve children whose carve
+    offset falls inside a tensor-data region are almost certainly signature
+    collisions in weight data — the measured FP class from §0.1 (14
+    MEDIUM/LOW carve findings in one 9.5 GB quantized GGUF).  Their findings
+    are down-ranked (evidence retained, never suppressed) and their coverage
+    gaps stop gating the verdict.  Bitplane / provenance findings live in the
+    parent context and are unaffected, so a camouflaged payload cannot hide
+    behind "probably FP".
+    """
+    info = getattr(ctx, "_tensor_regions", None)
+    if not info or not info.get("valid"):
+        return
+    regions = info.get("regions") or []
+    for child in children:
+        chain = (child.get("origin") or {}).get("chain") or []
+        edge = next((e for e in reversed(chain)
+                     if isinstance(e, str) and e.startswith("carve:")), None)
+        if edge is None:
+            continue
+        m = _CARVE_EDGE.match(edge)
+        if not m:
+            continue
+        off = int(m.group(2))
+        hit = next(((s, e, name) for s, e, name in regions if s <= off < e), None)
+        if hit is None:
+            continue
+        adj = {"edge": edge, "format": m.group(1), "tensor": hit[2],
+               "tensor_region": [hit[0], hit[1]],
+               "note": ("carve signature inside a tensor-data region of a "
+                        "structurally valid model file; down-ranked to a "
+                        "probable signature collision (plan §7 / annex A.10); "
+                        "evidence retained, never suppressed")}
+        demoted = 0
+        for f in child.get("findings", []):
+            ev = f.get("evidence") or {}
+            verified = ("payload_sha256" in ev
+                        or "sha256-verified" in (f.get("title") or ""))
+            if verified:
+                continue  # cryptographic evidence survives adjudication
+            sev = f.get("severity", "INFO")
+            new = {"HIGH": "MEDIUM", "MEDIUM": "INFO", "LOW": "INFO"}.get(sev, sev)
+            f["evidence"] = dict(ev, carve_adjudication=adj)
+            if new != sev:
+                f["severity"] = new
+                f["carve_adjudicated"] = True
+                demoted += 1
+        adj["findings_demoted"] = demoted
+        child["carve_adjudication"] = adj
+        # Recompute the child's own verdict with its gaps no longer gating.
+        cm, co = _gaps_from_coverage(child.get("coverage", []), "")
+        optional = list(co) + cm  # adjudicated child: gaps are non-blocking
+        child["verdict"] = compute_verdict(child.get("findings", []), [], optional,
+                                           False)
+        child["verdict_summary"] = VERDICT_SUMMARY.get(child["verdict"], "")
 
 
 def _gaps_from_coverage(coverage: list, scope: str = "") -> tuple:
