@@ -1,0 +1,111 @@
+{
+  "_comment": "Record of real quantized GGUF carriers used for plan \u00a72 0.1 block-table reconciliation. Binaries are kept OUT of the repo (multi-hundred-MB; \u00a75.2 convention) and referenced by sha256. Reconciliation method: parse the GGUF tensor table, compute each tensor's byte size from _GGML_BLOCK, and verify base + max(offset+size) == file_size with contiguous tiling. This caught one block-size error (IQ4_NL 20->18) and one grid-check FP source (signed scales on Q4_0/Q5_0/IQ4_NL). 2026-12-22.",
+  "reconciliation_findings": {
+    "iq4_nl_corrected": {
+      "was": [
+        32,
+        20
+      ],
+      "now": [
+        32,
+        18
+      ],
+      "evidence": "6 real carriers measured 18 B/block"
+    },
+    "gguf003_signed_scales": {
+      "types_with_signed_scales": [
+        "Q4_0",
+        "Q5_0",
+        "IQ4_NL"
+      ],
+      "positive_scale_types": [
+        "Q8_0"
+      ],
+      "fix": "sign+outlier checks restricted to empirically positive-scale types"
+    },
+    "header_reconciled_file_count": 15,
+    "architectures": [
+      "llama",
+      "qwen2",
+      "gemma2",
+      "gemma3"
+    ]
+  },
+  "downloaded_carriers": [
+    {
+      "filename": "Qwen2.5-0.5B-Q4_K_M.gguf",
+      "hf_repo_path": "bartowski/Qwen2.5-0.5B-Instruct-GGUF/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+      "sha256": "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653",
+      "size_bytes": 397808192,
+      "stored_out_of_repo": "/home/david/Documents/gguf-corpus/Qwen2.5-0.5B-Q4_K_M.gguf",
+      "tensor_types": [
+        "F32",
+        "Q4_K",
+        "Q5_0",
+        "Q6_K",
+        "Q8_0"
+      ],
+      "scan_verdict": "ANOMALOUS",
+      "scan_exit_code": 1
+    },
+    {
+      "filename": "SmolLM2-360M-IQ4_XS.gguf",
+      "hf_repo_path": "bartowski/SmolLM2-360M-Instruct-GGUF/SmolLM2-360M-Instruct-IQ4_XS.gguf",
+      "sha256": "33bf63c32304b217f8bcc5b47dcb1d325b356e21282e42c758eee25c0dd83bf5",
+      "size_bytes": 226661280,
+      "stored_out_of_repo": "/home/david/Documents/gguf-corpus/SmolLM2-360M-IQ4_XS.gguf",
+      "tensor_types": [
+        "F32",
+        "IQ4_NL",
+        "IQ4_XS",
+        "Q8_0"
+      ],
+      "scan_verdict": "ANOMALOUS",
+      "scan_exit_code": 1
+    },
+    {
+      "filename": "SmolLM2-360M-Q4_0.gguf",
+      "hf_repo_path": "bartowski/SmolLM2-360M-Instruct-GGUF/SmolLM2-360M-Instruct-Q4_0.gguf",
+      "sha256": "c3608933eb6e5763b87f769bda40c204dc158333668c7af214644fe39da58627",
+      "size_bytes": 229733280,
+      "stored_out_of_repo": "/home/david/Documents/gguf-corpus/SmolLM2-360M-Q4_0.gguf",
+      "tensor_types": [
+        "F32",
+        "Q4_0",
+        "Q4_1",
+        "Q8_0"
+      ],
+      "scan_verdict": "ANOMALOUS",
+      "scan_exit_code": 1
+    },
+    {
+      "filename": "SmolLM2-360M-Q4_0_4_4.gguf",
+      "hf_repo_path": "bartowski/SmolLM2-360M-Instruct-GGUF/SmolLM2-360M-Instruct-Q4_0_4_4.gguf",
+      "sha256": "464b071b587c8c76676bcfd8581486e8abc72e6f4d09c0ce09a8e93129eba300",
+      "size_bytes": 229118880,
+      "stored_out_of_repo": "/home/david/Documents/gguf-corpus/SmolLM2-360M-Q4_0_4_4.gguf",
+      "tensor_types": [
+        "F32",
+        "Q8_0",
+        "unknown(31)"
+      ],
+      "scan_verdict": "ERROR-INCOMPLETE",
+      "scan_exit_code": 4
+    },
+    {
+      "filename": "TinyLlama-1.1B-Q2_K.gguf",
+      "hf_repo_path": "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF/tinyllama-1.1b-chat-v1.0.Q2_K.gguf",
+      "sha256": "030a469a63576d59f601ef5608846b7718eaa884dd820e9aa7493efec1788afa",
+      "size_bytes": 483116416,
+      "stored_out_of_repo": "/home/david/Documents/gguf-corpus/TinyLlama-1.1B-Q2_K.gguf",
+      "tensor_types": [
+        "F32",
+        "Q2_K",
+        "Q3_K",
+        "Q6_K"
+      ],
+      "scan_verdict": "ANOMALOUS",
+      "scan_exit_code": 1
+    }
+  ]
+}

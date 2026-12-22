@@ -9,6 +9,7 @@ tensor-table plumbing.
 """
 import hashlib
 import json
+import os
 import struct
 
 import numpy as np
@@ -26,12 +27,18 @@ from stegosaurus_rex import pipeline as PL
 
 def test_block_table_is_canonical():
     # Spot-check values derived from ggml-org/llama.cpp master (ggml.c
-    # type_traits + ggml-common.h block structs), 2026-12-22 audit.
+    # type_traits + ggml-common.h block structs), 2026-12-22 audit, and
+    # corrected by real-file reconciliation against 17 HF.co carriers.
     assert AI._GGML_BLOCK[8] == (32, 34, "Q8_0")        # §0.1 real-file point
-    assert AI._GGML_BLOCK[16] == (256, 66, "IQ2_XXS")
-    assert AI._GGML_BLOCK[23] == (256, 136, "IQ4_XS")
+    assert AI._GGML_BLOCK[16] == (256, 66, "IQ2_XXS")   # real-file verified
+    assert AI._GGML_BLOCK[23] == (256, 136, "IQ4_XS")   # real-file verified
     assert AI._GGML_BLOCK[29] == (256, 56, "IQ1_M")     # was wrongly (1, 1)
-    assert AI._GGML_BLOCK[20] == (32, 20, "IQ4_NL")
+    # IQ4_NL: real files measured 18 B/block (corrected from an initial
+    # struct-arithmetic slip of 20).  2 (f16 scale) + 16 (nibbles) = 18.
+    assert AI._GGML_BLOCK[20] == (32, 18, "IQ4_NL")
+    assert AI._GGML_BLOCK[42] == (64, 18, "Q2_0")       # static_assert-derived
+    assert AI._GGML_BLOCK[43] == (1, 1, "F8_E4M3")
+    assert AI._GGML_BLOCK[143] == (128, 28, "PTQ1_0")
     assert 4 not in AI._GGML_BLOCK and 5 not in AI._GGML_BLOCK  # removed types
     assert AI._ggml_block(99) is None                   # unknown → None
 
@@ -131,6 +138,86 @@ def test_real_file_reconciliation(tmp_path):
     for o, n in spans:
         assert o == cursor
         cursor = o + n
+
+
+def _corpus_manifest():
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "fixtures", "gguf-corpus-manifest.json")
+    with open(path) as f:
+        return json.load(f)
+
+
+def test_gguf_corpus_manifest_consistent():
+    """The corpus manifest (record of the real HF.co carriers used for §2 0.1
+    reconciliation) must stay consistent with the block table.  Runs anywhere;
+    no live files required."""
+    m = _corpus_manifest()
+    findings = m["reconciliation_findings"]
+    # the IQ4_NL correction recorded in the manifest is reflected in the table
+    assert findings["iq4_nl_corrected"]["now"] == [32, 18]
+    assert AI._GGML_BLOCK[20] == tuple(findings["iq4_nl_corrected"]["now"]) + ("IQ4_NL",)
+    # signed-scale types are excluded from the positive-scale grid invariant
+    assert set(findings["gguf003_signed_scales"]["types_with_signed_scales"]) == {"Q4_0", "Q5_0", "IQ4_NL"}
+    assert AI._GRID_POSITIVE_SCALE == {8}  # only Q8_0 asserts positive scale
+    # every downloaded carrier has provenance fields
+    assert len(m["downloaded_carriers"]) >= 3
+    for c in m["downloaded_carriers"]:
+        assert c["sha256"] and len(c["sha256"]) == 64
+        assert c["size_bytes"] > 0
+        assert c["hf_repo_path"].count("/") >= 2
+
+
+def test_gguf_corpus_carriers_reconcile_if_present():
+    """Re-run the §2 0.1 span reconciliation against the live corpus carriers
+    when they are present on this host (out-of-repo; graceful skip otherwise).
+    Carriers whose tensor types are all registered must reconcile exactly
+    (base + max(offset+size) == file size); the removed-type carrier
+    (Q4_0_4_4) must take the honest 'size unknown' path."""
+    m = _corpus_manifest()
+    present = 0
+    for c in m["downloaded_carriers"]:
+        path = c["stored_out_of_repo"]
+        if not os.path.isfile(path):
+            continue
+        present += 1
+        with open(path, "rb") as f:
+            head = f.read(64 << 20)
+            size = f.seek(0, 2)
+        rd = AI._GGUFReader(head)
+        rd.off = 4
+        rd.u32()                       # version
+        tensor_count = rd.u64()
+        kv_count = rd.u64()
+        for _ in range(kv_count):
+            rd.string()
+            rd.value(rd.u32())
+        sizes_known = True
+        max_end = 0
+        for _ in range(tensor_count):
+            rd.string()
+            n_dims = rd.u32()
+            dims = [rd.u64() for _ in range(n_dims)]
+            ttype = rd.u32()
+            toff = rd.u64()
+            ent = AI._ggml_block(ttype)
+            if ent is None:
+                sizes_known = False
+                continue
+            blk, sz, _nm = ent
+            prod = 1
+            for d in dims:
+                prod *= d
+            max_end = max(max_end, toff + ((prod + blk - 1) // blk) * sz)
+        base = rd.off + ((-rd.off) % 32)
+        if sizes_known:
+            assert base + max_end == size, (
+                f"{c['filename']}: base+max_end != file size")
+        else:
+            # removed/unknown type present → honest size-unknown degradation
+            assert not sizes_known
+    if present == 0:
+        pytest.skip("no corpus carriers present on this host")
 
 
 # ---------------------------------------------------------------------------

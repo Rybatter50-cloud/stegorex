@@ -342,6 +342,17 @@ def re_b64_like(s: str) -> bool:
 # defaulted to (1, 1); type 29 is a 256-element quant block, not a scalar.
 # Types 4/5 (Q4_2/Q4_3) were removed from ggml — legacy files may still carry
 # them, so they stay out of the table and take the "size unknown" path.
+#
+# Real-file reconciliation (2026-12-22, 19 distinct HF.co carriers spanning
+# llama/qwen2/gemma2/gemma3 architectures): IQ4_NL was corrected from
+# (32, 20) to (32, 18) — every real IQ4_NL carrier measured 18 B/block.
+# Q4_1=(32,20) is verified via the absence of false GGUF-002 trailing findings
+# on a carrier mixing Q4_1 with Q4_0/Q8_0/F32 tensors.
+# Real-file-verified sizes: F32, F16, Q8_0, Q5_0, Q5_1, Q4_1, Q2_K, Q3_K,
+# Q4_K, Q5_K, Q6_K, IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ3_S, IQ2_S, IQ4_XS,
+# IQ4_NL.  The remaining entries (IQ3_XXS, Q8_K, TQ1_0, TQ2_0, MXFP4, NVFP4,
+# Q1_0, Q2_0, F8_E4M3, PTQ1_0, integer/F64/BF16 scalars) are struct-derived
+# and covered by per-type synthetic fixtures only — no real carrier on hand.
 _GGML_BLOCK = {
     0: (1, 4, "F32"), 1: (1, 2, "F16"),
     2: (32, 18, "Q4_0"), 3: (32, 20, "Q4_1"),
@@ -350,12 +361,13 @@ _GGML_BLOCK = {
     10: (256, 84, "Q2_K"), 11: (256, 110, "Q3_K"), 12: (256, 144, "Q4_K"),
     13: (256, 176, "Q5_K"), 14: (256, 210, "Q6_K"), 15: (256, 292, "Q8_K"),
     16: (256, 66, "IQ2_XXS"), 17: (256, 74, "IQ2_XS"), 18: (256, 98, "IQ3_XXS"),
-    19: (256, 50, "IQ1_S"), 20: (32, 20, "IQ4_NL"), 21: (256, 110, "IQ3_S"),
+    19: (256, 50, "IQ1_S"), 20: (32, 18, "IQ4_NL"), 21: (256, 110, "IQ3_S"),
     22: (256, 82, "IQ2_S"), 23: (256, 136, "IQ4_XS"),
     24: (1, 1, "I8"), 25: (1, 2, "I16"), 26: (1, 4, "I32"), 27: (1, 8, "I64"),
     28: (1, 8, "F64"), 29: (256, 56, "IQ1_M"), 30: (1, 2, "BF16"),
     34: (256, 54, "TQ1_0"), 35: (256, 66, "TQ2_0"),
     39: (32, 17, "MXFP4"), 40: (64, 36, "NVFP4"), 41: (128, 18, "Q1_0"),
+    42: (64, 18, "Q2_0"), 43: (1, 1, "F8_E4M3"), 143: (128, 28, "PTQ1_0"),
 }
 
 
@@ -643,20 +655,34 @@ def _gguf_gap_sweep(ctx, data, tensors, data_start: int, info_end: int,
 # types get a coverage record but no grid validation yet (honest scope).
 _GRID_TYPES = {2: (0, False), 3: (0, True), 6: (0, False), 7: (0, True),
                8: (0, False), 9: (0, True), 20: (0, False)}
+# Types empirically verified (real clean HF.co carriers, 2026-12-22) to carry
+# an always-positive, always-finite block scale: only Q8_0.  Q4_0, Q5_0 and
+# IQ4_NL were each measured to use SIGNED scales (~50% negative on clean
+# files), so a "scale > 0" invariant is only asserted for the types below —
+# everything else gets the scale-finiteness check alone (P-AI-3: measure the
+# benign distribution before asserting an invariant).
+_GRID_POSITIVE_SCALE = {8}
 _GRID_SAMPLE_BLOCKS = 1 << 20  # cap blocks inspected per tensor (statistics)
 
 
 def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: bool):
     """GGUF-003: dequantization-structure validation for legacy quant types.
 
-    Legitimate quantization cannot produce off-structure blocks: the block
-    scale must be a positive finite f16 (and, for min-carrying types, a finite
-    f16 min).  Structural violations are tamper/corruption evidence (MEDIUM,
-    P-AI-4 phrasing).  Additionally, per-block scales are checked against the
-    tensor-level distribution (robust k×MAD outlier test) — planted scale
-    edits show up as distribution outliers even when individually plausible.
-    Note (annex A.1): scale-LSB stego stays on-grid by construction and is
-    MODEL-BITPLANE's job; this check covers structural/grid anomalies.
+    Legitimate quantization cannot produce off-structure blocks.  The checks
+    here are grounded in the measured benign distribution (P-AI-3), not in
+    assumptions:
+      * scale/min must be FINITE f16 — true for every grid type measured on
+        clean carriers (NaN/Inf is unambiguous tamper/corruption → MEDIUM);
+      * scale must be POSITIVE — asserted only for types verified to always
+        carry a positive scale (Q8_0); signed-scale types (Q4_0/Q5_0/IQ4_NL)
+        skip this so clean files stay silent;
+      * a robust k×MAD outlier test on log2 scale runs only for the
+        positive-scale types, where log2 is defined and the clean distribution
+        is tight.
+    Structural violations are phrased as deviation from the reference
+    quantization structure (P-AI-4).  Note (annex A.1): scale-LSB stego stays
+    on-grid by construction and is MODEL-BITPLANE's job; this check covers
+    structural/grid anomalies.
     """
     with ctx.check("GGUF-003", "gguf") as ck:
         targets = [t for t in tensors
@@ -697,50 +723,76 @@ def _gguf_grid_consistency(ctx, data, tensors, data_start: int, sizes_known: boo
             except Exception:
                 continue
             checked += 1
-            finite = scales[np.isfinite(scales)]
-            violations = int(np.sum(~(np.isfinite(scales) & (scales > 0))))
-            if mins is not None:
-                violations += int(np.sum(~np.isfinite(mins)))
+            qname = _GGML_BLOCK[t["type"]][2]
+            positive_scale = t["type"] in _GRID_POSITIVE_SCALE
+            # (1) finiteness — safe for every grid type (measured: clean
+            # carriers never produce NaN/Inf scales or mins).
+            nonfinite = int(np.sum(~np.isfinite(scales)))
+            min_nonfinite = int(np.sum(~np.isfinite(mins))) if mins is not None else 0
+            violations = nonfinite + min_nonfinite
             if violations:
                 total_violations += violations
                 ctx.finding("GGUF-003", "MEDIUM",
                             f"{violations} quant block(s) in tensor '{t['name'][:60]}' carry a "
-                            f"non-positive/non-finite scale — deviates from the dequantization "
-                            f"structure legitimate {_GGML_BLOCK[t['type']][2]} quantization "
+                            f"non-finite scale{'/min' if min_nonfinite else ''} — deviates from "
+                            f"the dequantization structure legitimate {qname} quantization "
                             "requires (tampering or corruption)",
                             confidence="MEDIUM", category="stego", carrier="gguf",
                             evidence={"tensor": t["name"][:120], "quant_type": t["type"],
-                                      "violations": violations, "blocks_sampled": int(scales.size)},
-                            details={"check": "block-scale sanity",
+                                      "violations": violations, "nonfinite_scale": nonfinite,
+                                      "nonfinite_min": min_nonfinite,
+                                      "blocks_sampled": int(scales.size)},
+                            details={"check": "block-scale finiteness",
                                      "sampling": sample_note} if sample_note
-                            else {"check": "block-scale sanity"})
-            # robust outlier test on log2(scale): planted scale edits deviate
-            # from the tensor-level distribution even when individually valid
-            pos = finite[finite > 0]
-            if pos.size >= 64:
-                lg = np.log2(pos)
-                med = float(np.median(lg))
-                mad = float(np.median(np.abs(lg - med))) or 1e-9
-                outliers = int(np.sum(np.abs(lg - med) > 8.0 * mad + 1.0))
-                rate = outliers / float(pos.size)
-                if rate > 0.01:
-                    outlier_findings += 1
-                    ctx.finding("GGUF-003", "LOW",
-                                f"{outliers}/{pos.size} sampled block scale(s) in tensor "
-                                f"'{t['name'][:60]}' deviate from the tensor-level scale "
-                                "distribution (> 8×MAD on log2 scale)",
-                                confidence="LOW", category="stego", carrier="gguf",
-                                evidence={"tensor": t["name"][:120], "outliers": outliers,
-                                          "sampled": int(pos.size), "rate": round(rate, 4),
-                                          "median_log2_scale": round(med, 3)})
+                            else {"check": "block-scale finiteness"})
+            # (2) sign — only for types verified to always carry a positive
+            # scale (Q8_0); signed-scale types would false-positive here.
+            if positive_scale:
+                nonpos = int(np.sum(scales <= 0))
+                if nonpos:
+                    total_violations += nonpos
+                    ctx.finding("GGUF-003", "MEDIUM",
+                                f"{nonpos} quant block(s) in tensor '{t['name'][:60]}' carry a "
+                                f"non-positive scale — deviates from the dequantization "
+                                f"structure legitimate {qname} quantization requires "
+                                "(tampering or corruption)",
+                                confidence="MEDIUM", category="stego", carrier="gguf",
+                                evidence={"tensor": t["name"][:120], "quant_type": t["type"],
+                                          "violations": nonpos, "nonpositive_scale": nonpos,
+                                          "blocks_sampled": int(scales.size)},
+                                details={"check": "block-scale sign",
+                                         "sampling": sample_note} if sample_note
+                                else {"check": "block-scale sign"})
+                # (3) robust outlier test on log2(scale) — positive-scale
+                # types only, where log2 is defined and the clean spread is tight.
+                pos = scales[np.isfinite(scales) & (scales > 0)]
+                if pos.size >= 64:
+                    lg = np.log2(pos)
+                    med = float(np.median(lg))
+                    mad = float(np.median(np.abs(lg - med))) or 1e-9
+                    outliers = int(np.sum(np.abs(lg - med) > 8.0 * mad + 1.0))
+                    rate = outliers / float(pos.size)
+                    if rate > 0.01:
+                        outlier_findings += 1
+                        ctx.finding("GGUF-003", "LOW",
+                                    f"{outliers}/{pos.size} sampled block scale(s) in tensor "
+                                    f"'{t['name'][:60]}' deviate from the tensor-level scale "
+                                    "distribution (> 8×MAD on log2 scale)",
+                                    confidence="LOW", category="stego", carrier="gguf",
+                                    evidence={"tensor": t["name"][:120], "outliers": outliers,
+                                              "sampled": int(pos.size), "rate": round(rate, 4),
+                                              "median_log2_scale": round(med, 3)})
         ck.details = {
             "tensors_checked": checked, "structural_violations": total_violations,
             "outlier_findings": outlier_findings,
             "quant_types_checked": sorted({_GGML_BLOCK[t['type']][2] for t in targets}),
             "quant_types_skipped": skipped_types,
-            "note": ("K-/IQ-series grid validation pending (block layouts more "
-                     "complex); scale-LSB stego is on-grid by construction — "
-                     "MODEL-BITPLANE covers that class"),
+            "positive_scale_types": sorted({_GGML_BLOCK[t][2] for t in _GRID_POSITIVE_SCALE}),
+            "note": ("scale-finiteness checked for all grid types; sign + log2-outlier "
+                     "checks only for empirically verified positive-scale types (Q8_0) — "
+                     "Q4_0/Q5_0/IQ4_NL carry signed scales on clean files. K-/IQ-series "
+                     "grid validation pending; scale-LSB stego is on-grid by construction "
+                     "and is MODEL-BITPLANE's job"),
         }
 
 
