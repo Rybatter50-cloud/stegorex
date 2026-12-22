@@ -95,6 +95,8 @@ EXTENSION_FAMILIES = {
     ".pcapng": {"pcapng"},
     ".hiv": {"regf"}, ".safetensors": {"safetensors"}, ".gguf": {"gguf"},
     ".onnx": {"onnx"}, ".npcap": {"npcap"}, ".npy": {"npy"},
+    ".pt": {"pickle"}, ".pth": {"pickle"}, ".pkl": {"pickle"},
+    ".pickle": {"pickle"}, ".ckpt": {"pickle"}, ".bin": {"pickle", "unknown"},
     ".ttf": {"ttf"}, ".otf": {"otf"}, ".woff": {"woff"}, ".woff2": {"woff2"},
     ".eml": {"eml", "text"}, ".mbox": {"mbox", "email", "text"}, ".sqlite": {"sqlite"},
     ".db": {"sqlite"}, ".doc": {"ole"}, ".xls": {"ole"}, ".ppt": {"ole"},
@@ -200,6 +202,24 @@ def _detect_safetensors(data: bytes) -> Optional[dict]:
     if n_tensors == 0:
         return None
     return {"header_len": hlen, "tensors": n_tensors, "metadata": "__metadata__" in doc}
+
+
+def _looks_like_pickle(data: bytes) -> bool:
+    """True when `data` starts with a plausible pickle PROTO opcode and a
+    short static disassembly succeeds.  Never unpickles (P-AI-5): we only
+    read opcodes with pickletools.genops."""
+    if len(data) < 2 or data[0] != 0x80 or not (1 <= data[1] <= 5):
+        return False
+    import pickletools
+    try:
+        count = 0
+        for _op, _arg, _pos in pickletools.genops(data[: min(len(data), 1 << 20)]):
+            count += 1
+            if count >= 8:
+                return True
+        return count >= 1
+    except Exception:
+        return False
 
 
 def _detect_isobmff(data: bytes) -> Optional[dict]:
@@ -375,6 +395,10 @@ def identify(data: bytes, filename: Optional[str] = None) -> list:
     # --- GPUs/AI model containers ---------------------------------------
     if data[:4] == b"GGUF":
         add("gguf", "GGUF model artifact", "HIGH")
+
+    # --- legacy pickle streams (.pt/.bin/.pth) --------------------------
+    if _looks_like_pickle(data[: min(n, 4 << 20)]):
+        add("pickle", "Legacy pickle stream (static disassembly; never executed)", "HIGH")
 
     # --- text / markup / documents --------------------------------------
     head = data[:65536]
