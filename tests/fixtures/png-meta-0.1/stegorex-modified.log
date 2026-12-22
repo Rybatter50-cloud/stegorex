@@ -1,0 +1,28 @@
+==============================================================================
+STEGOSAURUS-REX 1.1.0 — analysis report
+==============================================================================
+Input: /home/david/projects/stego/cheese-meta-0.1.png  (186302 bytes)
+SHA-256: ddbbbb49aaf78a60011439e56ed28482ef6aed576b4e43fd662d50c14cab9dd8
+MD5: 8f25c3baf58fdf16cb77fcfb97dbc2ed  SHA-1: fa123f2c88ed16c61bc4dd12aa634490e815ac30
+Registry: v1.0.0 sha256=4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca  Ruleset: 1.0.0
+
+VERDICT: ANOMALOUS  (plain-language: unclear)  exit_code=1
+
+IDENTIFICATIONS
+  - png (HIGH): PNG image offsets=[0]
+
+FINDINGS (1)
+  [LOW] IMG-PNG-005  Large PNG text chunk 'zTXt' (39901 chars)
+      confidence=LOW  category=structure  carrier=png
+      evidence: offsets=33
+
+COVERAGE (n/a=4, negative=1, ran=20)
+  - TRIAGE-HASHINTEL [any] n/a (no compact hash corpus configured; hash-shaped strings are identified when present)
+  - IMG-REPAIR [png] n/a (no repairable structure detected)
+  - IMG-COVER-DIFF [image] n/a (no --cover supplied)
+  - IMG-STEGHIDE [image] n/a (steghide carriers handled here are JPEG/BMP)
+  - AI-IMAGE-PROBE [image] negative (partial; mandatory; residual/statistical battery only; no learned probe installed)
+  Checked (ran): AI-IMAGE-PROBE, IMG-ALPHA, IMG-CHROMA, IMG-LSB-DECODE, IMG-LSB-STATS, IMG-PNG-STRUCT, IMG-QIM, IMG-RS-SYNDROME, STAT-CHISQUARE, STAT-FUSION, STAT-POV, STAT-PRIMARY-SETS, STAT-RS, STAT-SPA, TRIAGE-BLOB, TRIAGE-CARVE, TRIAGE-ENTROPY, TRIAGE-IDENTITY, TRIAGE-METADATA, TRIAGE-OVERLAY, TRIAGE-PADDING
+  AI-encoding coverage (Principle 7):
+    - image: negative (partial: fingerprint/statistical only) — residual/statistical battery only; no learned probe installed
+
