@@ -13,20 +13,7 @@ from stegosaurus_rex.tui.app import StegorexApp
 from stegosaurus_rex.tui.options import TuiOptions
 from stegosaurus_rex.tui.screens import RunScreen
 
-
-@pytest.fixture
-def benign_corpus(tmp_path):
-    """Three small, clearly-benign files -> deterministic CLEAN verdicts."""
-    paths = []
-    for i, content in enumerate([
-        "hello world\n",
-        "the quick brown fox jumps over the lazy dog\n",
-        "plain text with no embedded structure whatsoever\n",
-    ]):
-        p = tmp_path / f"benign_{i}.txt"
-        p.write_text(content)
-        paths.append(str(p))
-    return paths
+# The `benign_corpus` fixture lives in tests/tui/conftest.py (shared).
 
 
 def test_pilot_queue_and_complete(benign_corpus):

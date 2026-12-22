@@ -241,21 +241,63 @@ class RunScreen(Screen):
 
 
 class LogScreen(Screen):
-    """Ring buffer of supervisor events (tui-plan §3.5, §6 log floods)."""
+    """Ring buffer of supervisor events (tui-plan §3.5, §6 log floods).
+
+    Capped at MAX_LINES (drop-oldest, enforced in app.add_log). Auto-scroll
+    follows new lines only while the view is already at the bottom; scrolling
+    up pauses it (a hint shows), and 'g' resumes. This keeps the view stable
+    under log floods without unbounded growth.
+    """
 
     MAX_LINES = 5000
 
-    BINDINGS = [Binding("q", "quit_app", "quit"), Binding("escape", "back", "back")]
+    BINDINGS = [
+        Binding("q", "quit_app", "quit"),
+        Binding("escape", "back", "back"),
+        Binding("g", "resume", "resume scroll"),
+    ]
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
         yield RichLog(id="log-view", markup=False, highlight=False, wrap=False)
+        yield Static("", id="log-hint")
         yield Footer()
 
     def on_mount(self) -> None:
         view = self.query_one("#log-view", RichLog)
         for line in getattr(self.app, "log_lines", [])[-self.MAX_LINES:]:
             view.write(line)
+        view.scroll_end(animate=False)
+        self._update_hint()
+
+    def _at_bottom(self) -> bool:
+        view = self.query_one("#log-view", RichLog)
+        try:
+            return view.scroll_offset.y >= view.max_scroll_y - 2
+        except Exception:
+            return True
+
+    def _update_hint(self) -> None:
+        paused = not self._at_bottom()
+        self.query_one("#log-hint", Static).update(
+            "— scroll paused; press g to resume —" if paused else "")
+
+    def append_line(self, msg: str) -> None:
+        """Live-append a new log line, following only if already at bottom."""
+        try:
+            view = self.query_one("#log-view", RichLog)
+            at_bottom = self._at_bottom()
+            view.write(msg, scroll_end=at_bottom)
+            self._update_hint()
+        except Exception:
+            pass
+
+    def action_resume(self) -> None:
+        try:
+            self.query_one("#log-view", RichLog).scroll_end(animate=False)
+        except Exception:
+            pass
+        self._update_hint()
 
     def action_back(self) -> None:
         self.app.pop_screen()

@@ -55,6 +55,31 @@ never silently reported as clean.
 
 ---
 
+## Interactive TUI
+
+An optional terminal UI to control and monitor stegorex: pick files/folders,
+queue them, run with the same crash-isolated per-file workers the CLI batch
+path uses, and watch progress, verdicts, and system telemetry live.
+
+```sh
+# requires the optional 'tui' extra (textual + psutil)
+pip install 'stegosaurus-rex[tui]'
+
+./stegorex tui                          # launch the picker
+./stegorex tui corpus_dir/ suspect.mp4  # seed the picker with targets
+./stegorex tui --output-dir ./reports --tui-concurrency 4 corpus_dir/
+```
+
+Keys: `a` select all, `i` invert, `f`/`d`/`L` add file/folder/batch-list,
+`/` filter, `Enter` queue + run, `Space` pause/resume, `x` cancel a job,
+`Enter` open a file's report detail, `s` save it, `e` export the aggregated
+batch report (same `--output-dir` shape as the CLI), `l` log, `o` options,
+`?` help, `g` resume log scroll, `q` quit.  If Textual or psutil is missing,
+`stegorex tui` prints a one-line install hint and exits 4 — the CLI is
+unaffected, and the analysis engine is reused unchanged.
+
+---
+
 ## Exit codes and verdicts
 
 | Exit | Meaning |

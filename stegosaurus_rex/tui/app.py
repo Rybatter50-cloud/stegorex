@@ -164,9 +164,15 @@ class StegorexApp(App):
     #queue-title, #run-progress, #run-eta, #settings-title {{
         color: {PALETTE.accent}; padding: 0 1; }}
     #queue-hint {{ color: {PALETTE.muted}; padding: 0 1; }}
-    #run-table, #picker-table {{ background: {PALETTE.panel}; color: {PALETTE.text}; }}
-    #help-body {{ background: {PALETTE.panel}; color: {PALETTE.text};
-                  border: round {PALETTE.accent}; padding: 1 2; }}
+    /* min-width/min-height keep panes usable on narrow terminals rather than
+       collapsing to nothing (tui-plan §6 resize guards); Textual handles
+       extremes (<'terminal too small'») natively. */
+    #run-table, #picker-table {{ background: {PALETTE.panel}; color: {PALETTE.text};
+                                 min-width: 30; min-height: 3; }}
+    #run-progress, #run-eta, #run-telemetry {{ min-width: 20; height: 1; }}
+    #help-body, #prompt-body {{ background: {PALETTE.panel}; color: {PALETTE.text};
+                  border: round {PALETTE.accent}; padding: 1 2;
+                  min-width: 40; min-height: 5; }}
     #help-title {{ color: {PALETTE.accent}; text-style: bold; }}
     .help-line {{ color: {PALETTE.text}; }}
     """
@@ -189,6 +195,9 @@ class StegorexApp(App):
         self.run_task = None
         self._run_finished = False
         self.filter_text = ""
+        # optional override for testing: a cmd_factory(job, json_path, workdir)
+        # -> argv.  None means "use the real stegorex worker".
+        self._cmd_factory = None
 
     # -- lifecycle -------------------------------------------------------
     def on_mount(self) -> None:
@@ -203,6 +212,13 @@ class StegorexApp(App):
         self.log_lines.append(msg)
         if len(self.log_lines) > LogScreen.MAX_LINES:
             del self.log_lines[: len(self.log_lines) - LogScreen.MAX_LINES]
+        # live-update an open LogScreen (follows only if it is at the bottom);
+        # guarded because self.screen raises before the app is mounted.
+        try:
+            if isinstance(self.screen, LogScreen):
+                self.screen.append_line(msg)
+        except Exception:
+            pass
 
     # -- run control -----------------------------------------------------
     def queue_selected_and_run(self) -> None:
@@ -229,9 +245,10 @@ class StegorexApp(App):
     def _start_run(self) -> None:
         from .supervisor import Supervisor
         from .worker import make_cmd_factory, worker_env
+        factory = self._cmd_factory or make_cmd_factory(self.opts)
         self.supervisor = Supervisor(
             self.jobs,
-            cmd_factory=make_cmd_factory(self.opts),
+            cmd_factory=factory,
             on_event=self._on_supervisor_event,
             concurrency=self.concurrency,
             file_timeout=self.opts.timeout,

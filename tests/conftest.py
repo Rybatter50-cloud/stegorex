@@ -61,3 +61,23 @@ def write_tmp(tmp_path):
         p.write_bytes(data)
         return p
     return _write
+
+
+@pytest.fixture
+def benign_corpus(tmp_path):
+    """Three small, clearly-benign files -> deterministic CLEAN verdicts.
+
+    Shared by the TUI tests (self-contained; no external corpus dependency).
+    Defined here so it propagates to tests/tui/ without a second conftest.py
+    (two conftest modules would collide on the bare name 'conftest').
+    """
+    paths = []
+    for i, content in enumerate([
+        "hello world\n",
+        "the quick brown fox jumps over the lazy dog\n",
+        "plain text with no embedded structure whatsoever\n",
+    ]):
+        p = tmp_path / f"benign_{i}.txt"
+        p.write_text(content)
+        paths.append(str(p))
+    return paths
