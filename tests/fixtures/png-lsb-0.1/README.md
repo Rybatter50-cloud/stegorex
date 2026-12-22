@@ -44,3 +44,13 @@ cd ~/projects/stegorex-red && ./red encode png-lsb-01 \
 
 Determinism verified (byte-identical across runs; zlib level fixed).
 `ffmpeg` decodes the attacked file clean.
+
+## Rev 3.8 update (2026-12-22): GAP-001 CLOSED
+
+stegorex rev 3.8 landed `IMG-PNG-LSB-PLANE` (blue team Phase A): carves the
+bit-0 plane of every pixel byte in the decompressed IDAT stream and runs the
+MODEL-BITPLANE tier battery. Red-team verification run (independent A/B at
+commit d2fb0df, reports archived as `*-rev38.json`): pristine CLEAN (0
+findings); attacked SUSPECTED-STEGO at **MEDIUM** — sha256-verified container
+carve, payload_sha256 `f3dd328b…` matches this registry (39,857 B), plus a
+pdf-magic carve finding. GAP-001 acceptance retained as history.

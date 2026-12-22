@@ -45,3 +45,13 @@ cd ~/projects/stegorex-red && ./red encode wav-lsb-01 \
 
 Determinism verified (byte-identical across runs). The Python `wave`
 module reads the attacked file cleanly (48,595 frames).
+
+## Rev 3.8 update (2026-12-22): GAP-002 CLOSED
+
+stegorex rev 3.8 landed `AUD-LSB-PLANE` (blue team Phase A): carves bit 0 of
+each PCM sample's low byte in file order and runs the MODEL-BITPLANE tier
+battery. Red-team verification run (independent A/B at commit d2fb0df,
+reports archived as `*-rev38.json`): pristine CLEAN (0 findings); attacked
+SUSPECTED-STEGO at **MEDIUM** — sha256-verified container carve,
+payload_sha256 `e0b23a0b…` matches this registry (548 B). GAP-002 acceptance
+retained as history.
