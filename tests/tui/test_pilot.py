@@ -230,3 +230,43 @@ def test_run_explain_follows_cursor_and_state():
             assert "space: pause" in explain.content
 
     asyncio.run(run())
+
+
+def test_detail_modal_opens_at_top_and_arrows_scroll():
+    """The report detail modal opens at the top (verdict/findings visible and
+    arrow-down works immediately) — operator feedback: a bottom-start made
+    the arrow keys look dead."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions())
+        from stegosaurus_rex.tui.app import ReportDetailScreen
+        from stegosaurus_rex.tui.progress import Job, JobState
+        tall_report = {
+            "verdict": "ANOMALOUS",
+            "findings": [{"rule_id": f"R{i:03d}", "severity": "LOW",
+                          "confidence": "LOW", "title": f"finding number {i}",
+                          "category": "structure", "evidence": {}}
+                         for i in range(30)],
+            "errors": [],
+            "coverage": [{"check_id": f"C{i:03d}", "status": "ran",
+                          "note": "n" * 40} for i in range(120)],
+        }
+        app.jobs = [Job(path="tall.bin", state=JobState.DONE,
+                        report=tall_report)]
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.push_screen(ReportDetailScreen(app.jobs[0]))
+            await pilot.pause()
+            log = app.screen.query_one("#detail-log")
+            assert log.scroll_offset.y == 0, "modal should open at the top"
+            assert log.max_scroll_y > 0, "report should be scrollable"
+            await pilot.press("down")
+            await pilot.press("down")
+            await pilot.pause()
+            assert log.scroll_offset.y > 0, "arrow-down should scroll"
+            await pilot.press("home")
+            await pilot.pause()
+            assert log.scroll_offset.y == 0, "home should jump to the top"
+
+    asyncio.run(run())

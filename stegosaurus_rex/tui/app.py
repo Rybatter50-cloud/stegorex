@@ -138,7 +138,8 @@ class ReportDetailScreen(ModalScreen):
         yield Vertical(
             Static(f"report: {self.job.path}  ->  {self.job.verdict or 'n/a'}",
                    id="help-title"),
-            RichLog(id="detail-log", markup=False, highlight=False, wrap=False),
+            RichLog(id="detail-log", markup=False, highlight=False, wrap=False,
+                    auto_scroll=False),
             Static("s: save report   esc/q: close", classes="help-line"),
             id="help-body",
         )
@@ -153,6 +154,10 @@ class ReportDetailScreen(ModalScreen):
                 log.write(f"(render failed: {type(exc).__name__}: {exc})")
         else:
             log.write("(no report — job may still be running or was cancelled)")
+        # Open at the top: the verdict/findings sit near the top of the
+        # rendered report, and arrow-down works immediately from there
+        # (a bottom-start made 'down' look dead — operator feedback).
+        log.scroll_home(animate=False)
 
     def action_save(self) -> None:
         self.app.save_job_report(self.job)
