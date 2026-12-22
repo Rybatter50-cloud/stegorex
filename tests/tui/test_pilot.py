@@ -13,7 +13,7 @@ from stegosaurus_rex.tui.app import StegorexApp
 from stegosaurus_rex.tui.options import TuiOptions
 from stegosaurus_rex.tui.screens import RunScreen
 
-# The `benign_corpus` fixture lives in tests/tui/conftest.py (shared).
+# The `benign_corpus` fixture lives in tests/conftest.py (shared).
 
 
 def test_pilot_queue_and_complete(benign_corpus):
@@ -139,5 +139,36 @@ def test_pilot_detail_modal_and_batch_export(benign_corpus, tmp_path):
             assert env["mode"] == "batch"
             assert len(env["files"]) == 3
             assert env["verdict"] == "CLEAN"
+
+    asyncio.run(run())
+
+def test_ui_reflects_paused_state(benign_corpus):
+    """The run view must show the paused state prominently (operator
+    feedback): a PAUSED marker on the progress line, the ETA marked paused,
+    and a freeze glyph on suspended rows."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions(targets=benign_corpus))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+
+            class FakeSup:
+                paused = True
+                suspended_paths = {"file_0.bin"}
+
+            from stegosaurus_rex.tui.progress import Job, JobState
+            from stegosaurus_rex.tui.widgets import GLYPHS
+            app.jobs = [Job(path="file_0.bin", state=JobState.RUNNING,
+                            suspended_since=1.0)]
+            app.supervisor = FakeSup()
+            app.push_screen(RunScreen())
+            await pilot.pause()
+
+            assert "PAUSED" in app.screen.query_one("#run-progress").content
+            assert "paused" in app.screen.query_one("#run-eta").content
+            table = app.screen.query_one("#run-table")
+            k = next(iter(table.rows))
+            assert table.get_row(k)[0] == GLYPHS.pause
 
     asyncio.run(run())

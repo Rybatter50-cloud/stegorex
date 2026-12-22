@@ -305,15 +305,20 @@ class StegorexApp(App):
         if self.supervisor is None:
             return
         if self.supervisor.paused:
+            n = len(self.supervisor.suspended_paths)
             self.supervisor.resume()
-            self.add_log("queue resumed")
+            self.add_log(
+                f"run resumed — {n} worker(s) continuing" if n else "run resumed")
         else:
             self.supervisor.pause()
-            self.add_log("queue paused")
+            n = len(self.supervisor.suspended_paths)
+            self.add_log(
+                f"run paused — {n} worker(s) frozen" if n
+                else "run paused — no live workers; new spawns held")
         screen = self.screen
         if isinstance(screen, RunScreen):
             try:
-                screen.refresh_progress()
+                screen.refresh_table()  # glyphs + progress + ETA
             except Exception:
                 pass
 

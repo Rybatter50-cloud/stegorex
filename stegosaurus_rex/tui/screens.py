@@ -19,7 +19,7 @@ try:
 except ImportError:  # pragma: no cover - older Textual
     from textual.widgets import Vertical, Horizontal
 
-from .progress import RunSummary, eta_seconds, format_eta, throughput_bar
+from .progress import JobState, RunSummary, eta_seconds, format_eta, throughput_bar
 from .widgets import GLYPHS, PALETTE
 
 
@@ -209,7 +209,10 @@ class RunScreen(Screen):
             "cancelled": glyphs.dot,
         }
         for job in app.jobs:
-            st = glyph_for.get(job.state.value, "?")
+            if job.state == JobState.RUNNING and job.suspended:
+                st = glyphs.pause  # frozen by a pause (SIGSTOP)
+            else:
+                st = glyph_for.get(job.state.value, "?")
             verdict = job.verdict or "—"
             table.add_row(st, verdict, job.path, key=job.path)
         self.refresh_progress()
@@ -219,12 +222,17 @@ class RunScreen(Screen):
         s = RunSummary.from_jobs(app.jobs)
         frac = (s.done + s.failed) / s.total if s.total else 0.0
         bar = throughput_bar(frac, 30, GLYPHS)
+        paused = app.supervisor is not None and app.supervisor.paused
+        # prominent paused marker so space-press state is never ambiguous
+        marker = (f"[bold {PALETTE.warn}]{GLYPHS.pause} PAUSED[/]  "
+                  if paused else "")
         self.query_one("#run-progress", Static).update(
-            f"{bar}  {s.done} done / {s.queued} queued / {s.running} running / "
+            f"{marker}{bar}  {s.done} done / {s.queued} queued / {s.running} running / "
             f"{s.failed} failed  (of {s.total})")
         eta = eta_seconds(app.jobs, app.opts.timeout)
+        eta_txt = "paused" if paused else format_eta(eta)
         self.query_one("#run-eta", Static).update(
-            f"ETA: {format_eta(eta)}   output: {app.opts.output_dir or '(default)'}")
+            f"ETA: {eta_txt}   output: {app.opts.output_dir or '(default)'}")
 
     def action_pause_resume(self) -> None:
         self.app.toggle_pause()

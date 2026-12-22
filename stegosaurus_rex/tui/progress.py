@@ -33,6 +33,15 @@ class Job:
     duration: Optional[float] = None
     report: Optional[dict] = None
     error: Optional[str] = None
+    #: monotonic timestamp when the worker was SIGSTOP-frozen by a pause,
+    #: None while active; `suspended_total` accumulates frozen seconds so the
+    #: per-file timeout never counts paused time (tui-plan §6).
+    suspended_since: Optional[float] = None
+    suspended_total: float = 0.0
+
+    @property
+    def suspended(self) -> bool:
+        return self.suspended_since is not None
 
     @property
     def verdict(self) -> Optional[str]:

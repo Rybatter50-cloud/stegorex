@@ -7,9 +7,11 @@ cancel, pause, and zombie-freedom.
 import asyncio
 import os
 import sys
+import time
 
 import pytest
 
+from stegosaurus_rex.tui import supervisor as supervisor_mod
 from stegosaurus_rex.tui.progress import Job, JobState
 from stegosaurus_rex.tui.supervisor import Supervisor, SupervisorEvent
 
@@ -132,3 +134,117 @@ def test_no_zombies_after_kills():
     except ChildProcessError:
         pass  # no children at all — everything reaped
     assert not found_zombie, "a zombie child process remained unreaped"
+
+# -- pause: freeze/thaw live workers (operator feedback: pause must visibly
+#    work even with one large file running) ----------------------------------
+
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGSTOP is Unix-only")
+def test_pause_freezes_live_worker():
+    """pause() SIGSTOPs a running worker (OS-level stop, verified via /proc
+    on Linux) and resume() SIGCONTs it, closing the frozen-time accounting."""
+    jobs = _jobs(1)
+    sup = Supervisor(jobs, cmd_factory=make_factory("slow"), concurrency=1,
+                     file_timeout=30)
+
+    async def scenario():
+        task = asyncio.ensure_future(sup.run())
+        for _ in range(500):  # wait until the worker is up
+            if jobs[0].state == JobState.RUNNING and sup._procs:
+                break
+            await asyncio.sleep(0.01)
+        assert jobs[0].state == JobState.RUNNING
+        proc = sup._procs[jobs[0].path]
+
+        sup.pause()
+        for _ in range(500):  # wait for the freeze record
+            if jobs[0].suspended_since is not None:
+                break
+            await asyncio.sleep(0.01)
+        assert jobs[0].suspended_since is not None
+        assert jobs[0].path in sup.suspended_paths
+
+        if os.path.exists(f"/proc/{proc.pid}"):
+            def pstate():
+                with open(f"/proc/{proc.pid}/stat") as fh:
+                    return fh.read().rsplit(")", 1)[1].split()[0]
+            for _ in range(500):
+                if pstate() == "T":
+                    break
+                await asyncio.sleep(0.01)
+            assert pstate() == "T", "worker process not stopped by SIGSTOP"
+
+        sup.resume()
+        assert jobs[0].suspended_since is None
+        assert jobs[0].suspended_total > 0
+        assert jobs[0].path not in sup.suspended_paths
+        if os.path.exists(f"/proc/{proc.pid}"):
+            for _ in range(500):
+                if pstate() in ("S", "R", "D"):
+                    break
+                await asyncio.sleep(0.01)
+            assert pstate() in ("S", "R", "D"), "worker process not resumed"
+
+        # quit path (as the app does): stop + shutdown kills the live worker
+        sup.stop()
+        await sup.shutdown()
+        assert jobs[0].state == JobState.CANCELLED
+        # the run loop observes _stopping and finishes cleanly
+        await asyncio.wait_for(task, timeout=5)
+
+    asyncio.run(scenario())
+
+
+def test_pause_does_not_eat_timeout():
+    """Frozen time never counts against the per-file timeout: a pause longer
+    than file_timeout must not cause a timeout-on-resume (tui-plan §6)."""
+    jobs = _jobs(1)
+    sup = Supervisor(jobs, cmd_factory=make_factory("slow"), concurrency=1,
+                     file_timeout=1.0)
+
+    async def scenario():
+        task = asyncio.ensure_future(sup.run())
+        for _ in range(500):
+            if jobs[0].state == JobState.RUNNING and sup._procs:
+                break
+            await asyncio.sleep(0.01)
+        sup.pause()
+        await asyncio.sleep(1.6)  # longer than file_timeout — but frozen
+        assert jobs[0].state == JobState.RUNNING, "paused worker timed out"
+        assert jobs[0].path in sup.suspended_paths
+        sup.resume()
+        await asyncio.sleep(0.3)
+        assert jobs[0].state == JobState.RUNNING, "worker died right after resume"
+        await sup.cancel(jobs[0])
+        sup.stop()
+        await task
+        assert jobs[0].state == JobState.CANCELLED
+
+    asyncio.run(scenario())
+
+
+def test_pause_degrades_without_sigstop(monkeypatch):
+    """Without SIGSTOP (e.g. Windows), pause holds new spawns and the live
+    worker keeps running — no crash, no freeze accounting."""
+    monkeypatch.setattr(supervisor_mod, "_CAN_FREEZE", False)
+    jobs = _jobs(1)
+    sup = Supervisor(jobs, cmd_factory=make_factory("slow"), concurrency=1,
+                     file_timeout=30)
+
+    async def scenario():
+        task = asyncio.ensure_future(sup.run())
+        for _ in range(500):
+            if jobs[0].state == JobState.RUNNING:
+                break
+            await asyncio.sleep(0.01)
+        sup.pause()
+        await asyncio.sleep(0.3)
+        assert jobs[0].suspended_since is None
+        assert not sup.suspended_paths
+        sup.resume()
+        assert jobs[0].state == JobState.RUNNING
+        await sup.cancel(jobs[0])
+        sup.stop()
+        await task
+        assert jobs[0].state == JobState.CANCELLED
+
+    asyncio.run(scenario())

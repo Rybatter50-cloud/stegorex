@@ -15,6 +15,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import signal
+import sys
 import tempfile
 import time
 from collections import deque
@@ -26,6 +28,10 @@ from .progress import Job, JobState
 CmdFactory = Callable[[Job, str, Optional[str]], list]
 #: on_event(SupervisorEvent)
 EventCallback = Callable[["SupervisorEvent"], None]
+
+#: Can live workers be SIGSTOP/SIGCONT-frozen?  Unix only (Windows lacks
+#: SIGSTOP; there, pause holds new spawns and the UI still shows PAUSED).
+_CAN_FREEZE = sys.platform != "win32" and hasattr(signal, "SIGSTOP")
 
 
 class SupervisorEvent:
@@ -80,6 +86,56 @@ async def _drain(proc, comm_task):
             pass
 
 
+def _freeze_proc(proc) -> bool:
+    """SIGSTOP the worker.  Workers are spawned with start_new_session on
+    posix, so the whole process group (worker + external tools it launched)
+    freezes; fall back to signaling just the worker if the group call fails.
+    Returns True when the stop signal was delivered."""
+    if proc.returncode is not None or not _CAN_FREEZE:
+        return False
+    try:
+        os.killpg(proc.pid, signal.SIGSTOP)
+        return True
+    except (ProcessLookupError, OSError):
+        pass
+    try:
+        proc.send_signal(signal.SIGSTOP)
+        return True
+    except (ProcessLookupError, OSError, ValueError):
+        pass
+    return False
+
+
+def _thaw_proc(proc) -> None:
+    """SIGCONT a frozen worker (no-op if it never froze or already exited)."""
+    if proc.returncode is not None or not _CAN_FREEZE:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGCONT)
+    except (ProcessLookupError, OSError):
+        try:
+            proc.send_signal(signal.SIGCONT)
+        except (ProcessLookupError, OSError, ValueError):
+            pass
+
+
+def _kill_group(proc) -> None:
+    """SIGKILL the worker — and its whole group when it owns one, so frozen
+    grandchildren die with it — falling back to a plain kill."""
+    if proc.returncode is not None:
+        return
+    if _CAN_FREEZE:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+            return
+        except (ProcessLookupError, OSError):
+            pass
+    try:
+        proc.kill()
+    except (ProcessLookupError, OSError):
+        pass
+
+
 class Supervisor:
     """Runs a list of QUEUED jobs with a bounded number of concurrent workers."""
 
@@ -99,17 +155,44 @@ class Supervisor:
         self._paused = False
         self._stopping = False
         self._workdir_counter = 0
+        self._suspended: set = set()  # job.path of SIGSTOP-frozen workers
 
     # -- control ---------------------------------------------------------
     def pause(self) -> None:
+        """Hold new spawns AND freeze live workers (SIGSTOP on Unix, via the
+        worker's own process group so external-tool children freeze too).
+        On Windows only new spawns are held; the UI still shows PAUSED."""
         self._paused = True
+        for job in self._jobs_running():
+            if job.suspended_since is not None:
+                continue
+            proc = self._procs.get(job.path)
+            if proc is not None and _freeze_proc(proc):
+                job.suspended_since = time.monotonic()
+                self._suspended.add(job.path)
 
     def resume(self) -> None:
+        """Un-freeze every suspended worker and close its frozen-time
+        accounting (so the per-file timeout budget stays honest)."""
         self._paused = False
+        for path in list(self._suspended):
+            job = next((j for j in self.jobs if j.path == path), None)
+            if job is not None and job.suspended_since is not None:
+                job.suspended_total += time.monotonic() - job.suspended_since
+                job.suspended_since = None
+            self._suspended.discard(path)
+            proc = self._procs.get(path)
+            if proc is not None:
+                _thaw_proc(proc)
 
     @property
     def paused(self) -> bool:
         return self._paused
+
+    @property
+    def suspended_paths(self) -> set:
+        """Copy of the job paths whose workers are currently frozen."""
+        return set(self._suspended)
 
     def stop(self) -> None:
         """Request shutdown (quit): stop spawning; the run loop then reaps."""
@@ -138,21 +221,32 @@ class Supervisor:
         proc = None
         comm_task = None
         try:
+            # start_new_session gives the worker its own process group on
+            # posix, so pause can SIGSTOP the whole tree (worker + external
+            # tools it spawned) and kills can reap the group (tui-plan §6).
+            spawn_kw = {"start_new_session": True} if _CAN_FREEZE else {}
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-                cwd=os.getcwd(), env=self.env, shell=False)
+                cwd=os.getcwd(), env=self.env, shell=False, **spawn_kw)
             self._procs[job.path] = proc
+            # Close the pause/spawn race: if pause() landed between the job
+            # being scheduled and the proc existing, freeze it right away.
+            if self._paused and job.suspended_since is None and _freeze_proc(proc):
+                job.suspended_since = time.monotonic()
+                self._suspended.add(job.path)
             # Non-cancelling wait: run communicate() as its own task and use
             # asyncio.wait(timeout=...).  On timeout we kill and then let the
             # SAME communicate() task drain — avoid wait_for() cancelling
             # communicate() mid-stream, which leaves the transport half-open
             # and triggers "Event loop is closed" during GC (tui-plan §6).
             comm_task = asyncio.ensure_future(proc.communicate())
-            done, _pending = await asyncio.wait([comm_task], timeout=self.file_timeout)
+            finished = await self._wait_active(job, comm_task)
             self._procs.pop(job.path, None)
-            if not done:
-                proc.kill()
+            self._suspended.discard(job.path)
+            if not finished:
+                job.suspended_since = None
+                _kill_group(proc)
                 await _drain(proc, comm_task)
                 job.duration = time.monotonic() - (job.started_at or time.monotonic())
                 if job.state is not JobState.CANCELLED:
@@ -208,15 +302,37 @@ class Supervisor:
                 pass
             self._tasks.pop(job.path, None)
 
+    async def _wait_active(self, job: Job, comm_task) -> bool:
+        """Wait for the worker to finish, enforcing file_timeout in *active*
+        time: SIGSTOP-frozen (paused) seconds don't count against the
+        per-file budget, so a long pause can never cause a timeout-on-resume
+        (tui-plan §6).  Returns True when the worker finished, False on
+        timeout.  Waits in short chunks so freeze/resume state is re-read
+        between sleeps."""
+        started = job.started_at or time.monotonic()
+        while True:
+            done, _pending = await asyncio.wait(
+                [comm_task], timeout=max(0.05, min(0.5, self.file_timeout)))
+            if done:
+                return True
+            now = time.monotonic()
+            frozen = job.suspended_total
+            if job.suspended_since is not None:
+                frozen += now - job.suspended_since
+            if (now - started) - frozen >= self.file_timeout:
+                return False
+
     # -- cancel / shutdown ----------------------------------------------
     async def cancel(self, job: Job) -> None:
         """Kill + wait a single running job (tui-plan §3 'x')."""
         if job.state not in (JobState.RUNNING, JobState.QUEUED):
             return  # already terminal — nothing to cancel
         job.state = JobState.CANCELLED
+        self._suspended.discard(job.path)
+        job.suspended_since = None
         proc = self._procs.get(job.path)
         if proc is not None and proc.returncode is None:
-            proc.kill()
+            _kill_group(proc)
         task = self._tasks.get(job.path)
         if task is not None and not task.done():
             task.cancel()
@@ -231,9 +347,11 @@ class Supervisor:
         self._stopping = True
         for job in self._jobs_running():
             job.state = JobState.CANCELLED
+            self._suspended.discard(job.path)
+            job.suspended_since = None
             proc = self._procs.get(job.path)
             if proc is not None and proc.returncode is None:
-                proc.kill()
+                _kill_group(proc)
         # let tasks finish their drain (they observe the CANCELLED state)
         tasks = [t for t in self._tasks.values() if not t.done()]
         if tasks:

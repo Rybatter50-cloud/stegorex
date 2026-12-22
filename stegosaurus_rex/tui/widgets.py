@@ -54,6 +54,7 @@ class Glyphs:
     check: str = "✓"
     cross: str = "✗"
     dot: str = "·"
+    pause: str = "‖"
 
     _ASCII = None  # populated below
 
@@ -63,7 +64,8 @@ class Glyphs:
     @staticmethod
     def ascii_glyphs() -> "Glyphs":
         return Glyphs(arrow_r=">", rule="-", up="^", down="v", bullet="*",
-                      block="#", shade=".", check="+", cross="x", dot=".")
+                      block="#", shade=".", check="+", cross="x", dot=".",
+                      pause="||")
 
     @staticmethod
     def unicode_glyphs() -> "Glyphs":
@@ -88,7 +90,7 @@ class Glyphs:
         if override == "unicode":
             return Glyphs.unicode_glyphs()
         # auto
-        probe = "›─↑↓•█░✓✗·"
+        probe = "›─↑↓•█░✓✗·‖"
         if (term or "").lower() == "dumb":
             return Glyphs.ascii_glyphs()
         enc = getattr(stream, "encoding", None) or getattr(sys.stdout, "encoding", None) or "utf-8"
