@@ -9,6 +9,11 @@ virtual streams:
 
   * float planes — low byte of every F32/F16/BF16 element (stride 4/2),
     tensors concatenated in offset order.
+  * bit-0 planes — bit 0 of each float element's low byte (1 bit per float),
+    concatenated across all float tensors in offset order.  This is the
+    anti-dispersal countermeasure (plan annex A.2 / family gguf-spread-01):
+    a one-bit-per-float encoder leaves no contiguous span in the file domain,
+    but its container re-concatenates in the bit-0 plane.
   * scale planes — LSB of each Q-block scale's low byte (GGML types 2/3/8:
     f16 scale prefix + 32 weights), packed MSB-first across blocks in tensor
     offset order.
@@ -85,6 +90,33 @@ def _carve_float_planes(data, tensors, data_start: int,
             continue
         arr = np.frombuffer(data, dtype=np.uint8, count=n, offset=start)
         yield t["name"], arr.reshape(-1, stride)[:, 0].tobytes()
+
+
+def _carve_float_bit0_planes(data, tensors, data_start: int,
+                             budget) -> Iterator[tuple]:
+    """Yield (tensor_name, packed_plane, n_floats) — bit 0 of the low byte of
+    every float element, packed MSB-first, tensors in offset order.
+
+    This is the anti-dispersal countermeasure (plan annex A.2 / family
+    gguf-spread-01): a one-bit-per-float encoder spreads a container over all
+    float tensors with no contiguous span anywhere in the file domain, but
+    the bit-0 *plane* re-concatenates it into a contiguous virtual stream
+    where the T1/T2 batteries apply unchanged.
+    """
+    fl = sorted((t for t in tensors if t["type"] in _FLOAT_STRIDE),
+                key=lambda t: t["offset"])
+    n_data = len(data)
+    for t in fl:
+        budget()
+        stride = _FLOAT_STRIDE[t["type"]]
+        start = data_start + t["offset"]
+        end = min(start + t["nbytes"], n_data)
+        n = (end - start) // stride * stride
+        if n < stride:
+            continue
+        arr = np.frombuffer(data, dtype=np.uint8, count=n, offset=start)
+        bits = arr.reshape(-1, stride)[:, 0] & 1
+        yield t["name"], np.packbits(bits).tobytes(), int(bits.size)
 
 
 def _carve_scale_planes(data, tensors, data_start: int,
@@ -282,16 +314,17 @@ def _locate(idx, starts, pos):
     return idx[i] if i >= 0 else idx[0]
 
 
-def analyze_gguf_planes(ctx, data, tensors, data_start: int):
+def analyze_gguf_planes(ctx, data, tensors, data_start: int, sizes_known: bool = True):
     """MODEL-BITPLANE for a parsed GGUF.  Called from analyze_gguf with the
     file view, the tensor table and the tensor-data base.
 
     The pipeline bounds ctx.data with --max-bytes, but bitplanes live across
     the whole tensor region — so when the view is truncated this check maps
     the workfile in full (read-only) for carving.  Containers are scanned on
-    the concatenated per-tensor streams (float low bytes / Q-block scale
-    LSBs) with tensor offset mapping, because the proven encoder writes one
-    container across tensor boundaries.
+    the concatenated per-tensor streams (float low bytes / bit-0-of-low-byte /
+    Q-block scale LSBs) with tensor offset mapping, because the proven encoder
+    writes one container across tensor boundaries.  The bit-0 stream is the
+    dispersed-embedding countermeasure (annex A.2).
     """
     with ctx.check("MODEL-BITPLANE", "gguf") as ck:
         budget = ctx.check_budget
@@ -314,10 +347,13 @@ def analyze_gguf_planes(ctx, data, tensors, data_start: int):
                 full_view = False
 
         float_parts = []
+        bit0_parts = []
         scale_parts = []
         try:
             for name, plane in _carve_float_planes(view, tensors, data_start, budget):
                 float_parts.append((name, plane))
+            for name, packed, nf in _carve_float_bit0_planes(view, tensors, data_start, budget):
+                bit0_parts.append((name, packed, nf))
             for name, plane, nb in _carve_scale_planes(view, tensors, data_start, budget):
                 scale_parts.append((name, plane, nb))
         except MemoryError:
@@ -335,13 +371,16 @@ def analyze_gguf_planes(ctx, data, tensors, data_start: int):
                 fidx.append((name, len(fstream), len(plane)))
                 fstream += plane
             streams["float"] = (bytes(fstream), fidx)
+        if bit0_parts:
+            b0stream, b0idx = _build_scale_stream(bit0_parts)
+            streams["bit0"] = (b0stream, b0idx)
         if scale_parts:
             sstream, sidx = _build_scale_stream(scale_parts)
             streams["scale"] = (sstream, sidx)
 
         findings = 0
         recursed = 0
-        for kind in ("float", "scale"):
+        for kind in ("float", "bit0", "scale"):
             if kind not in streams:
                 continue
             stream, idx = streams[kind]
@@ -354,7 +393,7 @@ def analyze_gguf_planes(ctx, data, tensors, data_start: int):
                 name, spos, _n = _locate(idx, starts, pos)
                 if kind == "float":
                     return f"float:{name}", f"+{off - spos}"
-                return f"scale:{name}", f"@bit{pos - spos}"
+                return f"{kind}:{name}", f"@bit{pos - spos}"
 
             # T1: sha256-verified containers (format-agnostic).
             for off, length in _verified_containers(stream, budget):
@@ -426,11 +465,18 @@ def analyze_gguf_planes(ctx, data, tensors, data_start: int):
             ck.reason = ("file truncated to --max-bytes and the full-file view "
                          "could not be mapped; planes carved from the partial "
                          "view only")
+        if not sizes_known:
+            ck.partial = True
+            ck.reason = ((ck.reason + "; " if ck.reason else "")
+                         + "tensor sizes unknown for unregistered types; planes "
+                           "carved from sized tensors only — containers crossing "
+                           "an unknown-sized tensor may be missed")
 
         ck.details = {
             "float_tensors": len(float_parts),
             "scale_tensors": len(scale_parts),
             "float_stream_bytes": len(streams["float"][0]) if "float" in streams else 0,
+            "bit0_stream_bytes": len(streams["bit0"][0]) if "bit0" in streams else 0,
             "scale_stream_bytes": len(streams["scale"][0]) if "scale" in streams else 0,
             "scale_blocks": sum(nb for _, _, nb in scale_parts),
             "full_file_view": full_view,
@@ -438,6 +484,8 @@ def analyze_gguf_planes(ctx, data, tensors, data_start: int):
             "recursed": recursed,
             "tiers": ["verified-container(sha256)", "strong-magic+context",
                       "printable-runs->user-markers"],
+            "streams": ["float-low-byte", "float-bit0 (dispersal countermeasure, annex A.2)",
+                        "scale-lsb"],
             "statistics": "deferred — marginal entropy/uniformity signals need a "
                           "corpus baseline (plan §3.2, P-AI-3)",
         }
