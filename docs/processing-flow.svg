@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1240" viewBox="0 0 980 1240" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#3c5871"/>
+    </marker>
+    <marker id="arrow-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a7a55"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="1240" fill="#fbfcfd"/>
+  <text x="490" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#1a2733">stegorex — how a file is processed</text>
+  <text x="490" y="66" text-anchor="middle" font-size="13" fill="#5c6b7a">per-file pipeline · crash-isolated workers in batch mode · mandatory coverage records</text>
+
+  <!-- input -->
+  <rect x="250" y="92" width="320" height="44" rx="10" fill="#e8edf2" stroke="#3c5871" stroke-width="1.5"/>
+  <text x="410" y="119" text-anchor="middle" font-size="14" font-weight="600" fill="#1a2733">target file (path)</text>
+  <line x1="410" y1="136" x2="410" y2="162" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 1 intake -->
+  <rect x="200" y="166" width="420" height="118" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="192" font-size="14" font-weight="700" fill="#1a2733">1 · INTAKE — forensic hygiene</text>
+  <text x="220" y="214" font-size="12.5" fill="#33414e">hash (SHA-256/MD5/SHA-1) → private workdir copy (0700) →</text>
+  <text x="220" y="232" font-size="12.5" fill="#33414e">target opened read-only → hash again (mismatch = error)</text>
+  <text x="220" y="250" font-size="12.5" fill="#33414e">bounded memory: --max-bytes, mmap for large files</text>
+  <text x="220" y="268" font-size="12" fill="#5c6b7a">stage reported: "hashing"</text>
+  <line x1="410" y1="284" x2="410" y2="310" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 2 identify -->
+  <rect x="200" y="314" width="420" height="96" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="340" font-size="14" font-weight="700" fill="#1a2733">2 · IDENTIFY — content first</text>
+  <text x="220" y="362" font-size="12.5" fill="#33414e">magic bytes + structure, never filename (first 32 MiB sample)</text>
+  <text x="220" y="380" font-size="12.5" fill="#33414e">polyglot-aware: every format that applies is kept</text>
+  <text x="220" y="398" font-size="12.5" fill="#33414e">extension-vs-content mismatch → LOW finding</text>
+  <line x1="410" y1="410" x2="410" y2="436" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 3 triage -->
+  <rect x="200" y="440" width="420" height="96" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="466" font-size="14" font-weight="700" fill="#1a2733">3 · TRIAGE — file-agnostic battery</text>
+  <text x="220" y="488" font-size="12.5" fill="#33414e">entropy statistics · overlay / trailing data past every EOF</text>
+  <text x="220" y="506" font-size="12.5" fill="#33414e">blob hunting: base64/base32/hex chains, XOR probes, strings,</text>
+  <text x="220" y="524" font-size="12.5" fill="#33414e">user markers (--marker) · validated carve candidates</text>
+  <line x1="410" y1="536" x2="410" y2="562" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 4 dispatch -->
+  <rect x="200" y="566" width="420" height="150" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="592" font-size="14" font-weight="700" fill="#1a2733">4 · DISPATCH — every module that applies</text>
+  <g font-size="11.5" fill="#1a2733">
+    <rect x="216" y="606" width="120" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="276" y="622" text-anchor="middle">H.264/HEVC SEI</text>
+    <rect x="346" y="606" width="110" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="401" y="622" text-anchor="middle">MP4 / ISOBMFF</text>
+    <rect x="466" y="606" width="138" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="535" y="622" text-anchor="middle">images (PNG/JPEG/…)</text>
+    <rect x="216" y="638" width="120" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="276" y="654" text-anchor="middle">audio (WAV/FLAC/…)</text>
+    <rect x="346" y="638" width="110" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="401" y="654" text-anchor="middle">text / docs</text>
+    <rect x="466" y="638" width="138" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="535" y="654" text-anchor="middle">archives (ZIP/7z/…)</text>
+    <rect x="216" y="670" width="120" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="276" y="686" text-anchor="middle">pcap / pcapng</text>
+    <rect x="346" y="670" width="110" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="401" y="686" text-anchor="middle">executables</text>
+    <rect x="466" y="670" width="138" height="24" rx="6" fill="#ffffff" stroke="#9db4c8"/><text x="535" y="686" text-anchor="middle">AI artifacts (GGUF/…)</text>
+  </g>
+  <text x="220" y="706" font-size="12" fill="#5c6b7a">module crash or missing external tool → coverage gap, never a silent failure</text>
+  <line x1="410" y1="716" x2="410" y2="742" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 5 recurse -->
+  <rect x="200" y="746" width="420" height="80" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="772" font-size="14" font-weight="700" fill="#1a2733">5 · RECURSE — carved / embedded artifacts</text>
+  <text x="220" y="794" font-size="12.5" fill="#33414e">each candidate re-enters the pipeline at step 2 in its own workdir</text>
+  <text x="220" y="812" font-size="12.5" fill="#33414e">bounded: recursion depth, --max-carved-bytes</text>
+  <!-- loop back arrow -->
+  <path d="M 200 786 L 130 786 L 130 362 L 196 362" fill="none" stroke="#3c5871" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="86" y="566" font-size="11" fill="#3c5871" text-anchor="middle">re-enter</text>
+  <text x="86" y="580" font-size="11" fill="#3c5871" text-anchor="middle">analysis</text>
+  <text x="86" y="594" font-size="11" fill="#3c5871" text-anchor="middle">(bounded)</text>
+  <line x1="410" y1="826" x2="410" y2="852" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 6 adjudicate -->
+  <rect x="200" y="856" width="420" height="96" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="882" font-size="14" font-weight="700" fill="#1a2733">6 · ADJUDICATE — registry + dedupe</text>
+  <text x="220" y="904" font-size="12.5" fill="#33414e">known-benign / known-attack rules applied to every finding</text>
+  <text x="220" y="922" font-size="12.5" fill="#33414e">demotions cap severity, never erase · duplicates merged</text>
+  <text x="220" y="940" font-size="12.5" fill="#33414e">carve findings inside tensor regions: down-ranked, evidence kept</text>
+  <!-- registry side input -->
+  <rect x="680" y="866" width="260" height="76" rx="10" fill="#faf6ee" stroke="#b09a6a" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="810" y="890" text-anchor="middle" font-size="12.5" font-weight="600" fill="#5c4f33">versioned registry</text>
+  <text x="810" y="908" text-anchor="middle" font-size="11.5" fill="#5c4f33">bundled rules + optional</text>
+  <text x="810" y="924" text-anchor="middle" font-size="11.5" fill="#5c4f33">Ed25519-signed update</text>
+  <line x1="680" y1="904" x2="624" y2="904" stroke="#8a7a55" stroke-width="1.5" marker-end="url(#arrow-soft)"/>
+  <line x1="410" y1="952" x2="410" y2="978" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 7 report -->
+  <rect x="200" y="982" width="420" height="112" rx="10" fill="#eef4fb" stroke="#2f6fb2" stroke-width="1.5"/>
+  <text x="220" y="1008" font-size="14" font-weight="700" fill="#1a2733">7 · REPORT — verdict + mandatory coverage</text>
+  <text x="220" y="1030" font-size="12.5" fill="#33414e">verdict ladder: ERROR-INCOMPLETE &gt; SUSPECTED-STEGO &gt;</text>
+  <text x="220" y="1048" font-size="12.5" fill="#33414e">ANOMALOUS &gt; BENIGN-MARKERS &gt; CLEAN (highest wins)</text>
+  <text x="220" y="1066" font-size="12.5" fill="#33414e">exit code 0–4 mirrors the highest severity</text>
+  <text x="220" y="1084" font-size="12.5" fill="#33414e">every check accounted for: ran | skipped | unavailable | n/a</text>
+  <line x1="410" y1="1094" x2="410" y2="1120" stroke="#3c5871" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- outputs -->
+  <rect x="200" y="1124" width="420" height="86" rx="10" fill="#f0f6f0" stroke="#4a7a4a" stroke-width="1.5"/>
+  <text x="220" y="1150" font-size="14" font-weight="700" fill="#22382a">outputs</text>
+  <text x="220" y="1172" font-size="12.5" fill="#33414e">report.json / report.txt / SARIF · human summary</text>
+  <text x="220" y="1190" font-size="12.5" fill="#33414e">sha256-verified artifacts exported (0600); unverified</text>
+  <text x="220" y="1206" font-size="12.5" fill="#33414e">carve noise left behind · workdir retained on request</text>
+
+  <!-- batch panel -->
+  <rect x="680" y="166" width="260" height="150" rx="10" fill="#faf6ee" stroke="#b09a6a" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="810" y="192" text-anchor="middle" font-size="13" font-weight="600" fill="#5c4f33">batch mode (directories)</text>
+  <text x="810" y="214" text-anchor="middle" font-size="11.5" fill="#5c4f33">supervisor spawns one</text>
+  <text x="810" y="230" text-anchor="middle" font-size="11.5" fill="#5c4f33">crash-isolated worker</text>
+  <text x="810" y="246" text-anchor="middle" font-size="11.5" fill="#5c4f33">subprocess per file</text>
+  <text x="810" y="262" text-anchor="middle" font-size="11.5" fill="#5c4f33">(--worker-mode, per-file timeout)</text>
+  <text x="810" y="284" text-anchor="middle" font-size="11.5" fill="#5c4f33">→ aggregated batch report</text>
+  <path d="M 680 240 L 640 240 L 640 114 L 574 114" fill="none" stroke="#8a7a55" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-soft)"/>
+
+  <!-- progress note -->
+  <rect x="680" y="440" width="260" height="96" rx="10" fill="#faf6ee" stroke="#b09a6a" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="810" y="466" text-anchor="middle" font-size="13" font-weight="600" fill="#5c4f33">while it runs</text>
+  <text x="810" y="488" text-anchor="middle" font-size="11.5" fill="#5c4f33">live progress line (TTY only):</text>
+  <text x="810" y="504" text-anchor="middle" font-size="11.5" fill="#5c4f33">stage · elapsed — no fake</text>
+  <text x="810" y="520" text-anchor="middle" font-size="11.5" fill="#5c4f33">percentage · --no-progress</text>
+
+  <text x="490" y="1232" text-anchor="middle" font-size="11" fill="#8a97a5">missing external tools and module failures are recorded as coverage gaps — never a crash, never silently reported as clean</text>
+</svg>
