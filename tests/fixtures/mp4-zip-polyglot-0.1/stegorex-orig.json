@@ -1,0 +1,563 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T00:02:32Z",
+  "input": {
+    "path": "/home/david/projects/stego/mp4-sample3-0.1.mp4.orig",
+    "size": 574823,
+    "hashes": {
+      "sha256": "5e66e01296a4984841baaf0b9542aed07a5d5eb84958135a8d612b9ff1ec9419",
+      "md5": "f70b15ce1c4e6765d176814a9a5ec0b3",
+      "sha1": "870e811c2fcd089bfa5ffc14eb674b2f1a793a72"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "mp4",
+      "description": "ISOBMFF container (ftyp brand 'isom')",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ],
+      "mime": "video/mp4",
+      "details": {
+        "brand": "isom",
+        "brands": [
+          "avc1",
+          "iso2",
+          "isom",
+          "mp41"
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "H264-NAL-INVENTORY",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "title": "H264 stream inventory: 401 NAL units, 1 SEI NAL(s)",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          52
+        ],
+        "nal_type_histogram": {
+          "1": 398,
+          "5": 2,
+          "6": 1
+        }
+      },
+      "carrier": "h264",
+      "details": {
+        "sps": []
+      }
+    },
+    {
+      "rule_id": "H264-SEI-001",
+      "severity": "INFO",
+      "confidence": "MEDIUM",
+      "title": "Registered SEI user_data_unregistered marker: dc45e9bd-e6d9-48b7-962c-d820d923eeef ×1",
+      "category": "marker",
+      "evidence": {
+        "offsets": [
+          53
+        ],
+        "uuid": "dc45e9bd-e6d9-48b7-962c-d820d923eeef",
+        "count": 1,
+        "uuid_prefix": "dc45e9bde6d948b7962cd820d923",
+        "uuid_tail": "eeef",
+        "uuid_forensics": {
+          "version": 4,
+          "variant": "RFC4122/9562 (10xx)",
+          "variant_nibble": 9,
+          "dce_version_with_rfc_variant": false
+        },
+        "fixed_prefix_varying_tail": false,
+        "payload_kinds": [
+          "ascii_text"
+        ],
+        "payload_lengths": [
+          664
+        ],
+        "interpretations": [
+          {
+            "length": 664,
+            "entropy": 5.006,
+            "kind": "ascii_text",
+            "ascii_text": "x264 - core 152 r2854 e9a5903 - H.264/MPEG-4 AVC codec - Copyleft 2003-2017 - http://www.videolan.org/x264.html - options: cabac=1 ref=3 deblock=1:0:0 analyse=0x3:0x113 me=hex subme=7 psy=1 psy_rd=1.0…",
+            "decimal_serial": null,
+            "serial_uint64_fits": null,
+            "hash_families": [],
+            "inner_magic": null,
+            "base64_inner_magic": null,
+            "zlib_decompressed": false,
+            "payload_bearing": true,
+            "flags": [
+              "printable ASCII payload",
+              "large payload (664 bytes)"
+            ],
+            "x264_signature": true
+          }
+        ]
+      },
+      "registry_match": {
+        "entry_id": "sei-x264-real-encoder",
+        "family": "encoder-sei-x264",
+        "action": "demote",
+        "severity_effect": "INFO",
+        "confidence": "HIGH",
+        "source": "bundled",
+        "provenance": {
+          "source": "x264 reference encoder; sei_platform_injection.md",
+          "date": "2026-12-21",
+          "control": "Local libx264 encode (core 164 r3108) emits this registered UUID with a 681-byte options string",
+          "notes": "Real x264 encoder SEI (user_data_unregistered)."
+        },
+        "entries": [
+          "sei-x264-real-encoder"
+        ],
+        "matched_count": 1
+      },
+      "carrier": "h264",
+      "details": {
+        "structured_custom_id": false,
+        "emission_mode": "standalone_sei_nal",
+        "cadence": {
+          "assessable": true,
+          "pictures": 400,
+          "idr_pictures": 2,
+          "marker_pictures": 1,
+          "marker_on_idr": 1,
+          "marker_on_non_idr": 0,
+          "one_off": true,
+          "mid_gop_insertion": false,
+          "once_per_idr": false,
+          "idr_gap_stats": {
+            "min": 250,
+            "max": 250,
+            "mean": 250.0,
+            "mean_seconds": 8.342
+          },
+          "interpretation": "marker emitted only on keyframes/IDR → encoder-side emission"
+        }
+      }
+    },
+    {
+      "rule_id": "H264-SEI-003",
+      "severity": "INFO",
+      "confidence": "HIGH",
+      "title": "Full encoder signature SEI (663 chars, ×1)",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          53
+        ],
+        "preview": "x264 - core 152 r2854 e9a5903 - H.264/MPEG-4 AVC codec - Copyleft 2003-2017 - http://www.videolan.org/x264.html - option",
+        "string_length": 663,
+        "full_x264_signature": true,
+        "encoder_family": "x264",
+        "platform_evidence": false
+      },
+      "carrier": "h264"
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".orig",
+        "identified": [
+          "mp4"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9914,
+        "chi_square": 10251.7,
+        "serial_correlation": 0.0224,
+        "windows": 141,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 132,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 75,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "Composite:AvgBitrate",
+          "Composite:ImageSize",
+          "Composite:Megapixels",
+          "Composite:Rotation",
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:MIMEType",
+          "ItemList:Encoder",
+          "QuickTime:CompatibleBrands",
+          "QuickTime:CreateDate",
+          "QuickTime:CurrentTime",
+          "QuickTime:Duration",
+          "QuickTime:Free",
+          "QuickTime:HandlerType",
+          "QuickTime:HandlerVendorID",
+          "QuickTime:MajorBrand",
+          "QuickTime:MatrixStructure",
+          "QuickTime:MediaData",
+          "QuickTime:MediaDataOffset",
+          "QuickTime:MediaDataSize",
+          "QuickTime:MinorVersion",
+          "QuickTime:ModifyDate",
+          "QuickTime:MovieHeaderVersion",
+          "QuickTime:NextTrackID",
+          "QuickTime:PosterTime",
+          "QuickTime:PreferredRate",
+          "QuickTime:PreferredVolume",
+          "QuickTime:PreviewDuration",
+          "QuickTime:PreviewTime",
+          "QuickTime:SelectionDuration",
+          "QuickTime:SelectionTime",
+          "QuickTime:TimeScale",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "MP4-BOX-TREE",
+      "carrier": "mp4",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "top_level_boxes": [
+          "ftyp",
+          "free",
+          "mdat",
+          "moov"
+        ],
+        "box_errors": []
+      }
+    },
+    {
+      "check_id": "MP4-METADATA",
+      "carrier": "mp4",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "major_brand": "isom",
+        "brands": [
+          "avc1",
+          "iso2",
+          "isom",
+          "mp41"
+        ],
+        "hdlr": {
+          "vide": 1,
+          "mdir": 1
+        },
+        "hdlr_names": [
+          "VideoHandler",
+          ""
+        ],
+        "times": [
+          {
+            "box": "mvhd",
+            "offset": 569305,
+            "creation": null,
+            "modification": null,
+            "raw_creation": 0,
+            "raw_modification": 0
+          },
+          {
+            "box": "tkhd",
+            "offset": 569421,
+            "creation": null,
+            "modification": null,
+            "raw_creation": 0,
+            "raw_modification": 0
+          },
+          {
+            "box": "mdhd",
+            "offset": 569557,
+            "creation": null,
+            "modification": null,
+            "raw_creation": 0,
+            "raw_modification": 0
+          }
+        ],
+        "ffprobe_tags": {
+          "major_brand": "isom",
+          "minor_version": "512",
+          "compatible_brands": "isomiso2avc1mp41",
+          "encoder": "Lavf57.83.100",
+          "stream0.language": "und",
+          "stream0.handler_name": "VideoHandler",
+          "stream0.vendor_id": "[0][0][0][0]"
+        }
+      }
+    },
+    {
+      "check_id": "MP4-EDITS",
+      "carrier": "mp4",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "elst_entries": 1
+      }
+    },
+    {
+      "check_id": "MP4-TRACKS",
+      "carrier": "mp4",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "track_count": 1,
+        "video_tracks": [
+          {
+            "index": 0,
+            "handler": "vide",
+            "name": "VideoHandler",
+            "dims": {
+              "width": 16384,
+              "height": 640
+            },
+            "timescale": 30000
+          }
+        ],
+        "audio_tracks": [],
+        "other_tracks": []
+      }
+    },
+    {
+      "check_id": "H264-NAL-INVENTORY",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "codec": "H264",
+        "nal_count": 401,
+        "type_histogram": {
+          "1": 398,
+          "5": 2,
+          "6": 1
+        },
+        "sei_nal_count": 1,
+        "sps_count": 0,
+        "pps_count": 0,
+        "sps": []
+      }
+    },
+    {
+      "check_id": "H264-SEI-PARSE",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "sei_nal_count": 1,
+        "sei_message_count": 1,
+        "payload_type_histogram": {
+          "5": 1
+        }
+      }
+    },
+    {
+      "check_id": "H264-SEI-CADENCE",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "pictures": 400,
+        "idr_pictures": 2,
+        "groups": {
+          "dc45e9bd-e6d9-48b7-962c-d820d923eeef": {
+            "assessable": true,
+            "pictures": 400,
+            "idr_pictures": 2,
+            "marker_pictures": 1,
+            "marker_on_idr": 1,
+            "marker_on_non_idr": 0,
+            "one_off": true,
+            "mid_gop_insertion": false,
+            "once_per_idr": false,
+            "idr_gap_stats": {
+              "min": 250,
+              "max": 250,
+              "mean": 250.0,
+              "mean_seconds": 8.342
+            },
+            "interpretation": "marker emitted only on keyframes/IDR → encoder-side emission"
+          }
+        },
+        "sample_timing_available": true
+      }
+    },
+    {
+      "check_id": "H264-SEI-HEURISTICS",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "user_data_unregistered_groups": 1,
+        "unknown_groups": 0,
+        "known_benign_groups": 1,
+        "structured_prefix_families": {},
+        "baseline": null,
+        "platform_evidence": ""
+      }
+    },
+    {
+      "check_id": "H264-SEI-PAYLOAD",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "non_encoder_type5_payloads": 0
+      }
+    },
+    {
+      "check_id": "H264-MP4FF-XCHECK",
+      "carrier": "h264",
+      "status": "skipped",
+      "partial": false,
+      "reason": "mp4ff-nallister not available (optional adapter)"
+    },
+    {
+      "check_id": "MP4-SAMPLES",
+      "carrier": "mp4",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "track": {
+          "index": 0,
+          "handler": "vide",
+          "name": "VideoHandler",
+          "dims": {
+            "width": 16384,
+            "height": 640
+          },
+          "timescale": 30000
+        },
+        "format": "avc1"
+      }
+    },
+    {
+      "check_id": "AI-VIDEO-PROBE",
+      "carrier": "video",
+      "status": "negative",
+      "partial": true,
+      "reason": "per-frame entropy/residual battery only; no learned video probe installed",
+      "details": {
+        "frames_analyzed": 27,
+        "outliers": 0,
+        "audio_battery": "see AUD-GENERATIVE"
+      }
+    },
+    {
+      "check_id": "MP4-VIDEO-FRAMES",
+      "carrier": "video",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "frames": 27,
+        "entropy_median": 6.208,
+        "entropy_outliers": 0
+      }
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "BENIGN-MARKERS",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.493
+}
