@@ -241,11 +241,68 @@ def _gzip_end(data, start=0) -> Optional[int]:
         return None
 
 
+def _ebml_skip(data, off: int) -> Optional[int]:
+    """Offset just past the EBML element at `off`.
+
+    Returns None when the element cannot be parsed or carries the
+    unknown-size (all-ones) marker, so callers can't trust a structural
+    end. EBML VINTs: the position of the first 1-bit from the MSB gives
+    the field length (leading zeros + 1); for sizes that marker bit is
+    stripped from the value, for IDs it is part of it.
+    """
+    n = len(data)
+    if off >= n or data[off] == 0:
+        return None
+    # Element ID: length from the first 1-bit; the ID value is those bytes.
+    pos = 0
+    while pos < 8 and not (data[off] & (0x80 >> pos)):
+        pos += 1
+    id_len = pos + 1
+    so = off + id_len
+    if so + 1 > n:
+        return None
+    sb = data[so]
+    if sb == 0:
+        return None
+    # Size: same length detection, marker bit stripped from the value.
+    spos = 0
+    while spos < 8 and not (sb & (0x80 >> spos)):
+        spos += 1
+    size_len = spos + 1
+    if so + size_len > n:
+        return None
+    size_val = ((sb & ((1 << (7 - spos)) - 1)) << (8 * (size_len - 1))
+                | int.from_bytes(data[so + 1:so + size_len], "big"))
+    if size_val == (1 << (7 * size_len)) - 1:
+        return None  # unknown-size marker
+    end = so + size_len + size_val
+    return end if end <= n else None
+
+
+def _matroska_end(data, start=0) -> Optional[int]:
+    """Structural end of Matroska/WebM: the end of the Segment element.
+
+    A Matroska file is [EBML header][Segment]; the Segment's size field
+    declares the payload length, so anything past it is trailing data
+    (red family mkv-trail-01). Returns None when the structure can't be
+    walked or the Segment size is unknown.
+    """
+    n = len(data)
+    if start + 16 > n or data[start:start + 4] != b"\x1aE\xdf\xa3":
+        return None
+    hdr_end = _ebml_skip(data, start)
+    if hdr_end is None:
+        return None
+    if hdr_end + 8 > n or data[hdr_end:hdr_end + 4] != b"\x18S\x80g":
+        return None
+    return _ebml_skip(data, hdr_end)
+
+
 _END_FUNCS = {
     "png": _png_end, "jpeg": _jpeg_end, "gif": _gif_end, "zip": _zip_end,
     "pdf": _pdf_end, "wav": _riff_end, "avi": _riff_end, "webp": _riff_end,
     "riff": _riff_end, "sqlite": _sqlite_end, "elf": _elf_end, "pe": _pe_end,
-    "tar": _tar_end, "gzip": _gzip_end,
+    "tar": _tar_end, "gzip": _gzip_end, "mkv": _matroska_end,
 }
 
 
@@ -653,12 +710,25 @@ def analyze(ctx, identifications: list):
                             evidence={"offsets": [struct_end, len(data)], "size": len(trailing),
                                       "entropy": round(entropy, 4),
                                       "hex": utils.hexdump(trailing, 32), "magic": magic_fid})
-                art = ctx.save_artifact(f"overlay_{struct_fmt}_{struct_end}.bin", trailing,
-                                        "overlay", f"Trailing data after {struct_fmt} end",
-                                        source_offset=struct_end)
-                if art:
-                    ctx.recurse(trailing, label=os.path.basename(art),
-                                edge=f"overlay:{struct_fmt}", source_offset=struct_end)
+                # sha256-verified STGS container in the trailing data (red
+                # families mkv-trail-01 and friends): verified-container tier.
+                # Cryptographic evidence stands alone; the payload is extracted
+                # and recursed directly, so the generic overlay recursion is
+                # skipped to avoid re-analyzing the same container.
+                hit = utils.find_stgs(trailing)
+                if hit:
+                    ci, payload = hit
+                    utils.promote_verified_container(
+                        ctx, "TRIAGE-003", struct_fmt or "overlay", payload,
+                        [struct_end + ci], f"{struct_fmt} trailing data",
+                        raw=trailing, header_offset=ci)
+                else:
+                    art = ctx.save_artifact(f"overlay_{struct_fmt}_{struct_end}.bin", trailing,
+                                            "overlay", f"Trailing data after {struct_fmt} end",
+                                            source_offset=struct_end)
+                    if art:
+                        ctx.recurse(trailing, label=os.path.basename(art),
+                                    edge=f"overlay:{struct_fmt}", source_offset=struct_end)
 
     # ---- embedded signature carving + recursion -------------------------
     with ctx.check("TRIAGE-CARVE", "any") as ck:

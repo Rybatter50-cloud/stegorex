@@ -74,6 +74,51 @@ def test_7z_pristine_no_false_positive(tmp_path):
     assert not [f for f in rep.get("findings", []) if f["rule_id"] == "7Z-001"]
 
 
+def _minimal_mkv(seg_payload: bytes) -> bytes:
+    """Minimal EBML/Matroska: an EBML header element + a Segment element.
+    Sizes are < 128 so each VINT is a single byte (0x80 | n)."""
+    return (bytes.fromhex("1a45dfa3") + b"\x84" + b"\x00\x00\x00\x00"
+            + bytes.fromhex("18538067") + bytes([0x80 | len(seg_payload)])
+            + seg_payload)
+
+
+def test_mkv_trail_verified_container(tmp_path):
+    # GAP-013: Matroska now has a structural-end function (EBML walk), so a
+    # container appended after the Segment is flagged by the overlay tier and
+    # promoted via the sha256-verified tier.
+    c = make_container()
+    p = tmp_path / "x.mkv"
+    p.write_bytes(_minimal_mkv(b"\x00\x00\x00\x00") + c)
+    rep = analyze(p)
+    assert verified_findings(rep, "TRIAGE-003")
+
+
+def test_mkv_pristine_no_false_positive(tmp_path):
+    # A Matroska file that ends exactly at its Segment must raise no
+    # TRIAGE-003 (no spurious trailing region).
+    p = tmp_path / "clean.mkv"
+    p.write_bytes(_minimal_mkv(b"\x00\x00\x00\x00"))
+    rep = analyze(p)
+    assert not [f for f in rep.get("findings", []) if f["rule_id"] == "TRIAGE-003"]
+
+
+def test_svg_datauri_verified_container(tmp_path):
+    # GAP-006: a sha256-verified STGS container base64-encoded in an SVG
+    # data: URI is promoted above the INFO tier (SVG-004 / TXT-HTML-003).
+    c = make_container()
+    b64 = base64.b64encode(c).decode()
+    svg = ('<?xml version="1.0"?>'
+           '<svg xmlns="http://www.w3.org/2000/svg" '
+           'xmlns:xlink="http://www.w3.org/1999/xlink">'
+           f'<image width="0" height="0" '
+           f'xlink:href="data:application/octet-stream;base64,{b64}"/>'
+           '</svg>').encode()
+    p = tmp_path / "x.svg"
+    p.write_bytes(svg)
+    rep = analyze(p)
+    assert verified_findings(rep, "SVG-004")
+
+
 def test_onnx_trail_verified_container(tmp_path):
     # wire type 3 (start group) is invalid protobuf -> walk stops early,
     # leaving the container in the unconsumed tail.
