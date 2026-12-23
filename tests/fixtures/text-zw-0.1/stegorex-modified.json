@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T05:59:41Z",
+  "input": {
+    "path": "/home/david/projects/stego/text-zw-0.1.txt",
+    "size": 50513,
+    "hashes": {
+      "sha256": "7da501df1114a23e511bff0576eb42a21b906c4c80796d0157c1d4692c6ada2c",
+      "md5": "ff2e9812e484235674e40264a8eedecf",
+      "sha1": "ae5eafc2b3c790d6737c5dfdbd631bd1bcaa6c4c"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "text",
+      "description": "Plain text (UTF-8/UTF-16/latin-1)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ],
+      "mime": "text/plain"
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "TXT-ZW-001",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "title": "Zero-width characters decode to readable text: 'U1RHUwEAAAD2BQAA41edb+YAe2jQyA1u+u052cNQpq69MRaxNMJdeQJrVKRsaW5lIDAwMDA6IHRoZSB6'",
+      "category": "decoded",
+      "evidence": {
+        "decoded": "U1RHUwEAAAD2BQAA41edb+YAe2jQyA1u+u052cNQpq69MRaxNMJdeQJrVKRsaW5lIDAwMDA6IHRoZSB6ZXJvLXdpZHRoIHN0ZWdhbm9ncmFwaHkgY2hhbm5lbCBjYXJyaWVzIHRoaXMgcGF5bG9hZCBpbiBpbnZpc2libGUgVW5pY29kZSBmb3JtYXQgY2hhcmFjdGVy",
+        "bits": 16768,
+        "indices": {
+          "U+200B": 209,
+          "U+200C": 210
+        }
+      },
+      "method_attribution": {
+        "scheme": "zero-width character bit encoding",
+        "confidence": "MEDIUM"
+      },
+      "carrier": "text"
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".txt",
+        "identified": [
+          "text"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 1.9674,
+        "chi_square": 3514246.7,
+        "serial_correlation": -0.482,
+        "windows": 13,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 3,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 16977,
+        "invisible_counts": {
+          "U+200B": 8868,
+          "U+200C": 7900
+        },
+        "indices": {
+          "U+200B": 209,
+          "U+200C": 210
+        },
+        "tag_chars": 0
+      }
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 4,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 3,
+        "cr": 0
+      }
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "n/a",
+      "partial": false,
+      "reason": "text does not look like HTML/XML markup",
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      }
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/zero_width_decoded.txt",
+      "kind": "decoded-text",
+      "size": 512,
+      "sha256": "ce083588d9c71070a379e7265933c4be4963f5e468d158ea99b3ef0ec78747ef",
+      "description": "Text decoded from zero-width characters"
+    }
+  ],
+  "children": [],
+  "verdict": "SUSPECTED-STEGO",
+  "verdict_summary": "found",
+  "exit_code": 2,
+  "errors": [],
+  "elapsed_seconds": 0.036
+}
