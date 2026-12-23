@@ -27,9 +27,8 @@ unseen in the wild, and detected by stegorex:
   NPY, ONNX, legacy pickles (static disassembly, never executed), and
   `.npcap` packet captures.
 
-These frontier techniques — including coding-theoretic QIM channels embedded
-directly in GGUF F32 weights, the hardest class for statistics detectors —
-are precisely what the detection program was built to catch.
+These frontier techniques are precisely what the detection program was built
+to catch.
 
 ---
 
@@ -296,10 +295,7 @@ adjudicate → report**.
   upgrades in PNG text chunks (`IMG-PNG-005`), PDF streams (`PDF-001`), and
   ZIP comments (`ZIP-008`).  Verified end-to-end against a private
   red-team encoder fixture library (all 11 registered families detected at
-  or above the MEDIUM gate, or carrying a signed GAP acceptance).  The
-  library's newest family — `gguf-qim-01`, an L2 coding-theoretic QIM
-  channel on GGUF F32 weights — is an evadability showcase rather than a
-  detection family: it demonstrates novel encodings that evade detection.
+  or above the MEDIUM gate, or carrying a signed GAP acceptance).
 - **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
   checks, hbin/cell walk, `sk` security-descriptor analysis,
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
