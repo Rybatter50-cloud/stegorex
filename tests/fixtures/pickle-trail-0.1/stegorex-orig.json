@@ -1,0 +1,182 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T15:20:29Z",
+  "input": {
+    "path": "/home/david/projects/stego/pickle-sample-0.1.pkl",
+    "size": 66,
+    "hashes": {
+      "sha256": "cc8a7d6baf405846af7f447c63219737d3f2e2410cd3fe7bd4b9a662cd0d897a",
+      "md5": "947224f8729149eb3b7a9eac00c53b30",
+      "sha1": "749437db69486cfc7b21e32a307433f3244ab8d2"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "pickle",
+      "description": "Legacy pickle stream (static disassembly; never executed)",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".pkl",
+        "identified": [
+          "pickle"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.4977,
+        "chi_square": 1089.9,
+        "serial_correlation": 0.3452,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 3,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "PICKLE-STRUCT",
+      "carrier": "pickle",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "opcodes": 14,
+        "distinct_opcodes": 7,
+        "top_opcodes": [
+          [
+            "BINPUT",
+            5
+          ],
+          [
+            "BINUNICODE",
+            4
+          ],
+          [
+            "PROTO",
+            1
+          ],
+          [
+            "EMPTY_DICT",
+            1
+          ],
+          [
+            "MARK",
+            1
+          ],
+          [
+            "SETITEMS",
+            1
+          ],
+          [
+            "STOP",
+            1
+          ]
+        ],
+        "disassembly_error": null,
+        "walk_truncated": false,
+        "note": "static disassembly via pickletools.genops; nothing executed (P-AI-5)"
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.003
+}
