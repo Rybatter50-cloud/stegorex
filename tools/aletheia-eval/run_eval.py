@@ -366,24 +366,28 @@ def parse_nn_scores(stdout: str):
     """Parse effnetb0-predict output lines '<path> <score>' into {basename: score}."""
     out = {}
     for line in stdout.splitlines():
-        parts = line.split()
+        # Parse from the right: the last whitespace token is the score and the
+        # path may itself contain spaces (e.g. "MOD_Samsung galaxy ... 1.png").
+        parts = line.rsplit(None, 1)
         if len(parts) == 2:
             try:
-                out[os.path.basename(parts[0])] = float(parts[1])
+                score = float(parts[1])
             except ValueError:
-                pass
+                continue
+            out[os.path.basename(parts[0].strip())] = score
     return out
 
 
 def parse_dci_si_prediction(stdout: str):
-    """Pull the PREDICTION column ('stego'/'cover') from dci-si output."""
+    """Pull the PREDICTION from dci-si output. Data rows look like:
+    '     name.png    0.500      0.630 (stego)' — the verdict is the
+    parenthesised token; legend lines also mention 'stego', so match the
+    '(stego)'/'(cover)' pattern specifically."""
+    import re
     for line in stdout.splitlines():
-        low = line.lower()
-        if "stego" in low and "cover" in low:
-            # data row like:  name   0.83   stego
-            parts = line.split()
-            if parts and parts[-1] in ("stego", "cover"):
-                return parts[-1]
+        m = re.search(r"\((stego|cover)\)", line)
+        if m:
+            return m.group(1)
     if "ERROR" in stdout.upper():
         return "ERROR"
     return None
