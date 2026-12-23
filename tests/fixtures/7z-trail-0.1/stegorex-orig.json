@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:40:00Z",
+  "input": {
+    "path": "/home/david/projects/stego/7z-sample-0.1.7z",
+    "size": 177,
+    "hashes": {
+      "sha256": "5773fa2b1523394174c85d5405832d483d7720d94024121214979feff12bfe72",
+      "md5": "d5c30f5dbf499a251787f3bc885c1626",
+      "sha1": "643caf5c45ffa0b905f040ca3ad960747e0ac0c1"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "7z",
+      "description": "7-Zip archive",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "7Z-001",
+      "severity": "LOW",
+      "confidence": "LOW",
+      "title": "32 byte(s) after the 7z header/stream",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          145,
+          177
+        ],
+        "hex": "78007400000019020000140a010000d8df3eec7adc01150601002080b4810000"
+      },
+      "carrier": "7z"
+    },
+    {
+      "rule_id": "7Z-001",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "title": "7z next-header CRC mismatch (corrupted or modified header)",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          28
+        ]
+      },
+      "carrier": "7z"
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".7z",
+        "identified": [
+          "7z"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.5878,
+        "chi_square": 5199.0,
+        "serial_correlation": 0.4164,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "7Z-STRUCT",
+      "carrier": "7z",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "version": "0.4",
+        "start_header_crc": "0x976693aa",
+        "next_header_offset": 47,
+        "next_header_size": 98,
+        "header_crc_ok": false,
+        "file_size": 177,
+        "external_extractor": true
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "ANOMALOUS",
+  "verdict_summary": "unclear",
+  "exit_code": 1,
+  "errors": [],
+  "elapsed_seconds": 0.002
+}
