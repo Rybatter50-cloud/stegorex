@@ -1,7 +1,9 @@
 # Stegosaurus Rex (stegosaurus-rex)
 
 **Exhaustive steganographic analysis of any file** — implementation of
-`reviewed-plan.md` rev 18 (2026-12-21).
+`reviewed-plan.md` rev 18 (2026-12-21) and `ai-file-scan-plan.md` rev 3.11
+(2026-12-22; AI model artifacts, latent-vector channels, and the
+red-team-driven detection program).
 
 Stegosaurus Rex identifies content by magic bytes and structure (never by filename),
 runs file-agnostic triage, dispatches every format module that applies
@@ -49,7 +51,8 @@ graded report with mandatory coverage records.  The flagship module is
 Requirements: Python 3.10+, `numpy` and `scipy` (analysis core).
 Optional: `cryptography` (signed registry updates), `Pillow` (extra image
 formats / GIF frames), and external CLI tools (`ffmpeg`, `ffprobe`, `exiftool`,
-`multimon-ng`, `stegseek`/`steghide`, `tools/mp4ff/mp4ff-nallister`).  Missing
+`multimon-ng`, `stegseek`/`steghide`, `7z`/`7za`/`unrar`,
+`tools/mp4ff/mp4ff-nallister`).  Missing
 external tools are skipped with an explicit coverage note — never a crash, and
 never silently reported as clean.
 
@@ -176,7 +179,7 @@ adjudicate → report** (§3.1).
 - **Audio** — WAV RIFF chunk census/overlays, FLAC metadata blocks,
   MP3 ID3/Xing/frame census and trailing data, Ogg pages, AIFF/AU; PCM LSB
   statistics/decode; Goertzel DTMF decoding; optional `multimon-ng`; spectral
-  checks; the HIFI-Stego/BirdsSong **generative fingerprint battery** (int16
+  checks; steghide/stegseek adapter (`AUD-STEGHIDE`, stegseek seed path); the HIFI-Stego/BirdsSong **generative fingerprint battery** (int16
   rail samples, digital silence, hard bandwidth edges, dual-mono, onset
   regularity, MFCC/JS/nearest-frame reference matching, cover band-gain and
   hop-quantization differentials).
@@ -196,13 +199,33 @@ adjudicate → report** (§3.1).
   DNS-label tunnel heuristic, IP-ID/TTL header-field channel tests.
 - **Executables** — ELF/PE structure, section entropy, unusual sections,
   overlays; Mach-O header sanity.
-- **AI model artifacts / latent channels (§7/§8, P4.5)** — safetensors (header
-  JSON, offset bounds/overlaps, dtype/metadata blobs, trailing data, tensor
-  sampling), GGUF metadata/tensor-info walk + trailing data + float tensor
-  sampling, ONNX protobuf walk/strings, NPY arrays, and the `.npcap v1` format
-  (magic/header/CRC32/packet census, tail-subspace Marchenko–Pastur /
-  Tracy–Widom edge test, QIM lattice, spectral tail).  Tensor detectors are
-  **EXPERIMENTAL** and capped at MEDIUM.
+- **AI model artifacts / latent channels (§7/§8, P4.5 + ai-file-scan-plan)** —
+  safetensors (header JSON, offset bounds/overlaps, dtype/metadata blobs,
+  trailing data, tensor sampling, internal gap sweep `SAFETENSORS-006`), GGUF
+  metadata/tensor-info walk + trailing data + float tensor sampling, ONNX
+  protobuf walk/strings, NPY arrays, legacy pickle **static disassembly**
+  (`pickletools.genops`, never executed — `PICKLE-00x`), and the `.npcap v1`
+  format (magic/header/CRC32/packet census, tail-subspace Marchenko–Pastur /
+  Tracy–Widom edge test, QIM lattice, spectral tail).  On top of the original
+  plan (ai-file-scan-plan rev 3.x): canonical `_GGML_BLOCK` audit (IQ-series
+  included, real-file reconciled), quantization-grid consistency (`GGUF-003`),
+  internal gap/padding sweep (`GGUF-004`), metadata & name anomalies incl.
+  invisible-Unicode (`GGUF-005`), KV/tensor-table **ordering-channel decode**
+  (`GGUF-006`, Lehmer-rank + sha256-verified container), and
+  **`MODEL-BITPLANE`** low-bit-plane carving forensics (float low-byte,
+  bit-0 dispersed-embedding countermeasure, and Q-scale LSB planes;
+  sha256-verified STGS container tier).  Carve findings inside tensor-data
+  regions are down-ranked with evidence retained, never suppressed (§7).
+  Tensor detectors are **EXPERIMENTAL** and capped at MEDIUM.
+- **Polyglot / container channels (red-team program)** — PNG pixel-LSB plane
+  carve (`IMG-PNG-LSB-PLANE`) and trailing-DEFLATE tail scan
+  (`IMG-PNG-009`); WAV PCM sample-LSB plane carve (`AUD-LSB-PLANE`); ZIP
+  archives embedded in MP4 free/skip padding boxes opened and their entries
+  sha256-verified (`MP4-010` ZIP tiers); sha256-verified STGS container
+  upgrades in PNG text chunks (`IMG-PNG-005`), PDF streams (`PDF-001`), and
+  ZIP comments (`ZIP-008`).  Verified end-to-end against the private
+  `stegorex-red` encoder program's fixture library (all registered families
+  detected at or above the MEDIUM gate, or carrying a signed GAP acceptance).
 - **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
   checks, hbin/cell walk, `sk` security-descriptor analysis,
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
@@ -246,18 +269,24 @@ kept (reported in `registry_notes`).
 python3 -m pytest tests
 ```
 
-The suite (106 tests) covers: verdict/exit-code precedence; report schema and
+The suite (273 tests) covers: verdict/exit-code precedence; report schema and
 mandatory coverage; read-only target hygiene; registry schema, user extensions,
 demotion/escalation and Ed25519 verification; H.264 real-x264, YouTube-stamp,
 unknown-UUID, payload-bearing, embedded-ZIP, stub-alone, cadence, AVCC, MP4
-sample-extraction and overlay fixtures; image LSB statistics/decode, polyglot
-PNG+ZIP, wrong-height repair, alpha, cover-diff, QIM/RS units; audio ground
-truth from `HIFI-Stego/Samples` (clean vs neural stego, cover differential),
-LSB payloads, DTMF, compressed formats; text/document stego and formats;
-archives/ELF/PE; safetensors/NPCAP/NPY/GGUF/ONNX; registry hive sk-stash
+sample-extraction, overlay and ZIP-in-box polyglot fixtures; image LSB
+statistics/decode, pixel/sample LSB plane carves, PNG DEFLATE-tail scan,
+polyglot PNG+ZIP, wrong-height repair, alpha, cover-diff, QIM/RS units; audio
+ground truth from `HIFI-Stego/Samples` (clean vs neural stego, cover
+differential), LSB payloads, sample-LSB plane carve, DTMF, compressed formats;
+text/document stego and formats incl. sha256-verified container upgrades;
+archives/ELF/PE; safetensors/NPCAP/NPY/GGUF/ONNX incl. bitplane carving,
+quantization-grid and ordering-channel decode; registry hive sk-stash
 fixtures and NTFS ADS; AI coverage presence for every carrier class; malformed /
 truncated / fuzz-style inputs; deep-polyglot recursion bounds; batch mode;
-SARIF; golden normalization; symlink/unreadable paths.
+SARIF; golden normalization; symlink/unreadable paths; and the TUI surface.
+Red-team fixture A/B pairs (stegorex-red families) are archived under
+`tests/fixtures/` and used for acceptance runs (held-out rule: never for
+tuning).
 
 ---
 
@@ -279,13 +308,20 @@ SARIF; golden normalization; symlink/unreadable paths.
   reproductions) and are capped at MEDIUM.
 - `--gpu` is an opt-in hint that adds `-hwaccel auto` to ffmpeg calls; CPU
   remains the default.
-- Steghide content detection requires `stegseek`/`steghide`; without them the
+- Steghide content detection requires `stegseek`/`steghide` (image and WAV
+  adapters); without them the
   coverage note explicitly says statistical silence is not evidence of
   cleanliness against steghide.
 - ONNX tensor initializers are not decoded (metadata/string probes only);
-  GGUF quantized tensors are not dequantized; OLE/CFB directory parsing is a
+  GGUF quantized tensors are checked for grid consistency and scale-plane
+  LSB stego but not fully dequantized (K-/IQ-series grid validation is a
+  documented follow-up); OLE/CFB directory parsing is a
   light pass; NTFS slack space is not parsed; HEVC support covers SEI framing
   and the same heuristics but is less battle-tested than H.264.
+- The red-team detection program (stegorex-red) is a **private, never-released**
+  encoder library used only inside the development cycle; its fixture pairs are
+  referenced by SHA-256 (multi-GB carriers stay out-of-repo) and its encoders
+  are never bundled with this package.
 - Optional external tools (`ffmpeg`, `exiftool`, `multimon-ng`, `stegseek`,
   `mp4ff-nallister`, …) are never required; their absence is recorded as a
   coverage gap.
