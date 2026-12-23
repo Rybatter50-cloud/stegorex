@@ -232,6 +232,36 @@ def test_run_explain_follows_cursor_and_state():
     asyncio.run(run())
 
 
+def test_running_elapsed_ticks_forward():
+    """Regression (operator report): the 'worker running — Ns elapsed' counter
+    in the explain panel must advance while a job runs.  It used to freeze at
+    0s because only table refreshes/cursor moves recomputed it.  The 1 Hz
+    telemetry tick now refreshes the explain panel too."""
+    pytest.importorskip("textual")
+    import re
+    import time
+
+    async def run():
+        app = StegorexApp(TuiOptions())
+        from stegosaurus_rex.tui.progress import Job, JobState
+        app.jobs = [Job(path="big.gguf", state=JobState.RUNNING)]
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            app.push_screen(RunScreen())
+            await pilot.pause()
+            explain = app.screen.query_one("#run-explain")
+            job = app.jobs[0]
+            job.started_at = time.monotonic() - 3  # started 3s ago
+            # fire one telemetry tick (what the 1 Hz interval calls)
+            app.screen._update_telemetry()
+            await pilot.pause()
+            m = re.search(r"(\d+)s elapsed", explain.content)
+            assert m, f"elapsed counter missing: {explain.content!r}"
+            assert int(m.group(1)) >= 3
+
+    asyncio.run(run())
+
+
 def test_detail_modal_opens_at_top_and_arrows_scroll():
     """The report detail modal opens at the top (verdict/findings visible and
     arrow-down works immediately) — operator feedback: a bottom-start made

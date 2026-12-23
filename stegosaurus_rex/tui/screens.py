@@ -201,6 +201,11 @@ class RunScreen(Screen):
             self.query_one("#run-telemetry", Static).update(format_telemetry(t, running))
         except Exception:
             self.query_one("#run-telemetry", Static).update("telemetry: —")
+        # The running-worker elapsed counter lives in the explain panel and is
+        # only recomputed inside _explain_text; without this refresh the "Ns
+        # elapsed" line froze at 0 during a long job (operator report).  The
+        # telemetry tick is already 1 Hz, so it doubles as the clock tick.
+        self._refresh_explain()
 
     def action_refresh_telemetry(self) -> None:
         """'r' — sample telemetry immediately (tui-plan §3 keybindings)."""
