@@ -38,6 +38,11 @@ class TuiOptions:
     # keep_workdir the full per-job workdir is also retained (the report's
     # `workdir` key stays valid), mirroring the CLI's --keep-workdir.
     keep_workdir: bool = False
+    # Optional extension (note item 3): export ALL artifact records instead
+    # of only the cryptographically verified ones.  Volume stays bounded —
+    # the worker's max_artifacts / max_carved_bytes caps already limit the
+    # total carved bytes per file.
+    export_all_artifacts: bool = False
 
 
 def parse_tui_args(argv: list) -> TuiOptions:
@@ -61,11 +66,16 @@ def parse_tui_args(argv: list) -> TuiOptions:
                    help="retain each job's full workdir (report 'workdir' key "
                         "stays valid); verified artifacts are exported to "
                         "<output-dir>/artifacts/ either way")
+    p.add_argument("--export-all-artifacts", action="store_true",
+                   help="export ALL artifact records, not only the "
+                        "cryptographically verified ones (volume bounded by "
+                        "the worker's max-artifacts / max-carved-bytes caps)")
     args = p.parse_args(argv)
     return TuiOptions(targets=list(args.targets), output_dir=args.output_dir,
                       concurrency=args.tui_concurrency, max_bytes=args.max_bytes,
                       timeout=args.timeout, recursion_depth=args.recursion_depth,
-                      threshold=args.threshold, keep_workdir=args.keep_workdir)
+                      threshold=args.threshold, keep_workdir=args.keep_workdir,
+                      export_all_artifacts=args.export_all_artifacts)
 
 
 def default_concurrency(concurrency: Optional[int]) -> int:

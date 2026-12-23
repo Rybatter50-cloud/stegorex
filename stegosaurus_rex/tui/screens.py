@@ -430,7 +430,8 @@ class SettingsScreen(Screen):
     """
 
     BINDINGS = [Binding("q", "quit_app", "quit"), Binding("escape", "back", "back"),
-                Binding("k", "toggle_keep", "keep workdir")]
+                Binding("k", "toggle_keep", "keep workdir"),
+                Binding("a", "toggle_export_all", "export all artifacts")]
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
@@ -450,7 +451,8 @@ class SettingsScreen(Screen):
                 f"disable-check:  {o.disable_check or '(none)'}\n"
                 f"markers:        {o.markers or '(none)'}\n"
                 f"concurrency:    {self.app.concurrency}\n"
-                f"keep-workdir:   {o.keep_workdir}   (k: toggle)")
+                f"keep-workdir:   {o.keep_workdir}   (k: toggle)\n"
+                f"export-all:     {o.export_all_artifacts}   (a: toggle)")
 
     def on_mount(self) -> None:
         self.query_one("#settings-body", Static).update(self._body_text())
@@ -460,6 +462,13 @@ class SettingsScreen(Screen):
         self.app.add_log(
             f"keep-workdir: {self.app.opts.keep_workdir} "
             "(applies to jobs not yet started)")
+        self.query_one("#settings-body", Static).update(self._body_text())
+
+    def action_toggle_export_all(self) -> None:
+        self.app.opts.export_all_artifacts = not self.app.opts.export_all_artifacts
+        self.app.add_log(
+            f"export-all-artifacts: {self.app.opts.export_all_artifacts} "
+            "(applies to jobs not yet finished)")
         self.query_one("#settings-body", Static).update(self._body_text())
 
     def action_back(self) -> None:

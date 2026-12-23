@@ -78,8 +78,8 @@ your terminal's paste), `/` filter, `x` remove the highlighted candidate,
 `Enter` queue + run.  Keys (run view): `Space` pause/resume, `x` cancel a
 job, `Enter` open a file's report detail, `s` save it, `e` export the
 aggregated batch report (same `--output-dir` shape as the CLI), `r` refresh
-telemetry.  Anywhere: `l` log, `o` options (toggle `keep-workdir` with `k`),
-`?` help, `q` quit.  If Textual or psutil is missing, `stegorex tui` prints a
+telemetry.  Anywhere: `l` log, `o` options (toggles: `k` keep-workdir, `a`
+export-all-artifacts), `?` help, `q` quit.  If Textual or psutil is missing, `stegorex tui` prints a
 one-line install hint and exits 4 — the CLI is unaffected, and the analysis
 engine is reused unchanged.
 
@@ -88,10 +88,12 @@ verified artifacts (sha256-checked STGS containers / registry-matched
 payloads — findings with `details.tier == "verified-container"`, ~2⁻²⁵⁶ FP
 rate) to `<output-dir>/artifacts/`, preserving the report's relative paths so
 the JSON records stay resolvable; copies are written 0600.  Unverified carve
-records are not copied (size discipline).  With `--keep-workdir` (or the `k`
-toggle in the options drawer), each job's full workdir is also retained and
-the report's `workdir` key stays valid — mirroring the CLI's
-`--keep-workdir`.
+records are not copied (size discipline); `--export-all-artifacts` (or the `a`
+toggle in the options drawer) exports every artifact record instead — volume
+stays bounded by the worker's max-artifacts / max-carved-bytes caps.  With
+`--keep-workdir` (or the `k` toggle in the options drawer), each job's full
+workdir is also retained and the report's `workdir` key stays valid —
+mirroring the CLI's `--keep-workdir`.
 
 ---
 

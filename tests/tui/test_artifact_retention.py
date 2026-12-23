@@ -108,6 +108,39 @@ def test_export_no_verified_findings(tmp_path):
     assert not any((outdir / "artifacts").glob("*"))
 
 
+def test_export_all_artifacts_setting(tmp_path):
+    """Note item 3 (optional): --export-all-artifacts exports unverified
+    records too (volume bounded by the worker's caps)."""
+    pytest.importorskip("textual")
+    sha = hashlib.sha256(b"VERIFIED-BYTES").hexdigest()
+    wd = _make_workdir(tmp_path, sha)
+    outdir = tmp_path / "out"
+    app = StegorexApp(TuiOptions(output_dir=str(outdir),
+                                export_all_artifacts=True))
+    job = Job(path="f.bin", state=JobState.DONE, report=_verified_report(wd, sha))
+    assert app.export_verified_artifacts(job) == 2  # verified + unverified
+    assert (outdir / "artifacts" / "x.bin").read_bytes() == b"VERIFIED-BYTES"
+    assert (outdir / "artifacts" / "unverified.bin").read_bytes() == b"NOPE"
+    assert stat.S_IMODE((outdir / "artifacts" / "unverified.bin").stat().st_mode) == 0o600
+
+
+def test_export_all_without_verified_findings(tmp_path):
+    """export-all does not need any verified finding at all."""
+    pytest.importorskip("textual")
+    wd = tmp_path / "w"
+    (wd / "artifacts").mkdir(parents=True)
+    (wd / "artifacts" / "plain.bin").write_bytes(b"PLAIN")
+    outdir = tmp_path / "out"
+    app = StegorexApp(TuiOptions(output_dir=str(outdir),
+                                export_all_artifacts=True))
+    rep = {"verdict": "CLEAN", "workdir": str(wd), "findings": [],
+           "artifacts": [{"path": "artifacts/plain.bin", "sha256": "a" * 64}],
+           "children": []}
+    job = Job(path="f.bin", state=JobState.DONE, report=rep)
+    assert app.export_verified_artifacts(job) == 1
+    assert (outdir / "artifacts" / "plain.bin").read_bytes() == b"PLAIN"
+
+
 def test_export_collision_suffix_and_patch(tmp_path):
     """Same record path from two files with different bytes: the second export
     is suffixed and its record path patched so JSON stays resolvable."""
@@ -182,6 +215,10 @@ def test_keep_workdir_flag_parses():
     opts = parse_tui_args(["--keep-workdir", "a.bin"])
     assert opts.keep_workdir is True
     assert parse_tui_args(["a.bin"]).keep_workdir is False
+    opts2 = parse_tui_args(["--export-all-artifacts", "--keep-workdir", "a.bin"])
+    assert opts2.export_all_artifacts is True
+    assert opts2.keep_workdir is True
+    assert parse_tui_args(["a.bin"]).export_all_artifacts is False
 
 
 def test_settings_drawer_toggles_keep_workdir():
@@ -195,6 +232,7 @@ def test_settings_drawer_toggles_keep_workdir():
             await pilot.pause()
             body = app.screen.query_one("#settings-body")
             assert "keep-workdir:   False" in body.content
+            assert "export-all:     False" in body.content
             await pilot.press("k")
             await pilot.pause()
             assert app.opts.keep_workdir is True
@@ -202,6 +240,10 @@ def test_settings_drawer_toggles_keep_workdir():
             await pilot.press("k")
             await pilot.pause()
             assert app.opts.keep_workdir is False
+            await pilot.press("a")
+            await pilot.pause()
+            assert app.opts.export_all_artifacts is True
+            assert "export-all:     True" in body.content
 
     asyncio.run(run())
 

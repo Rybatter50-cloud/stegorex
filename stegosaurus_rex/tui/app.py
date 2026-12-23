@@ -499,7 +499,10 @@ class StegorexApp(App):
         output dir; copies are written 0600 (privacy, like the worker).  A
         same-path/different-bytes collision across files is suffixed with the
         record's sha256 prefix and the record's path is patched so the saved
-        JSON still resolves.  Returns the number of files exported.
+        JSON still resolves.  With ``export_all_artifacts`` (note item 3,
+        optional) ALL artifact records are exported instead of only the
+        verified ones — volume stays bounded by the worker's max_artifacts /
+        max_carved_bytes caps.  Returns the number of files exported.
         """
         rep = getattr(job, "report", None)
         if not rep:
@@ -521,7 +524,8 @@ class StegorexApp(App):
                 collect_findings(c)
 
         collect_findings(rep)
-        if not verified:
+        export_all = self.opts.export_all_artifacts
+        if not export_all and not verified:
             return 0
         from .. import utils
         outdir = self._resolve_output_dir()
@@ -533,8 +537,10 @@ class StegorexApp(App):
             for a in r.get("artifacts") or []:
                 h = a.get("sha256")
                 rel = a.get("path")
-                if not h or h not in verified or not rel:
+                if not h or not rel:
                     continue
+                if not export_all and h not in verified:
+                    continue  # verified-only mode: skip unverified records
                 src = os.path.join(workdir, rel)
                 if not os.path.isfile(src):
                     continue
@@ -580,7 +586,8 @@ class StegorexApp(App):
                          f"{type(exc).__name__}: {exc}")
         if exported:
             outdir = self.opts.output_dir or "stegorex-tui-reports"
-            self.add_log(f"exported {exported} verified artifact(s) for "
+            kind = "artifact" if self.opts.export_all_artifacts else "verified artifact"
+            self.add_log(f"exported {exported} {kind}(s) for "
                          f"{job.path} -> {outdir}/artifacts/")
         report = job.report or {}
         workdir = report.get("workdir")
