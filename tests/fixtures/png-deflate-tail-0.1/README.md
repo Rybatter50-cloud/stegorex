@@ -54,3 +54,13 @@ cd ~/projects/stegorex-red && ./red encode png-deflate-tail-01 \
 ```
 
 Determinism verified (byte-identical across runs).
+
+## Rev 3.10 update (2026-12-22): GAP-004 CLOSED
+
+The blue team landed `IMG-PNG-009` (stegorex rev 3.10): a trailing-DEFLATE
+tail scan + sha256-verified container check. Red-team verification run
+(independent A/B; reports archived as `*-rev310.json`) confirms: pristine
+CLEAN (0 findings); attacked SUSPECTED-STEGO at **MEDIUM** via
+`IMG-PNG-009` — sha256-verified STGS container in the trailing DEFLATE tail
+of the IDAT stream, payload_sha256 `f3dd328b…` matching this registry.
+GAP-004 acceptance retained as history. The family is no longer sub-gate.
