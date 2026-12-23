@@ -576,6 +576,17 @@ def analyze_ooxml(ctx, data: bytes):
                             evidence={"name": nm, "size": len(body)})
                 txt = _decode_text(body) or ""
                 _scan_xml_strings(ctx, txt, f"ooxml:{nm}", "ooxml", "OOXML-001")
+                # sha256-verified STGS container (raw or base64-encoded) inside
+                # the customXml part (red family ooxml-customxml-01): promote.
+                hit = utils.find_stgs(body)
+                payload = hit[1] if hit else None
+                if payload is None:
+                    r = utils.find_stgs_in_text(txt)
+                    payload = r[0] if r else None
+                if payload:
+                    utils.promote_verified_container(
+                        ctx, "OOXML-001", "ooxml", payload, [0],
+                        f"OOXML custom XML part '{nm}'")
                 ctx.recurse(body, label=f"ooxml-{utils.sanitize_name(nm.replace('/', '_'))}",
                             edge=f"ooxml:part:{nm}", declared_name=os.path.basename(nm))
             elif low.startswith("ppt/slides/slide") and low.endswith(".xml"):

@@ -1254,6 +1254,14 @@ def analyze_onnx(ctx, data: bytes):
                         f"ONNX protobuf walk stopped early: {type(exc).__name__}: {exc}",
                         confidence="LOW", category="structure", carrier="onnx",
                         evidence={"parsed_fields": st["fields"]})
+            # sha256-verified STGS container in the tail the protobuf walk
+            # could not consume (red family onnx-trail-01): promote.
+            hit = utils.find_stgs(data)
+            if hit:
+                ci, payload = hit
+                utils.promote_verified_container(
+                    ctx, "ONNX-001", "onnx", payload, [ci], "ONNX trailing data",
+                    raw=data, header_offset=ci)
             ck.skip(f"protobuf walk failed: {exc}")
             ctx.record_ai_coverage("tensor", "attempted", partial=True,
                                    reason="ONNX protobuf parse incomplete; tensor initializers not decoded")

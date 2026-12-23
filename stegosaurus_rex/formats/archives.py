@@ -514,6 +514,14 @@ def analyze_7z(ctx, data: bytes):
                             confidence="LOW", category="structure", carrier="7z",
                             evidence={"offsets": [declared_end, len(data)],
                                       "hex": utils.hexdump(trail, 32)})
+                # sha256-verified STGS container in the trail (red family
+                # 7z-trail-01): promote.
+                hit = utils.find_stgs(trail)
+                if hit:
+                    ci, payload = hit
+                    utils.promote_verified_container(
+                        ctx, "7Z-001", "7z", payload, [declared_end + ci],
+                        "7z trailing data", raw=trail, header_offset=ci)
         tool = ctx.tool("7z") or ctx.tool("7za")
         ck.details["external_extractor"] = bool(tool)
 

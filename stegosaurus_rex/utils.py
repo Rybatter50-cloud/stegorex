@@ -728,3 +728,63 @@ def stgs_container(data, offset: int = 0):
     if hashlib.sha256(payload).digest() != data[offset + 12:offset + 44]:
         return None
     return payload
+
+
+def find_stgs(data: bytes):
+    """(offset, payload) of a sha256-verified STGS container in `data`.
+
+    Returns None when no verified container is present.  The digest check
+    makes a false positive ~2^-256, so callers may promote findings on this
+    signal alone (plan §3.2 tier T1).
+    """
+    ci = data.find(STGS_MAGIC)
+    if ci < 0:
+        return None
+    payload = stgs_container(data, ci)
+    return None if payload is None else (ci, payload)
+
+
+def find_stgs_in_text(text: str):
+    """(payload, span_start) of a base64-encoded STGS container in `text`.
+
+    Some channels (pcapng comments, OOXML customXml parts) carry the
+    container base64-encoded.  Returns None when no verified container is
+    present.
+    """
+    for m in re.finditer(r"[A-Za-z0-9+/]{16,}={0,2}", text):
+        try:
+            raw = base64.b64decode(m.group(0))
+        except Exception:
+            continue
+        hit = find_stgs(raw)
+        if hit:
+            return hit[1], m.start()
+    return None
+
+
+def promote_verified_container(ctx, rule_id: str, carrier: str, payload: bytes,
+                               offsets: list, where: str,
+                               raw: Optional[bytes] = None,
+                               header_offset: int = 0) -> None:
+    """Promote a sha256-verified STGS container finding to MEDIUM + recurse.
+
+    Mirrors the ZIP-008 tier: cryptographic evidence (digest matches payload,
+    ~2^-256 false-positive rate) stands alone; carve adjudication never
+    suppresses these.  Saves the payload as an artifact and recurses into it.
+    """
+    digest = hashlib.sha256(payload).hexdigest()
+    ctx.finding(rule_id, "MEDIUM",
+                f"sha256-verified STGS stego container in {where} "
+                f"({len(payload)} payload bytes)",
+                confidence="HIGH", category="stego", carrier=carrier,
+                evidence={"offsets": offsets, "payload_bytes": len(payload),
+                          "payload_sha256": digest,
+                          **({"header_hex": hexdump(raw[header_offset:header_offset + 44], 44)}
+                             if raw is not None else {})},
+                details={"tier": "verified-container",
+                         "note": "8B marker + u32 len + 32B sha256; digest matches payload"})
+    art = ctx.save_artifact(f"{carrier}_stgs_payload.bin", payload, "stego-payload",
+                            f"STGS payload from {where}",
+                            offsets[0] if offsets else 0)
+    if art:
+        ctx.recurse(payload, label=os.path.basename(art), edge=f"{carrier}:stgs")

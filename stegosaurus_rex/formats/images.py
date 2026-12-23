@@ -1140,6 +1140,16 @@ def analyze_jpeg(ctx, data: bytes) -> Optional[tuple]:
                                 evidence=ev)
                 _scan_embedded_bytes(ctx, s["data"], f"jpeg-com-{s['offset']}", s["offset"],
                                      "jpeg", "IMG-JPEG-003")
+                # sha256-verified STGS container in the COM segment (red family
+                # jpeg-com-01): cryptographic evidence promotes the channel
+                # note from LOW to MEDIUM and recurses into the payload.
+                hit = utils.find_stgs(s["data"])
+                if hit:
+                    ci, payload = hit
+                    utils.promote_verified_container(
+                        ctx, "IMG-JPEG-003", "jpeg", payload,
+                        [s["offset"] + ci], "JPEG COM segment",
+                        raw=s["data"], header_offset=ci)
             elif s["marker"] == 0xE2:
                 payload = s["data"]
                 # ICC multi-chunk APP2 starts with ICC_PROFILE\0; anything else is anomalous

@@ -276,6 +276,13 @@ def analyze(ctx, identifications=None):
                             ctx.recurse(d["data"], label=f"pcap-comment-{i}-decoded",
                                         edge="pcap:comment-b64")
                             break
+                # sha256-verified STGS container base64-encoded in the comment
+                # (red family pcap-comment-01): promote.
+                r = utils.find_stgs_in_text(c)
+                if r:
+                    utils.promote_verified_container(
+                        ctx, "PCAP-COMMENT-001", "pcap", r[0], [0],
+                        "pcapng capture comment")
 
     # ---- packet payload + header-field channels -------------------------
     packets = []
