@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:34:09Z",
+  "input": {
+    "path": "/home/david/projects/stego/pcap-sample-0.1.pcapng",
+    "size": 360,
+    "hashes": {
+      "sha256": "33b52bf1a80d81c909a4097146b98b9fcb4508b5f435f6bf6a78b52170520f7f",
+      "md5": "18f107e747d33fd794aa346cc5b996ce",
+      "sha1": "5df442f3348f8cb1a1fbe3d8c367608d586cf5f8"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "pcapng",
+      "description": "pcapng capture",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".pcapng",
+        "identified": [
+          "pcapng"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 3.3499,
+        "chi_square": 25203.0,
+        "serial_correlation": 0.4536,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 3,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "PCAP-STRUCT",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "format": "pcapng",
+        "blocks": 5,
+        "packets": 3,
+        "interfaces": 1,
+        "trailing_bytes": 0
+      }
+    },
+    {
+      "check_id": "PCAP-COMMENTS",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 0
+      }
+    },
+    {
+      "check_id": "PCAP-PAYLOAD",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "packets_inspected": 3,
+        "payload_packets_scanned": 3,
+        "protocols": {
+          "6": 3
+        },
+        "dns_names": 0,
+        "note": "deep stream reassembly is out of scope (use Wireshark for full TCP reassembly)"
+      }
+    },
+    {
+      "check_id": "PCAP-IPID",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "flows": [],
+        "note": "header-field channel tests are heuristic; random IP-ID generators exist"
+      }
+    },
+    {
+      "check_id": "PCAP-CREDS",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "credentials_found": 0
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.003
+}

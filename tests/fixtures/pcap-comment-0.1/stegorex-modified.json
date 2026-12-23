@@ -1,0 +1,277 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:34:09Z",
+  "input": {
+    "path": "/home/david/projects/stego/pcap-comment-0.1.pcapng",
+    "size": 53568,
+    "hashes": {
+      "sha256": "a915481b24f60828dcd69166f79f48051f3e5e499f26264036a7ec50c46343e4",
+      "md5": "caa66cf71903b7d8d965eb23a806fb20",
+      "sha1": "92d3a1b9016a6df2f638abd1ef88569ab0eafc3b"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "pcapng",
+      "description": "pcapng capture",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    },
+    {
+      "format_id": "text",
+      "description": "Plain text (UTF-8/UTF-16/latin-1)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ],
+      "mime": "text/plain"
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "PCAP-COMMENT-001",
+      "severity": "LOW",
+      "confidence": "LOW",
+      "title": "Capture comment field: 'U1RHUwEAAACxmwAA890yi0SHjGN70+QDwBGkrPZfB3xw2Tf/jmfzjAlieO0lUERGLTEuMwolx+yPogo1IDAgb2JqCjw8L0xlbmd0aCA2IDAgUi9GaWx0ZXIg'",
+      "category": "structure",
+      "evidence": {
+        "index": 0,
+        "text": "U1RHUwEAAACxmwAA890yi0SHjGN70+QDwBGkrPZfB3xw2Tf/jmfzjAlieO0lUERGLTEuMwolx+yPogo1IDAgb2JqCjw8L0xlbmd0aCA2IDAgUi9GaWx0ZXIgL0ZsYXRlRGVjb2RlPj4Kc3RyZWFtCnictZ3bb9xIesVhW7YsyZCv0lzcrWlplJHtjTgkq4qXTZ4CBHnexQB56bdFdoNgRsAq/z+QYrPO+T7KrOYk0ZdBYPXZPtavLP5UvFb/fVMWZXB917abcvhv8uovvx3//Od287f/Pq42w3/3fzuuyrIt"
+      },
+      "carrier": "pcap"
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".pcapng",
+        "identified": [
+          "pcapng",
+          "text"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 6.0254,
+        "chi_square": 159914.3,
+        "serial_correlation": 0.0571,
+        "windows": 13,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 4,
+        "blob_candidates": 1,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 28,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 384,
+            "preview": ""
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 53568,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      }
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 11,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 1,
+        "lf": 7,
+        "cr": 1
+      }
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "n/a",
+      "partial": false,
+      "reason": "text does not look like HTML/XML markup",
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      }
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      }
+    },
+    {
+      "check_id": "PCAP-STRUCT",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "format": "pcapng",
+        "blocks": 5,
+        "packets": 3,
+        "interfaces": 1,
+        "trailing_bytes": 0
+      }
+    },
+    {
+      "check_id": "PCAP-COMMENTS",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 1
+      }
+    },
+    {
+      "check_id": "PCAP-PAYLOAD",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "packets_inspected": 3,
+        "payload_packets_scanned": 3,
+        "protocols": {
+          "6": 3
+        },
+        "dns_names": 0,
+        "note": "deep stream reassembly is out of scope (use Wireshark for full TCP reassembly)"
+      }
+    },
+    {
+      "check_id": "PCAP-IPID",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "flows": [],
+        "note": "header-field channel tests are heuristic; random IP-ID generators exist"
+      }
+    },
+    {
+      "check_id": "PCAP-CREDS",
+      "carrier": "pcap",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "credentials_found": 0
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "ANOMALOUS",
+  "verdict_summary": "unclear",
+  "exit_code": 1,
+  "errors": [],
+  "elapsed_seconds": 0.057
+}
