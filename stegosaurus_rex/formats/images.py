@@ -563,7 +563,12 @@ def _steghide_adapter(ctx, ck, fmt: str):
                 except OSError:
                     pass
     else:
-        res = ctx.run_tool([steghide, "info", "-sf", workfile, "-p", ""], timeout=60)
+        # stock steghide 0.5.1: `info` takes the file positionally; `-sf` is
+        # an extract-only flag and `-p ""` makes the run non-interactive
+        # (no tty prompt).  Verified 2026-12-22 against a steghide-embedded
+        # WAV fixture — the old `-sf` argv errored on every run and the
+        # bug stayed latent while the tool was not installed.
+        res = ctx.run_tool([steghide, "info", workfile, "-p", ""], timeout=60)
         text = res.text() + (res.stderr or "")
         ck.details = {"tool": "steghide info", "returncode": res.returncode, "stdout": text[:400]}
         if res.ok and "embedded" in text.lower() and "no" not in text.lower()[:100]:

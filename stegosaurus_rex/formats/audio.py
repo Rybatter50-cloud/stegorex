@@ -1310,6 +1310,74 @@ def analyze_decoded_wav(ctx, wav_path: str, container: bool = True):
                             low_ch=None, rails=rails, native_count=len(mono), container=container)
 
 
+def _audio_steghide_adapter(ctx):
+    """AUD-STEGHIDE — steghide/stegseek adapter for WAV (the tool's primary
+    carrier).  Mirrors the images adapter: stegseek --seed first (the
+    CVE-2021-27211 seed path), steghide info as fallback.  Registered but
+    never emitted before 2026-12-22 — WAV coverage was silently missing
+    while the tools happened to be absent; both are now installed and the
+    coverage record is mandatory honesty (P-AI-2)."""
+    with ctx.check("AUD-STEGHIDE", "audio") as ck:
+        workfile = getattr(ctx.analyzer, "workfile_path", None)
+        stegseek = ctx.tool("stegseek")
+        steghide = ctx.tool("steghide")
+        if not stegseek and not steghide:
+            ck.skip("steghide/stegseek not installed — statistical silence is NOT "
+                    "evidence of cleanliness vs steghide (CVE-2021-27211 seed path "
+                    "unavailable)")
+            return
+        if not workfile:
+            ck.skip("no workfile for steghide adapter")
+            return
+        if stegseek:
+            out_payload = os.path.join(ctx.workdir, "stegseek_out")
+            res = ctx.run_tool([stegseek, "--seed", workfile, out_payload], timeout=90)
+            text = res.text() + (res.stderr or "")
+            found = (res.ok and ("found" in text.lower() or "seed" in text.lower())
+                     and "not" not in text.lower()[:80])
+            ck.details = {"tool": "stegseek --seed", "returncode": res.returncode,
+                          "stdout": text[:400]}
+            if found:
+                ctx.finding("AUD-STEGHIDE-001", "HIGH",
+                            "stegseek --seed found embedded steghide content without "
+                            "a password",
+                            confidence="HIGH", category="known-tool", carrier="audio",
+                            evidence={"tool_output": text[:300]},
+                            registry_candidates=[{"field": "tag",
+                                                  "value": "STEGHIDE_SEED_MATCH"}],
+                            method_attribution={"scheme": "steghide (CVE-2021-27211 "
+                                                          "seed weakness)",
+                                                "confidence": "HIGH"})
+                if os.path.isfile(out_payload):
+                    try:
+                        with open(out_payload, "rb") as fh:
+                            blob = fh.read(min(os.path.getsize(out_payload),
+                                               ctx.options.max_carved_bytes))
+                        art = ctx.save_artifact("stegseek_payload.bin", blob,
+                                                "stegseek-payload",
+                                                "Payload recovered by stegseek --seed")
+                        if art:
+                            ctx.recurse(blob, label="stegseek-payload",
+                                        edge="steghide:seed",
+                                        declared_name="stegseek_payload.bin")
+                    except OSError:
+                        pass
+        else:
+            res = ctx.run_tool([steghide, "info", workfile, "-p", ""], timeout=60)
+            text = res.text() + (res.stderr or "")
+            ck.details = {"tool": "steghide info", "returncode": res.returncode,
+                          "stdout": text[:400]}
+            if res.ok and "embedded" in text.lower() \
+                    and "no" not in text.lower()[:100]:
+                ctx.finding("AUD-STEGHIDE-001", "MEDIUM",
+                            "steghide reports embedded data in the carrier",
+                            confidence="MEDIUM", category="known-tool",
+                            carrier="audio",
+                            evidence={"tool_output": text[:300]},
+                            method_attribution={"scheme": "steghide",
+                                                "confidence": "MEDIUM"})
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -1325,6 +1393,7 @@ def analyze(ctx, identifications=None):
                 _ffprobe_audio(ctx, ck)
             _analyze_pcm_payload(ctx, parsed, "wav")
             _analyze_wav_lsb_plane(ctx, parsed)
+            _audio_steghide_adapter(ctx)
         else:
             if "audio" not in ctx._ai_recorded:
                 ctx.record_ai_coverage("audio", "negative" if False else "unavailable",
