@@ -32,6 +32,19 @@ to catch.
 
 ---
 
+## How it works
+
+![stegorex processing flow](docs/processing-flow.svg)
+
+Every file runs the same pipeline: **intake** (forensic hygiene) → **identify**
+(content first, never filename) → **triage** → **dispatch** (every module that
+applies) → **recurse** (carved artifacts re-enter, bounded) → **adjudicate**
+(registry + dedupe) → **report** (verdict, exit code, mandatory coverage).
+Batch mode runs one crash-isolated worker subprocess per file.  The Mermaid
+source of the diagram is in [`docs/processing-flow.md`](docs/processing-flow.md).
+
+---
+
 ## Installation
 
 Requires Python ≥ 3.10 and [pipx](https://pipx.pypa.io) (`python3 -m pip install --user pipx`).
