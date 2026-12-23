@@ -43,14 +43,35 @@ def test_jpeg_com_verified_container(tmp_path):
 
 def test_7z_trail_verified_container(tmp_path):
     c = make_container()
+    # Spec-correct 7z signature header: next_header_offset is relative to the
+    # end of the 32-byte signature header (NOT an absolute file offset — that
+    # was the off-by-32 bug). An empty next header (next_off=0, next_size=0)
+    # puts declared_end at 32, so the container appended after the header is
+    # trailing data and gets promoted.
     head = (b"7z\xbc\xaf\x27\x1c" + b"\x00\x04" + b"\x00\x00\x00\x00"
-            + struct.pack("<Q", 32) + struct.pack("<Q", 0)
-            + struct.pack("<I", zlib.crc32(c[:32]) & 0xFFFFFFFF))
+            + struct.pack("<Q", 0) + struct.pack("<Q", 0)
+            + struct.pack("<I", zlib.crc32(b"") & 0xFFFFFFFF))
     assert len(head) == 32
     p = tmp_path / "x.7z"
     p.write_bytes(head + c)
     rep = analyze(p)
     assert verified_findings(rep, "7Z-001")
+
+
+def test_7z_pristine_no_false_positive(tmp_path):
+    # Regression for the off-by-32 QA finding: a spec-correct 7z with no
+    # trailing data must raise NO 7Z-001. Before the fix it tripped two false
+    # LOWs — a next-header CRC mismatch (CRC read at the wrong position) and a
+    # spurious 32-byte "trailing" region (declared_end short by 32).
+    next_hdr = b"\x01\x02\x03\x04\x05\x06\x07\x08"  # small next-header region
+    head = (b"7z\xbc\xaf\x27\x1c" + b"\x00\x04" + b"\x00\x00\x00\x00"
+            + struct.pack("<Q", 0) + struct.pack("<Q", len(next_hdr))
+            + struct.pack("<I", zlib.crc32(next_hdr) & 0xFFFFFFFF))
+    assert len(head) == 32
+    p = tmp_path / "clean.7z"
+    p.write_bytes(head + next_hdr)  # file ends exactly at declared_end
+    rep = analyze(p)
+    assert not [f for f in rep.get("findings", []) if f["rule_id"] == "7Z-001"]
 
 
 def test_onnx_trail_verified_container(tmp_path):

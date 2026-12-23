@@ -495,18 +495,27 @@ def analyze_7z(ctx, data: bytes):
         next_off = struct.unpack_from("<Q", data, 12)[0]
         next_size = struct.unpack_from("<Q", data, 20)[0]
         next_crc = struct.unpack_from("<I", data, 28)[0]
+        # 7z spec: next_header_offset is relative to the end of the 32-byte
+        # signature header, not an absolute file offset. Reading it as absolute
+        # (the old behavior) put the next-header CRC at the wrong place and
+        # made declared_end short by 32, so a normal 7z tripped two false LOWs
+        # (CRC mismatch + a spurious 32-byte "trailing" region). Red-team QA
+        # finding; the region the CRC covers is next_size bytes at 32+next_off.
+        hdr_start = 32 + next_off
+        hdr_end = hdr_start + next_size
         header_crc_ok = None
-        if next_off + 32 <= len(data):
-            calc = zlib.crc32(data[next_off:next_off + 32]) & 0xFFFFFFFF
+        if hdr_end <= len(data):
+            calc = zlib.crc32(data[hdr_start:hdr_end]) & 0xFFFFFFFF
             header_crc_ok = calc == next_crc
         ck.details = {"version": f"{major}.{minor}", "start_header_crc": hex(start_crc),
-                      "next_header_offset": next_off, "next_header_size": next_size,
+                      "next_header_offset": next_off, "next_header_abs": hdr_start,
+                      "next_header_size": next_size,
                       "header_crc_ok": header_crc_ok, "file_size": len(data)}
         if header_crc_ok is False:
             ctx.finding("7Z-001", "LOW", "7z next-header CRC mismatch (corrupted or modified header)",
                         confidence="MEDIUM", category="structure", carrier="7z",
                         evidence={"offsets": [28]})
-        declared_end = next_off + next_size
+        declared_end = hdr_end
         if declared_end < len(data) - 1:
             trail = data[declared_end:]
             if any(trail):
