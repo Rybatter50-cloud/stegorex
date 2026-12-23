@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T15:31:24Z",
+  "input": {
+    "path": "/home/david/projects/stego/npy-sample-0.1.npy",
+    "size": 16512,
+    "hashes": {
+      "sha256": "a44e7947b6551f1e1baac41ca74c8957211c2018c2ef39c7dc6040efe3c16c8b",
+      "md5": "8ef228050fcbab7efaf8b49e569e2ca7",
+      "sha1": "40e631f47cbe869448499c5b25b58a32ed1fbfba"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "npy",
+      "description": "NumPy array dump",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "AI-TENSOR-003",
+      "severity": "LOW",
+      "confidence": "LOW",
+      "title": "Singular spectrum of tensor 'npy-array' deviates from the Marchenko-Pastur bulk (Tracy-Widom score 9.001)",
+      "category": "stego",
+      "evidence": {
+        "n": 64,
+        "d": 64,
+        "beta": 1.0,
+        "mp_plus": 2.539596,
+        "largest_eigenvalue": 3.439612,
+        "tracy_widom_score": 9.001,
+        "fraction_above_mp_edge": 0.0625,
+        "score": 0.9001
+      },
+      "method_attribution": {
+        "scheme": "RMT bulk-fit / spectral edge (experimental)",
+        "confidence": "LOW"
+      },
+      "carrier": "latent",
+      "details": {
+        "cap": "MEDIUM (EXPERIMENTAL rule; baseline calibration pending)"
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".npy",
+        "identified": [
+          "npy"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.3397,
+        "chi_square": 53391.3,
+        "serial_correlation": 0.0046,
+        "windows": 4,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 4,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "AI-TENSOR-PROBE",
+      "carrier": "tensor",
+      "status": "positive",
+      "partial": true,
+      "reason": "NPY float array sampled by experimental tensor battery",
+      "mandatory": true,
+      "details": {
+        "indicators": [
+          "rmt-bulk"
+        ]
+      }
+    },
+    {
+      "check_id": "LATENT-ENTROPY",
+      "carrier": "latent",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "version": 1,
+        "header": "{'descr': '<f4', 'fortran_order': False, 'shape': (4096,), }",
+        "array_start": 128,
+        "file_size": 16512,
+        "tensor_table": {
+          "dtype": "<f4",
+          "shape": "(4096,)",
+          "offset": 128
+        }
+      }
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "ANOMALOUS",
+  "verdict_summary": "unclear",
+  "exit_code": 1,
+  "errors": [],
+  "elapsed_seconds": 0.319
+}
