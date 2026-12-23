@@ -224,8 +224,13 @@ adjudicate → report** (§3.1).
   sha256-verified (`MP4-010` ZIP tiers); sha256-verified STGS container
   upgrades in PNG text chunks (`IMG-PNG-005`), PDF streams (`PDF-001`), and
   ZIP comments (`ZIP-008`).  Verified end-to-end against the private
-  `stegorex-red` encoder program's fixture library (all registered families
-  detected at or above the MEDIUM gate, or carrying a signed GAP acceptance).
+  `stegorex-red` encoder program's fixture library (all 11 registered
+  families detected at or above the MEDIUM gate, or carrying a signed GAP
+  acceptance).  The program's newest family — `gguf-qim-01`, an L2
+  coding-theoretic QIM channel on GGUF F32 weights (bounded distortion,
+  grid-quantized; the hardest class for statistics detectors) — is built
+  and awaiting detection evaluation; the planned path is QIM bit
+  extraction at the family's quantization step + STGS sha256 verify.
 - **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
   checks, hbin/cell walk, `sk` security-descriptor analysis,
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
