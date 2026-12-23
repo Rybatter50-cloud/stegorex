@@ -19,6 +19,31 @@ graded report with mandatory coverage records.  The flagship module is
 
 ---
 
+## Installation
+
+Requires Python ≥ 3.10 and [pipx](https://pipx.pypa.io) (`python3 -m pip install --user pipx`).
+
+```sh
+# from a checkout (until published on PyPI):
+./install.sh --source .
+
+# once published on PyPI:
+./install.sh                       # installs 'stegosaurus-rex[tui]' + optional native tools
+```
+
+`install.sh` installs the CLI into an isolated pipx venv and, unless you pass
+`--no-native`, installs the optional native analysis tools through your system
+package manager (apt/dnf/yum/pacman/zypper/apk/brew): **exiftool**, **ffmpeg**,
+and **multimon-ng**.  stegorex degrades gracefully without them — the affected
+checks are simply reported as unavailable — so a partial install still works.
+
+Other flags: `--cli-only` (skip the TUI extra), `--dry-run` (print commands
+without running them).  After installing, ensure pipx's bin dir (usually
+`~/.local/bin`) is on your `PATH`, then use `stegorex` directly instead of
+`./stegorex` in the examples below.
+
+---
+
 ## Quick start
 
 ```sh
