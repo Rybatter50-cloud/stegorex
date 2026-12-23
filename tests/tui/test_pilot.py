@@ -270,3 +270,69 @@ def test_detail_modal_opens_at_top_and_arrows_scroll():
             assert log.scroll_offset.y == 0, "home should jump to the top"
 
     asyncio.run(run())
+
+
+def test_refresh_preserves_cursor_row():
+    """Refresh must not reset focus/selection (verification checklist): after
+    refresh_table the cursor stays on the same job row, so the explanation
+    panel does not jump during a run."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions())
+        from stegosaurus_rex.tui.progress import Job, JobState
+        app.jobs = [Job(path=f"f{i}.bin", state=JobState.DONE,
+                        report={"verdict": "CLEAN"}) for i in range(5)]
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            app.push_screen(RunScreen())
+            await pilot.pause()
+            table = app.screen.query_one("#run-table")
+            await pilot.press("down")
+            await pilot.press("down")
+            await pilot.pause()
+            assert table.cursor_coordinate.row == 2
+            app.screen.refresh_table()   # what every supervisor event triggers
+            await pilot.pause()
+            assert table.cursor_coordinate.row == 2, "cursor was reset by refresh"
+
+    asyncio.run(run())
+
+
+def test_picker_filter_is_visible():
+    """The active filter is shown in the picker hint (checklist: 'active
+    sort/filter is visible')."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions(targets=["/tmp/a.bin", "/tmp/b.txt"]))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            hint = app.screen.query_one("#queue-hint")
+            assert "[filter:" not in hint.content
+            app.filter_text = "txt"
+            app.screen._refresh_hint()
+            await pilot.pause()
+            assert "[filter: txt]" in hint.content
+
+    asyncio.run(run())
+
+
+def test_progress_line_not_truncated_at_80_cols():
+    """The progress line must not clip its counts at the smallest supported
+    width (layout inspection found '(of N)' cut off at 80x24)."""
+    pytest.importorskip("textual")
+
+    async def run():
+        app = StegorexApp(TuiOptions())
+        from stegosaurus_rex.tui.progress import Job, JobState
+        app.jobs = [Job(path="f.bin", state=JobState.DONE,
+                        report={"verdict": "CLEAN"})]
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.push_screen(RunScreen())
+            await pilot.pause()
+            prog = app.screen.query_one("#run-progress").content
+            assert "(of 1)" in prog, "counts clipped at 80 cols"
+
+    asyncio.run(run())

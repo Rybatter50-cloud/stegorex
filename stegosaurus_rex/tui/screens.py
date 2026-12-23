@@ -61,8 +61,13 @@ class QueueScreen(Screen):
     def _refresh_hint(self) -> None:
         table = self.query_one("#picker-table", DataTable)
         n = table.row_count
+        # Active filter is always visible (verification checklist: "active
+        # sort/filter is visible") so a narrowed list is never mistaken for
+        # the full candidate set.
+        filt = getattr(self.app, "filter_text", "")
+        filt_s = f"  [filter: {filt}]" if filt else ""
         self.query_one("#queue-hint", Static).update(
-            f"{n} candidate(s) — b: browse, f/d/L: add, /: filter, "
+            f"{n} candidate(s){filt_s} — b: browse, f/d/L: add, /: filter, "
             f"a/i: select, x: remove, enter: queue + run, q/esc: quit")
 
     def action_select_all(self) -> None:
@@ -204,6 +209,16 @@ class RunScreen(Screen):
     def refresh_table(self) -> None:
         table = self.query_one("#run-table", DataTable)
         app = self.app
+        # Preserve the user's row across refreshes: rows follow app.jobs order
+        # (stable identity), so the previous row index still points at the same
+        # job after the rebuild.  Without this every supervisor event yanked the
+        # cursor back to row 0 (verification checklist: "refresh does not reset
+        # focus, scroll, or selection"), which also made the explanation panel
+        # jump around as it follows the cursor.
+        try:
+            prev_row = table.cursor_coordinate.row
+        except Exception:
+            prev_row = 0
         table.clear()
         glyphs = GLYPHS
         glyph_for = {
@@ -218,6 +233,11 @@ class RunScreen(Screen):
                 st = glyph_for.get(job.state.value, "?")
             verdict = job.verdict or "—"
             table.add_row(st, verdict, job.path, key=job.path)
+        if app.jobs:
+            try:
+                table.move_cursor(row=min(prev_row, len(app.jobs) - 1))
+            except Exception:
+                pass
         self.refresh_progress()
         self._refresh_explain()
 
@@ -225,14 +245,29 @@ class RunScreen(Screen):
         app = self.app
         s = RunSummary.from_jobs(app.jobs)
         frac = (s.done + s.failed) / s.total if s.total else 0.0
-        bar = throughput_bar(frac, 30, GLYPHS)
         paused = app.supervisor is not None and app.supervisor.paused
         # prominent paused marker so space-press state is never ambiguous
         marker = (f"[bold {PALETTE.warn}]{GLYPHS.pause} PAUSED[/]  "
                   if paused else "")
-        self.query_one("#run-progress", Static).update(
-            f"{marker}{bar}  {s.done} done / {s.queued} queued / {s.running} running / "
-            f"{s.failed} failed  (of {s.total})")
+        counts = (f"{s.done} done / {s.queued} queued / {s.running} running / "
+                  f"{s.failed} failed  (of {s.total})")
+        # Adaptive bar width: reserve room for the counts text (and the paused
+        # marker) inside the widget's actual content area — the CSS padding
+        # (0 1) shrinks it below the terminal width, which is what clipped
+        # "(of N)" at 80x24 (layout inspection).  content_region is the honest
+        # source; pre-layout it falls back to terminal width minus padding.
+        marker_len = (len(GLYPHS.pause) + 1 + len("PAUSED") + 2) if paused else 0
+        st = self.query_one("#run-progress", Static)
+        try:
+            content_w = st.content_region.width
+        except Exception:
+            content_w = 0
+        if content_w <= 0:
+            content_w = app.size.width - 2
+        avail = content_w - len(counts) - 2 - marker_len
+        bar_width = max(8, min(30, avail))
+        bar = throughput_bar(frac, bar_width, GLYPHS)
+        st.update(f"{marker}{bar}  {counts}")
         eta = eta_seconds(app.jobs, app.opts.timeout)
         eta_txt = "paused" if paused else format_eta(eta)
         self.query_one("#run-eta", Static).update(
