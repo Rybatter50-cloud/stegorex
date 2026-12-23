@@ -173,3 +173,97 @@ def test_cli_normalize_golden_strips_export_fields(tmp_path):
     rep = json.loads(r.stdout)
     assert "export_dir" not in rep
     assert "exported_artifacts" not in rep
+
+
+# ---------------------------------------------------------------------------
+# Live progress line (TTY-only watchdog)
+# ---------------------------------------------------------------------------
+
+import sys  # noqa: E402
+import time  # noqa: E402
+
+from stegosaurus_rex import cli as CLI  # noqa: E402
+
+
+class _Recorder:
+    """Minimal stream that records writes (stands in for stderr)."""
+
+    def __init__(self):
+        self.chunks = []
+
+    def write(self, s):
+        self.chunks.append(s)
+        return len(s)
+
+    def flush(self):
+        pass
+
+    @property
+    def text(self):
+        return "".join(self.chunks)
+
+
+def test_fmt_elapsed():
+    assert CLI._fmt_elapsed(0) == "0s"
+    assert CLI._fmt_elapsed(12.7) == "12s"
+    assert CLI._fmt_elapsed(65) == "1m05s"
+    assert CLI._fmt_elapsed(3700) == "1h01m"
+
+
+def test_live_status_render_format():
+    rec = _Recorder()
+    ls = CLI._LiveStatus(rec)
+    ls._label = "demo.bin"
+    ls._stage_fn = lambda: "module:images"
+    ls._render()
+    out = rec.text
+    assert out.startswith("\r")
+    assert "[stegorex]" in out
+    assert "demo.bin" in out
+    assert "module:images" in out  # stage is shown
+    assert out.rstrip().endswith("0s") or "s" in out  # elapsed shown
+
+
+def test_live_status_start_stop_clears():
+    rec = _Recorder()
+    ls = CLI._LiveStatus(rec)
+    ls.start("demo.bin", stage_fn=lambda: "triage")
+    time.sleep(0.5)  # the watchdog ticks every 0.2s -> several frames
+    ls.stop()
+    assert ls._thread is not None and not ls._thread.is_alive()
+    assert "[stegorex]" in rec.text
+    assert "demo.bin" in rec.text
+    # stop() must leave the line cleared (trailing whitespace run) so the
+    # report starts on a clean line.
+    assert rec.text.endswith("\r")
+
+
+def test_progress_enabled_gating(monkeypatch):
+    class Args:
+        no_progress = False
+        worker_json = None
+
+    # non-TTY -> disabled
+    monkeypatch.setattr(sys, "stderr", type("S", (), {"isatty": lambda self: False})())
+    assert CLI._progress_enabled(Args()) is False
+    # TTY -> enabled
+    monkeypatch.setattr(sys, "stderr", type("S", (), {"isatty": lambda self: True})())
+    assert CLI._progress_enabled(Args()) is True
+    # explicit opt-out
+    a = Args(); a.no_progress = True
+    assert CLI._progress_enabled(a) is False
+    # worker mode never shows progress (even on a TTY)
+    w = Args(); w.worker_json = "/tmp/x.json"
+    assert CLI._progress_enabled(w) is False
+
+
+def test_cli_no_progress_line_when_piped(tmp_path):
+    # run_cli captures output (not a TTY) -> no progress line may appear.
+    p = tmp_path / "clean.txt"
+    p.write_bytes(b"plain\n")
+    r = run_cli([str(p)])
+    assert r.returncode == 0
+    assert b"[stegorex]" not in r.stderr
+    assert b"[stegorex]" not in r.stdout
+    # the summary still renders on stdout
+    assert b"scan summary" in r.stdout

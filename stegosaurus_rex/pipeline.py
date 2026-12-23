@@ -94,6 +94,14 @@ class Analyzer:
         self.baseline_cache = {}
         self.workfile_path = None
         self._pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        # Coarse live-scan stage, published for the CLI's progress line.  The
+        # scan runs synchronously on this thread; a CLI watchdog thread reads
+        # `stage` to show what the scan is currently doing.  Attribute reads
+        # are atomic under the GIL, so no lock is needed for display.
+        self.stage = "starting"
+
+    def _set_stage(self, stage: str) -> None:
+        self.stage = stage
 
     # -- tools ------------------------------------------------------------
     def find_extra_tool(self, name: str) -> Optional[str]:
@@ -194,6 +202,7 @@ class Analyzer:
             if not stat.S_ISREG(st.st_mode):
                 return self._error_report(path, "input is not a regular file", t0, generated_at)
             # Intake: hash the original before doing anything else (streaming).
+            self._set_stage("hashing")
             try:
                 before = utils.hash_file_stream(path)
             except OSError as exc:
@@ -303,6 +312,8 @@ class Analyzer:
         generated_at = utils.now_iso()
         workdir = self._new_workdir("carved")
         prev_workfile = self.workfile_path
+        prev_stage = self.stage
+        self._set_stage(f"carve:{label}")
         try:
             # Persist the carved bytes in the private workdir (0700).
             wf = os.path.join(workdir, "target.bin")
@@ -343,6 +354,7 @@ class Analyzer:
             }
         finally:
             self.workfile_path = prev_workfile
+            self.stage = prev_stage
             if not self.keep_workdir:
                 shutil.rmtree(workdir, ignore_errors=True)
 
@@ -384,6 +396,7 @@ class Analyzer:
         """Identify -> triage -> dispatch (multiple modules for polyglots)."""
         opts = self.options
         # Identification (bounded view; magic never needs the whole file)
+        self._set_stage("identify")
         sample = ctx.data[: min(ctx.size, 32 << 20)]
         idents = I.identify(sample, filename=ctx.declared_name)
         ctx.identifications = [i.as_dict() for i in idents]
@@ -394,6 +407,7 @@ class Analyzer:
             if not opts.module_enabled(name):
                 _mark_module_disabled(ctx, name)
                 return
+            self._set_stage(f"module:{name}")
             try:
                 fn(ctx, *args, **kwargs)
             except Exception as exc:  # noqa: BLE001
@@ -403,6 +417,7 @@ class Analyzer:
                                           "reason": reason})
 
         # [2] TRIAGE (file-agnostic checks)
+        self._set_stage("triage")
         if opts.module_enabled("triage"):
             try:
                 T.analyze(ctx, idents)
@@ -415,6 +430,7 @@ class Analyzer:
 
         # [3]+[4] DISPATCH: format modules (run all that apply — polyglot aware)
         # --- raw bitstreams ---
+        self._set_stage("module:h264")
         if "h264-annexb" in ident_ids:
             if opts.module_enabled("h264"):
                 try:
@@ -514,6 +530,7 @@ class Analyzer:
 
     def _finalize(self, ctx: AnalysisContext, operational_error: bool, generated_at: str) -> dict:
         registry = self.registry
+        self._set_stage("adjudicate")
         # [6] ADJUDICATE: registry demotions/escalations in place, dedupe
         for f in ctx.findings:
             try:

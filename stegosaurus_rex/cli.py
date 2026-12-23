@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from typing import Optional
 
 from . import RULESET_VERSION, SCHEMA_VERSION, TOOL_NAME, TOOL_VERSION
@@ -20,6 +22,112 @@ from .registry import load_registry
 
 KNOWN_MODULES = {"triage", "h264", "mp4", "images", "audio", "textdoc", "archives",
                  "pcap", "binaries", "aiartifacts", "reghive"}
+
+
+def _fmt_elapsed(seconds: float) -> str:
+    s = int(seconds)
+    if s < 60:
+        return f"{s}s"
+    m, sec = divmod(s, 60)
+    if m < 60:
+        return f"{m}m{sec:02d}s"
+    h, m = divmod(m, 60)
+    return f"{h}h{m:02d}m"
+
+
+class _LiveStatus:
+    """Single-line live progress rendered to a stream (stderr) from a daemon
+    thread while the synchronous scan runs on the main thread.
+
+    The analysis is CPU-bound on the calling thread, so the renderer must run
+    elsewhere: this thread samples a caller-supplied ``stage_fn`` (the
+    pipeline's coarse current stage) and its own monotonic clock, and redraws
+    in place with ``\\r``.  It only ever writes when the stream is a TTY, so
+    pipes, CI, captured subprocesses and tests see nothing.  ``stop()`` clears
+    the line so subsequent output starts clean.
+    """
+
+    _FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
+
+    def __init__(self, stream):
+        self._stream = stream
+        self._stop = threading.Event()
+        self._thread: Optional[threading.Thread] = None
+        self._t0 = time.monotonic()
+        self._label = ""
+        self._stage_fn = None
+        self._last_width = 0
+
+    def start(self, label: str, stage_fn=None) -> None:
+        self._label = label
+        self._stage_fn = stage_fn
+        self._t0 = time.monotonic()
+        self._thread = threading.Thread(target=self._loop, daemon=True,
+                                        name="stegorex-progress")
+        self._thread.start()
+
+    def update(self, label: str) -> None:
+        """Change the label (used by batch mode to show 'file i/N')."""
+        self._label = label
+        self._t0 = time.monotonic()  # restart the per-item elapsed clock
+
+    def _render(self) -> None:
+        elapsed = time.monotonic() - self._t0
+        try:
+            stage = self._stage_fn() if self._stage_fn else ""
+        except Exception:  # noqa: BLE001 - never let progress kill the scan
+            stage = ""
+        frame = self._FRAMES[int(elapsed * 5) % len(self._FRAMES)]
+        label = self._label
+        # Keep the line within the terminal so it never wraps.
+        try:
+            width = __import__("shutil").get_terminal_size().columns
+        except Exception:  # noqa: BLE001
+            width = 80
+        budget = max(20, width - len(f" — {stage} — {_fmt_elapsed(elapsed)}") - 4)
+        if len(label) > budget:
+            label = "…" + label[-(budget - 1):]
+        line = f"\r{frame} [stegorex] {label}"
+        if stage:
+            line += f" — {stage}"
+        line += f" — {_fmt_elapsed(elapsed)}"
+        pad = max(0, self._last_width - len(line))
+        try:
+            self._stream.write(line + " " * pad)
+            self._stream.flush()
+        except Exception:  # noqa: BLE001
+            pass
+        self._last_width = len(line)
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            self._render()
+            self._stop.wait(0.2)
+        self._clear()
+
+    def _clear(self) -> None:
+        try:
+            self._stream.write("\r" + " " * self._last_width + "\r")
+            self._stream.flush()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
+
+
+def _progress_enabled(args) -> bool:
+    """Live progress only on an interactive terminal, never in worker mode."""
+    if getattr(args, "no_progress", False):
+        return False
+    if args.worker_json:
+        return False
+    try:
+        return sys.stderr.isatty()
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +152,8 @@ def build_parser() -> argparse.ArgumentParser:
                      help="copy sha256-verified extracted items to DIR/artifacts/ (defaults to --output-dir)")
     out.add_argument("--verbose", action="store_true",
                      help="print the full detailed text report instead of the concise summary")
+    out.add_argument("--no-progress", action="store_true",
+                     help="disable the live progress line (shown by default on a terminal)")
     out.add_argument("--normalize-golden", action="store_true",
                      help="normalise volatile fields (timestamps/paths) in JSON output")
     budget = p.add_argument_group("budgets & coverage")
@@ -309,59 +419,68 @@ def run_batch(args, targets: list, markers: list) -> dict:
     batch_workdir = args.workdir
     if batch_workdir:
         utils.ensure_private_dir(batch_workdir)
-    for idx, target in enumerate(files):
-        wd = None
-        if batch_workdir:
-            wd = utils.ensure_private_dir(os.path.join(batch_workdir, f"file_{idx}"))
-        with tempfile.NamedTemporaryFile(prefix="stegorex-batch-", suffix=".json", delete=False) as tf:
-            json_path = tf.name
-        try:
-            cmd = _worker_cmd(args, os.path.abspath(target), json_path, wd)
+    live = _LiveStatus(sys.stderr) if _progress_enabled(args) else None
+    if live is not None:
+        live.start(f"file 1/{len(files)}")
+    try:
+        for idx, target in enumerate(files):
+            if live is not None:
+                live.update(f"file {idx + 1}/{len(files)} — {os.path.basename(target)}")
+            wd = None
+            if batch_workdir:
+                wd = utils.ensure_private_dir(os.path.join(batch_workdir, f"file_{idx}"))
+            with tempfile.NamedTemporaryFile(prefix="stegorex-batch-", suffix=".json", delete=False) as tf:
+                json_path = tf.name
             try:
-                proc = subprocess.run(cmd, capture_output=True, timeout=file_timeout,
-                                      cwd=os.getcwd(), env=env, shell=False)
-            except subprocess.TimeoutExpired:
-                rep = {
-                    "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
-                    "ruleset_version": RULESET_VERSION,
-                    "generated_at": utils.now_iso(),
-                    "input": {"path": os.path.abspath(target), "size": 0, "hashes": {}},
-                    "identifications": [], "findings": [], "coverage": [], "artifacts": [],
-                    "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
-                    "exit_code": 4,
-                    "errors": [{"check_id": "BATCH",
-                                "error": f"worker timed out after {file_timeout}s"}],
-                }
-                reports.append(rep)
-                errors.append(rep["errors"][0])
-                continue
-            rep = None
-            try:
-                if os.path.isfile(json_path) and os.path.getsize(json_path) > 0:
-                    with open(json_path, "r", encoding="utf-8") as fh:
-                        rep = json.load(fh)
-            except Exception:
+                cmd = _worker_cmd(args, os.path.abspath(target), json_path, wd)
+                try:
+                    proc = subprocess.run(cmd, capture_output=True, timeout=file_timeout,
+                                          cwd=os.getcwd(), env=env, shell=False)
+                except subprocess.TimeoutExpired:
+                    rep = {
+                        "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
+                        "ruleset_version": RULESET_VERSION,
+                        "generated_at": utils.now_iso(),
+                        "input": {"path": os.path.abspath(target), "size": 0, "hashes": {}},
+                        "identifications": [], "findings": [], "coverage": [], "artifacts": [],
+                        "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
+                        "exit_code": 4,
+                        "errors": [{"check_id": "BATCH",
+                                    "error": f"worker timed out after {file_timeout}s"}],
+                    }
+                    reports.append(rep)
+                    errors.append(rep["errors"][0])
+                    continue
                 rep = None
-            if rep is None:
-                rep = {
-                    "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
-                    "ruleset_version": RULESET_VERSION,
-                    "generated_at": utils.now_iso(),
-                    "input": {"path": os.path.abspath(target), "size": 0, "hashes": {}},
-                    "identifications": [], "findings": [], "coverage": [], "artifacts": [],
-                    "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
-                    "exit_code": 4,
-                    "errors": [{"check_id": "BATCH",
-                                "error": f"worker crashed (rc={proc.returncode}): "
-                                         + proc.stderr.decode('utf-8', 'replace')[-300:]}],
-                }
-                errors.append(rep["errors"][0])
-            reports.append(rep)
-        finally:
-            try:
-                os.unlink(json_path)
-            except OSError:
-                pass
+                try:
+                    if os.path.isfile(json_path) and os.path.getsize(json_path) > 0:
+                        with open(json_path, "r", encoding="utf-8") as fh:
+                            rep = json.load(fh)
+                except Exception:
+                    rep = None
+                if rep is None:
+                    rep = {
+                        "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
+                        "ruleset_version": RULESET_VERSION,
+                        "generated_at": utils.now_iso(),
+                        "input": {"path": os.path.abspath(target), "size": 0, "hashes": {}},
+                        "identifications": [], "findings": [], "coverage": [], "artifacts": [],
+                        "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
+                        "exit_code": 4,
+                        "errors": [{"check_id": "BATCH",
+                                    "error": f"worker crashed (rc={proc.returncode}): "
+                                             + proc.stderr.decode('utf-8', 'replace')[-300:]}],
+                    }
+                    errors.append(rep["errors"][0])
+                reports.append(rep)
+            finally:
+                try:
+                    os.unlink(json_path)
+                except OSError:
+                    pass
+    finally:
+        if live is not None:
+            live.stop()
     return batch_envelope(reports,
                           strict_coverage=args.strict_coverage,
                           threshold=args.threshold,
@@ -421,12 +540,21 @@ def main(argv: Optional[list] = None) -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"stegorex: failed to initialise analyzer: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 4
+    live = None
+    if _progress_enabled(args):
+        live = _LiveStatus(sys.stderr)
+        live.start(os.path.basename(targets[0]), stage_fn=lambda: analyzer.stage)
     try:
         report = analyzer.analyze_path(targets[0])
+    finally:
+        # Clear the progress line before any report text is printed.
+        if live is not None:
+            live.stop()
+    try:
         _write_outputs(args, report)
-        return int(report.get("exit_code", 4))
     finally:
         analyzer.cleanup()
+    return int(report.get("exit_code", 4))
 
 
 def entrypoint():

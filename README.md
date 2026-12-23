@@ -84,6 +84,15 @@ retain every intermediate byte for later review.  By default only the
 verified items are worth keeping, so `--export-dir` / `--output-dir` copies
 just those (0600) and leaves the noise behind.
 
+**While a scan runs** you'll see a single live progress line on the terminal
+(it redraws in place, so the report below it stays clean): a spinner, the file
+(or `file i/N` in a batch), the current **stage** — `hashing`, `identify`,
+`triage`, `module:<name>`, `carve:<label>`, `adjudicate` — and the **elapsed
+time**.  It appears only on an interactive terminal (never in pipes, CI, or
+captured subprocess runs) and can be turned off with `--no-progress`.  There
+is no percentage: the scan is a pipeline of checks whose cost isn't uniform,
+so an honest percent would be fiction — stage + elapsed is the real signal.
+
 ---
 
 ## Interactive TUI
