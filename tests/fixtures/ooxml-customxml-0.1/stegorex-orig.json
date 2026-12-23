@@ -1,0 +1,2121 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:17:54Z",
+  "input": {
+    "path": "/home/david/projects/stego/xlsx-sample-0.1.xlsx",
+    "size": 1553,
+    "hashes": {
+      "sha256": "1ff5ca070f09512c6afc520e03599cda2fa52bfc748898b31a8b478ecc1bf91c",
+      "md5": "9de316896f4b3459e8e2a66addd8a050",
+      "sha1": "5184d3516407a6694a59b4f57355482e8470a376"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "zip",
+      "description": "ZIP archive / ZIP-based document",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    },
+    {
+      "format_id": "ooxml",
+      "description": "Office Open XML (Excel workbook)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".xlsx",
+        "identified": [
+          "ooxml",
+          "zip"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.1236,
+        "chi_square": 8258.6,
+        "serial_correlation": 0.3567,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 1553,
+        "structural_format": "zip"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 4,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 10,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 20,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:MIMEType",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize",
+          "ZIP:ZipBitFlag",
+          "ZIP:ZipCRC",
+          "ZIP:ZipCompressedSize",
+          "ZIP:ZipCompression",
+          "ZIP:ZipFileName",
+          "ZIP:ZipModifyDate",
+          "ZIP:ZipRequiredVersion",
+          "ZIP:ZipUncompressedSize"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "OOXML-CHECKS",
+      "carrier": "ooxml",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "entries": 5,
+        "names": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "xl/workbook.xml",
+          "xl/_rels/workbook.xml.rels",
+          "xl/worksheets/sheet1.xml"
+        ]
+      }
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 1553,
+        "invisible_counts": {
+          "U+00AD": 6
+        },
+        "indices": {
+          "U+00AD": 49
+        },
+        "tag_chars": 0
+      }
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 46,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 6,
+        "cr": 7
+      }
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "n/a",
+      "partial": false,
+      "reason": "text does not look like HTML/XML markup",
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      }
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      }
+    },
+    {
+      "check_id": "ZIP-STRUCT",
+      "carrier": "zip",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "entries": 5,
+        "eocd": 1531,
+        "cd_offset": 1206,
+        "cd_size": 325,
+        "comment_len": 0,
+        "names": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "xl/workbook.xml",
+          "xl/_rels/workbook.xml.rels",
+          "xl/worksheets/sheet1.xml"
+        ]
+      }
+    },
+    {
+      "check_id": "ZIP-ENTRIES",
+      "carrier": "zip",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "extracted": 5,
+        "names": [
+          "[Content_Types].xml",
+          "_rels/.rels",
+          "xl/workbook.xml",
+          "xl/_rels/workbook.xml.rels",
+          "xl/worksheets/sheet1.xml"
+        ]
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".xml",
+        "identified": [
+          "text",
+          "xml"
+        ]
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.9077,
+        "chi_square": 5548.4,
+        "serial_correlation": 0.2771,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 1,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 56,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          }
+        ]
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 558,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 2,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 1,
+        "cr": 0
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      },
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:zip_1_Content_Types_.xml"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": "",
+        "identified": [
+          "text",
+          "xml"
+        ]
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.9662,
+        "chi_square": 2680.9,
+        "serial_correlation": 0.3631,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 2,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 56,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          }
+        ]
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 296,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 2,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 1,
+        "cr": 0
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      },
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:zip_2_rels_.rels"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".xml",
+        "identified": [
+          "text",
+          "xml"
+        ]
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.9332,
+        "chi_square": 2723.1,
+        "serial_correlation": 0.3535,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 2,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 284,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 2,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 1,
+        "cr": 0
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      },
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:zip_3_xl_workbook.xml"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".rels",
+        "identified": [
+          "text",
+          "xml"
+        ]
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.9129,
+        "chi_square": 2856.9,
+        "serial_correlation": 0.3722,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 2,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 297,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 2,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 1,
+        "cr": 0
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      },
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:zip_4_xl__rels_workbook.xml.rels"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".xml",
+        "identified": [
+          "text",
+          "xml"
+        ]
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.897,
+        "chi_square": 1973.3,
+        "serial_correlation": 0.3456,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 1,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 207,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 2,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 1,
+        "cr": 0
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      },
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:zip_5_xl_worksheets_sheet1.xml"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/zip_1_Content_Types_.xml",
+      "kind": "zip-entry",
+      "size": 558,
+      "sha256": "03bc8dee110ee3c528e78bb95f8600474638f325f23a94570bf4a30f1bd5b4f6",
+      "description": "ZIP entry '[Content_Types].xml'"
+    },
+    {
+      "path": "artifacts/zip_2_rels_.rels",
+      "kind": "zip-entry",
+      "size": 296,
+      "sha256": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
+      "description": "ZIP entry '_rels/.rels'"
+    },
+    {
+      "path": "artifacts/zip_3_xl_workbook.xml",
+      "kind": "zip-entry",
+      "size": 284,
+      "sha256": "1a138bba48b85e719f6495623ad797dd5a1dca7b4198e865928bde804726f797",
+      "description": "ZIP entry 'xl/workbook.xml'"
+    },
+    {
+      "path": "artifacts/zip_4_xl__rels_workbook.xml.rels",
+      "kind": "zip-entry",
+      "size": 297,
+      "sha256": "1383f7ed84526efdb36373e9ee3ea5d69e68664c893d998812243af05dff88f5",
+      "description": "ZIP entry 'xl/_rels/workbook.xml.rels'"
+    },
+    {
+      "path": "artifacts/zip_5_xl_worksheets_sheet1.xml",
+      "kind": "zip-entry",
+      "size": 207,
+      "sha256": "c6e6cdf54a17e408d6800e759e1e123a418bd5aa0e22ecab574a8b4055cb2d71",
+      "description": "ZIP entry 'xl/worksheets/sheet1.xml'"
+    }
+  ],
+  "children": [
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T06:17:54Z",
+      "input": {
+        "path": "carved:zip_1_Content_Types_.xml",
+        "size": 558,
+        "hashes": {
+          "sha256": "03bc8dee110ee3c528e78bb95f8600474638f325f23a94570bf4a30f1bd5b4f6",
+          "md5": "c453c911a5df5f39a09007aa034c636b",
+          "sha1": "b6d06dcd623f8aa466df1694c4ea07e294cdbed5"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "text",
+          "description": "Plain text (UTF-8/UTF-16/latin-1)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "text/plain"
+        },
+        {
+          "format_id": "xml",
+          "description": "XML document",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "application/xml"
+        }
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".xml",
+            "identified": [
+              "text",
+              "xml"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 4.9077,
+            "chi_square": 5548.4,
+            "serial_correlation": 0.2771,
+            "windows": 1,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 2,
+            "blob_candidates": 1,
+            "hash_shaped_strings": 0,
+            "decoded": [
+              {
+                "offset": 56,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 18,
+                "preview": ""
+              }
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "TXT-UNICODE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "length": 558,
+            "invisible_counts": {},
+            "indices": {},
+            "tag_chars": 0
+          }
+        },
+        {
+          "check_id": "TXT-WHITESPACE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "lines": 2,
+            "lines_with_trailing_whitespace": 0,
+            "trailing_bits": 0,
+            "crlf": 0,
+            "lf": 1,
+            "cr": 0
+          }
+        },
+        {
+          "check_id": "TXT-HTML",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "comments": 0,
+            "hidden_styled_elements": 0,
+            "hidden_attributes": 0,
+            "data_uris": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "check_id": "TXT-BLOB",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "blobs_decoded": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "CLEAN",
+      "verdict_summary": "not-found",
+      "exit_code": 0,
+      "errors": [],
+      "elapsed_seconds": 0.003,
+      "origin": {
+        "source": "/home/david/projects/stego/xlsx-sample-0.1.xlsx",
+        "chain": [
+          "zip:entry:[Content_Types].xml"
+        ],
+        "offset": null,
+        "depth": 1,
+        "label": "zip_1_Content_Types_.xml"
+      }
+    },
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T06:17:54Z",
+      "input": {
+        "path": "carved:zip_2_rels_.rels",
+        "size": 296,
+        "hashes": {
+          "sha256": "9f96bb683e71c45171c7ae310bf6c37fb5a834bb9738497ac7084c42ac9c2d9a",
+          "md5": "95f20cb19e52addba62c6904aa1178d0",
+          "sha1": "ace47210a26817b8b0bd9f0524b3855e4ade849a"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "text",
+          "description": "Plain text (UTF-8/UTF-16/latin-1)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "text/plain"
+        },
+        {
+          "format_id": "xml",
+          "description": "XML document",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "application/xml"
+        }
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": "",
+            "identified": [
+              "text",
+              "xml"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 4.9662,
+            "chi_square": 2680.9,
+            "serial_correlation": 0.3631,
+            "windows": 1,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 2,
+            "blob_candidates": 2,
+            "hash_shaped_strings": 0,
+            "decoded": [
+              {
+                "offset": 56,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 39,
+                "preview": ""
+              }
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "TXT-UNICODE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "length": 296,
+            "invisible_counts": {},
+            "indices": {},
+            "tag_chars": 0
+          }
+        },
+        {
+          "check_id": "TXT-WHITESPACE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "lines": 2,
+            "lines_with_trailing_whitespace": 0,
+            "trailing_bits": 0,
+            "crlf": 0,
+            "lf": 1,
+            "cr": 0
+          }
+        },
+        {
+          "check_id": "TXT-HTML",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "comments": 0,
+            "hidden_styled_elements": 0,
+            "hidden_attributes": 0,
+            "data_uris": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "check_id": "TXT-BLOB",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "blobs_decoded": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "CLEAN",
+      "verdict_summary": "not-found",
+      "exit_code": 0,
+      "errors": [],
+      "elapsed_seconds": 0.001,
+      "origin": {
+        "source": "/home/david/projects/stego/xlsx-sample-0.1.xlsx",
+        "chain": [
+          "zip:entry:_rels/.rels"
+        ],
+        "offset": null,
+        "depth": 1,
+        "label": "zip_2_rels_.rels"
+      }
+    },
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T06:17:54Z",
+      "input": {
+        "path": "carved:zip_3_xl_workbook.xml",
+        "size": 284,
+        "hashes": {
+          "sha256": "1a138bba48b85e719f6495623ad797dd5a1dca7b4198e865928bde804726f797",
+          "md5": "6a609bbca175fadec0df46ff8d98eded",
+          "sha1": "a2b1eab307ae017ed514e6c18d88a82214e1bb7a"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "text",
+          "description": "Plain text (UTF-8/UTF-16/latin-1)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "text/plain"
+        },
+        {
+          "format_id": "xml",
+          "description": "XML document",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "application/xml"
+        }
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".xml",
+            "identified": [
+              "text",
+              "xml"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 4.9332,
+            "chi_square": 2723.1,
+            "serial_correlation": 0.3535,
+            "windows": 1,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 2,
+            "blob_candidates": 2,
+            "hash_shaped_strings": 0,
+            "decoded": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "TXT-UNICODE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "length": 284,
+            "invisible_counts": {},
+            "indices": {},
+            "tag_chars": 0
+          }
+        },
+        {
+          "check_id": "TXT-WHITESPACE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "lines": 2,
+            "lines_with_trailing_whitespace": 0,
+            "trailing_bits": 0,
+            "crlf": 0,
+            "lf": 1,
+            "cr": 0
+          }
+        },
+        {
+          "check_id": "TXT-HTML",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "comments": 0,
+            "hidden_styled_elements": 0,
+            "hidden_attributes": 0,
+            "data_uris": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "check_id": "TXT-BLOB",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "blobs_decoded": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "CLEAN",
+      "verdict_summary": "not-found",
+      "exit_code": 0,
+      "errors": [],
+      "elapsed_seconds": 0.001,
+      "origin": {
+        "source": "/home/david/projects/stego/xlsx-sample-0.1.xlsx",
+        "chain": [
+          "zip:entry:xl/workbook.xml"
+        ],
+        "offset": null,
+        "depth": 1,
+        "label": "zip_3_xl_workbook.xml"
+      }
+    },
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T06:17:54Z",
+      "input": {
+        "path": "carved:zip_4_xl__rels_workbook.xml.rels",
+        "size": 297,
+        "hashes": {
+          "sha256": "1383f7ed84526efdb36373e9ee3ea5d69e68664c893d998812243af05dff88f5",
+          "md5": "fde6b3dd23f6cb2a027eb0e8ee3f8186",
+          "sha1": "dd306c29e3d84f3625ce8738a7d0bc6a807672ba"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "text",
+          "description": "Plain text (UTF-8/UTF-16/latin-1)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "text/plain"
+        },
+        {
+          "format_id": "xml",
+          "description": "XML document",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "application/xml"
+        }
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".rels",
+            "identified": [
+              "text",
+              "xml"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 4.9129,
+            "chi_square": 2856.9,
+            "serial_correlation": 0.3722,
+            "windows": 1,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 2,
+            "blob_candidates": 2,
+            "hash_shaped_strings": 0,
+            "decoded": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "TXT-UNICODE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "length": 297,
+            "invisible_counts": {},
+            "indices": {},
+            "tag_chars": 0
+          }
+        },
+        {
+          "check_id": "TXT-WHITESPACE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "lines": 2,
+            "lines_with_trailing_whitespace": 0,
+            "trailing_bits": 0,
+            "crlf": 0,
+            "lf": 1,
+            "cr": 0
+          }
+        },
+        {
+          "check_id": "TXT-HTML",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "comments": 0,
+            "hidden_styled_elements": 0,
+            "hidden_attributes": 0,
+            "data_uris": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "check_id": "TXT-BLOB",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "blobs_decoded": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "CLEAN",
+      "verdict_summary": "not-found",
+      "exit_code": 0,
+      "errors": [],
+      "elapsed_seconds": 0.001,
+      "origin": {
+        "source": "/home/david/projects/stego/xlsx-sample-0.1.xlsx",
+        "chain": [
+          "zip:entry:xl/_rels/workbook.xml.rels"
+        ],
+        "offset": null,
+        "depth": 1,
+        "label": "zip_4_xl__rels_workbook.xml.rels"
+      }
+    },
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T06:17:54Z",
+      "input": {
+        "path": "carved:zip_5_xl_worksheets_sheet1.xml",
+        "size": 207,
+        "hashes": {
+          "sha256": "c6e6cdf54a17e408d6800e759e1e123a418bd5aa0e22ecab574a8b4055cb2d71",
+          "md5": "a94528b37126b02f760ebf739b2cbd85",
+          "sha1": "e2e214a2ff886d5c43cc3ce3c695467b0e00af6c"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "text",
+          "description": "Plain text (UTF-8/UTF-16/latin-1)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "text/plain"
+        },
+        {
+          "format_id": "xml",
+          "description": "XML document",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "application/xml"
+        }
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".xml",
+            "identified": [
+              "text",
+              "xml"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 4.897,
+            "chi_square": 1973.3,
+            "serial_correlation": 0.3456,
+            "windows": 1,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 2,
+            "blob_candidates": 1,
+            "hash_shaped_strings": 0,
+            "decoded": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "TXT-UNICODE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "length": 207,
+            "invisible_counts": {},
+            "indices": {},
+            "tag_chars": 0
+          }
+        },
+        {
+          "check_id": "TXT-WHITESPACE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "lines": 2,
+            "lines_with_trailing_whitespace": 0,
+            "trailing_bits": 0,
+            "crlf": 0,
+            "lf": 1,
+            "cr": 0
+          }
+        },
+        {
+          "check_id": "TXT-HTML",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "comments": 0,
+            "hidden_styled_elements": 0,
+            "hidden_attributes": 0,
+            "data_uris": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "check_id": "TXT-BLOB",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "blobs_decoded": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "CLEAN",
+      "verdict_summary": "not-found",
+      "exit_code": 0,
+      "errors": [],
+      "elapsed_seconds": 0.001,
+      "origin": {
+        "source": "/home/david/projects/stego/xlsx-sample-0.1.xlsx",
+        "chain": [
+          "zip:entry:xl/worksheets/sheet1.xml"
+        ],
+        "offset": null,
+        "depth": 1,
+        "label": "zip_5_xl_worksheets_sheet1.xml"
+      }
+    }
+  ],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.18
+}
