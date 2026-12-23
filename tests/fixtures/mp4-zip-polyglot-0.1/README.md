@@ -73,3 +73,14 @@ Determinism verified (byte-identical across runs; padding derived from the
 carrier hash, first byte forced to 0xFF so the free-atom payload never starts
 with "PK" — preserving the cloud-scanner structural-fingerprint evasion from
 the commodity tool).
+
+## Rev 3.11 update (2026-12-22): sub-gate CLOSED
+
+The blue team landed the `MP4-010` ZIP-in-box tier (stegorex rev 3.11):
+free/skip box payloads are scanned for ZIP archives, entries are opened
+DEFLATE-safely, and a sha256-verified STGS container emits MEDIUM/HIGH.
+Red-team verification run (independent A/B at rev 3.11; reports archived
+as `*-rev311.json`) confirms: pristine BENIGN-MARKERS (unchanged);
+attacked SUSPECTED-STEGO at **MEDIUM** via `MP4-010` — sha256-verified
+container inside the ZIP embedded in the free box, payload_sha256
+`f3dd328b…` matching this registry. The family is no longer sub-gate.
