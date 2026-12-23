@@ -1,7 +1,9 @@
 # Evaluation: stegosphere (candidate dependency for stegorex)
 
 **Date:** 2026-12-23 · **Evaluated by:** Blue Team ·
-**Verdict: do NOT integrate as a core dependency. Optional / niche uses only.**
+**Verdict: abandoned — do NOT integrate. (Final, 2026-12-23: user decided to
+abandon stegosphere; the adaptive-technique study will be revisited in a
+different project. The eval venv `~/.venvs/stegosphere-eval` has been removed.)**
 
 stegosphere 1.3 — a steganography + steganalysis library for arbitrary NumPy
 arrays (images, audio, video, TTF fonts).
