@@ -1,0 +1,475 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T15:13:20Z",
+  "input": {
+    "path": "/home/david/projects/stego/elf-sample-0.1",
+    "size": 15784,
+    "hashes": {
+      "sha256": "5f41e8c3df17bffafd926016a9a52d0142cdadff16792b94619090856788b816",
+      "md5": "734bf4b23e5331f427b3ce5e70ccbf2e",
+      "sha1": "9f51f77fcacc66cd1ed40a6eb88a5374029d759b"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "elf",
+      "description": "ELF executable",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "TRIAGE-006",
+      "severity": "INFO",
+      "confidence": "LOW",
+      "title": "3 long zero run(s) detected (possible padding or hidden gap)",
+      "category": "structure",
+      "evidence": {
+        "runs": [
+          {
+            "offset": 1509,
+            "length": 2587
+          },
+          {
+            "offset": 4421,
+            "length": 3771
+          },
+          {
+            "offset": 8381,
+            "length": 3379
+          }
+        ]
+      },
+      "carrier": "any"
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".1",
+        "identified": [
+          "elf"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 1.3916,
+        "chi_square": 3053095.8,
+        "serial_correlation": 0.593,
+        "windows": 4,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 15784,
+        "structural_format": "elf"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 48,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "ELF-STRUCT",
+      "carrier": "elf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "class": "ELF64",
+        "type": 3,
+        "machine": 62,
+        "entry": "0x1040",
+        "section_offset": 13928,
+        "section_count": 29,
+        "program_headers": 13
+      }
+    },
+    {
+      "check_id": "ELF-SECTIONS",
+      "carrier": "elf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "sections": [
+          {
+            "index": 0,
+            "name_off": 0,
+            "type": 0,
+            "offset": 0,
+            "size": 0,
+            "entsize": 0,
+            "name": "\u0000.symtab\u0000.strtab\u0000.shstrtab\u0000.interp\u0000.note.gnu.property\u0000.note.gnu."
+          },
+          {
+            "index": 1,
+            "name_off": 27,
+            "type": 1,
+            "offset": 792,
+            "size": 28,
+            "entsize": 0,
+            "name": ".interp",
+            "entropy": 3.941
+          },
+          {
+            "index": 2,
+            "name_off": 35,
+            "type": 7,
+            "offset": 824,
+            "size": 48,
+            "entsize": 0,
+            "name": ".note.gnu.property",
+            "entropy": 1.935
+          },
+          {
+            "index": 3,
+            "name_off": 54,
+            "type": 7,
+            "offset": 872,
+            "size": 36,
+            "entsize": 0,
+            "name": ".note.gnu.build-id",
+            "entropy": 4.192
+          },
+          {
+            "index": 4,
+            "name_off": 73,
+            "type": 7,
+            "offset": 908,
+            "size": 32,
+            "entsize": 0,
+            "name": ".note.ABI-tag",
+            "entropy": 1.561
+          },
+          {
+            "index": 5,
+            "name_off": 87,
+            "type": 1879048182,
+            "offset": 944,
+            "size": 36,
+            "entsize": 0,
+            "name": ".gnu.hash",
+            "entropy": 1.72
+          },
+          {
+            "index": 6,
+            "name_off": 97,
+            "type": 11,
+            "offset": 984,
+            "size": 144,
+            "entsize": 24,
+            "name": ".dynsym",
+            "entropy": 0.562
+          },
+          {
+            "index": 7,
+            "name_off": 105,
+            "type": 3,
+            "offset": 1128,
+            "size": 136,
+            "entsize": 0,
+            "name": ".dynstr",
+            "entropy": 4.592
+          },
+          {
+            "index": 8,
+            "name_off": 113,
+            "type": 1879048191,
+            "offset": 1264,
+            "size": 12,
+            "entsize": 2,
+            "name": ".gnu.version"
+          },
+          {
+            "index": 9,
+            "name_off": 126,
+            "type": 1879048190,
+            "offset": 1280,
+            "size": 48,
+            "entsize": 0,
+            "name": ".gnu.version_r",
+            "entropy": 2.302
+          },
+          {
+            "index": 10,
+            "name_off": 141,
+            "type": 4,
+            "offset": 1328,
+            "size": 192,
+            "entsize": 24,
+            "name": ".rela.dyn",
+            "entropy": 1.387
+          },
+          {
+            "index": 11,
+            "name_off": 151,
+            "type": 1,
+            "offset": 4096,
+            "size": 27,
+            "entsize": 0,
+            "name": ".init",
+            "entropy": 4.236
+          },
+          {
+            "index": 12,
+            "name_off": 157,
+            "type": 1,
+            "offset": 4128,
+            "size": 16,
+            "entsize": 16,
+            "name": ".plt",
+            "entropy": 3.024
+          },
+          {
+            "index": 13,
+            "name_off": 162,
+            "type": 1,
+            "offset": 4144,
+            "size": 16,
+            "entsize": 16,
+            "name": ".plt.got",
+            "entropy": 3.375
+          },
+          {
+            "index": 14,
+            "name_off": 171,
+            "type": 1,
+            "offset": 4160,
+            "size": 248,
+            "entsize": 0,
+            "name": ".text",
+            "entropy": 5.129
+          },
+          {
+            "index": 15,
+            "name_off": 177,
+            "type": 1,
+            "offset": 4408,
+            "size": 13,
+            "entsize": 0,
+            "name": ".fini"
+          },
+          {
+            "index": 16,
+            "name_off": 183,
+            "type": 1,
+            "offset": 8192,
+            "size": 4,
+            "entsize": 4,
+            "name": ".rodata"
+          },
+          {
+            "index": 17,
+            "name_off": 191,
+            "type": 1,
+            "offset": 8196,
+            "size": 44,
+            "entsize": 0,
+            "name": ".eh_frame_hdr",
+            "entropy": 3.1
+          },
+          {
+            "index": 18,
+            "name_off": 205,
+            "type": 1,
+            "offset": 8240,
+            "size": 148,
+            "entsize": 0,
+            "name": ".eh_frame",
+            "entropy": 3.594
+          },
+          {
+            "index": 19,
+            "name_off": 215,
+            "type": 14,
+            "offset": 11760,
+            "size": 8,
+            "entsize": 8,
+            "name": ".init_array"
+          },
+          {
+            "index": 20,
+            "name_off": 227,
+            "type": 15,
+            "offset": 11768,
+            "size": 8,
+            "entsize": 8,
+            "name": ".fini_array"
+          },
+          {
+            "index": 21,
+            "name_off": 239,
+            "type": 6,
+            "offset": 11776,
+            "size": 448,
+            "entsize": 16,
+            "name": ".dynamic",
+            "entropy": 1.421
+          },
+          {
+            "index": 22,
+            "name_off": 166,
+            "type": 1,
+            "offset": 12224,
+            "size": 64,
+            "entsize": 8,
+            "name": ".got",
+            "entropy": 0.116
+          },
+          {
+            "index": 23,
+            "name_off": 248,
+            "type": 1,
+            "offset": 12288,
+            "size": 16,
+            "entsize": 0,
+            "name": ".data",
+            "entropy": 0.669
+          },
+          {
+            "index": 24,
+            "name_off": 254,
+            "type": 8,
+            "offset": 12304,
+            "size": 8,
+            "entsize": 0,
+            "name": ".bss"
+          },
+          {
+            "index": 25,
+            "name_off": 259,
+            "type": 1,
+            "offset": 12304,
+            "size": 45,
+            "entsize": 1,
+            "name": ".comment",
+            "entropy": 4.128
+          },
+          {
+            "index": 26,
+            "name_off": 1,
+            "type": 2,
+            "offset": 12352,
+            "size": 840,
+            "entsize": 24,
+            "name": ".symtab",
+            "entropy": 1.731
+          },
+          {
+            "index": 27,
+            "name_off": 9,
+            "type": 3,
+            "offset": 13192,
+            "size": 462,
+            "entsize": 0,
+            "name": ".strtab",
+            "entropy": 4.802
+          },
+          {
+            "index": 28,
+            "name_off": 17,
+            "type": 3,
+            "offset": 13654,
+            "size": 268,
+            "entsize": 0,
+            "name": ".shstrtab",
+            "entropy": 4.269
+          }
+        ],
+        "max_section_end": 13922,
+        "section_table_end": 15784,
+        "note": "trailing data after the last section/section table is reported by triage (TRIAGE-003)"
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.006
+}
