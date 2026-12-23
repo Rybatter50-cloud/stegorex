@@ -1,13 +1,35 @@
 # Stegosaurus Rex (stegosaurus-rex)
 
-**Exhaustive steganographic analysis of any file.**
+**Exhaustive steganographic analysis of any file — including frontier
+steganography that, as far as we know, has never been seen in the wild.**
 
-Stegosaurus Rex identifies content by magic bytes and structure (never by
-filename), runs file-agnostic triage, dispatches every format module that
-applies (polyglot-aware), recursively analyses carved/embedded artifacts,
-adjudicates findings against a versioned known-benign/known-attack registry,
-and emits a graded report with mandatory coverage records.  Its flagship
-module is **custom SEI injection detection in H.264 bitstreams**.
+Stegorex identifies content by magic bytes and structure (never by filename),
+runs file-agnostic triage, dispatches every format module that applies
+(polyglot-aware), recursively analyses carved/embedded artifacts, adjudicates
+findings against a versioned known-benign/known-attack registry, and emits a
+graded report with mandatory coverage records.
+
+Two flagship modules target steganography at the cutting edge of the field —
+novel techniques developed inside our red-team program, believed to be
+unseen in the wild, and detected by stegorex:
+
+- **Custom SEI injection detection in H.264 bitstreams** — spec-grade
+  Annex-D SEI parsing plus a full heuristic battery: UUID-shape forensics,
+  registry matching against encoder signatures (x264, YouTube stamps,
+  C2PA prefixes), payload-structure interpretation, cadence vs GOP analysis,
+  and fabricated/borrowed-signature classification — with payload extraction
+  and recursion.
+- **GGUF / AI-model-artifact forensics** — detection of steganography hidden
+  in model weights and metadata: quantization-grid consistency, internal
+  gap/padding sweeps, invisible-Unicode metadata anomalies, KV/tensor-table
+  **ordering-channel decode** (sha256-verified containers), and low-bit-plane
+  carving forensics (`MODEL-BITPLANE`).  The same battery covers safetensors,
+  NPY, ONNX, legacy pickles (static disassembly, never executed), and
+  `.npcap` packet captures.
+
+These frontier techniques — including coding-theoretic QIM channels embedded
+directly in GGUF F32 weights, the hardest class for statistics detectors —
+are precisely what the detection program was built to catch.
 
 ---
 
