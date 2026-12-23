@@ -33,6 +33,11 @@ class TuiOptions:
     disable_check: list = field(default_factory=list)
     markers: list = field(default_factory=list)
     strict_coverage: bool = False
+    # Artifact retention (tui-note-artifact-retention.md): verified artifacts
+    # are always exported to <output-dir>/artifacts/ after each job; with
+    # keep_workdir the full per-job workdir is also retained (the report's
+    # `workdir` key stays valid), mirroring the CLI's --keep-workdir.
+    keep_workdir: bool = False
 
 
 def parse_tui_args(argv: list) -> TuiOptions:
@@ -52,11 +57,15 @@ def parse_tui_args(argv: list) -> TuiOptions:
     p.add_argument("--timeout", type=float, default=300.0)
     p.add_argument("--recursion-depth", type=int, default=3)
     p.add_argument("--threshold", type=float, default=0.10)
+    p.add_argument("--keep-workdir", action="store_true",
+                   help="retain each job's full workdir (report 'workdir' key "
+                        "stays valid); verified artifacts are exported to "
+                        "<output-dir>/artifacts/ either way")
     args = p.parse_args(argv)
     return TuiOptions(targets=list(args.targets), output_dir=args.output_dir,
                       concurrency=args.tui_concurrency, max_bytes=args.max_bytes,
                       timeout=args.timeout, recursion_depth=args.recursion_depth,
-                      threshold=args.threshold)
+                      threshold=args.threshold, keep_workdir=args.keep_workdir)
 
 
 def default_concurrency(concurrency: Optional[int]) -> int:

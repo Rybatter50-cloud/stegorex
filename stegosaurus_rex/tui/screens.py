@@ -422,10 +422,15 @@ class SettingsScreen(Screen):
 
     Minimal v1: shows the effective options and a reset-to-defaults hint.
     Editing individual fields is a refinement; the values here mirror the
-    CLI defaults and the TuiOptions the run uses.
+    CLI defaults and the TuiOptions the run uses.  ``keep-workdir`` is
+    togglable with 'k' (tui-note-artifact-retention.md option 2): it controls
+    whether each job's full workdir is retained after the verified-artifact
+    export; verified artifacts are exported to <output-dir>/artifacts/ either
+    way.
     """
 
-    BINDINGS = [Binding("q", "quit_app", "quit"), Binding("escape", "back", "back")]
+    BINDINGS = [Binding("q", "quit_app", "quit"), Binding("escape", "back", "back"),
+                Binding("k", "toggle_keep", "keep workdir")]
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
@@ -433,9 +438,9 @@ class SettingsScreen(Screen):
         yield Static("", id="settings-body")
         yield Footer()
 
-    def on_mount(self) -> None:
+    def _body_text(self) -> str:
         o = self.app.opts
-        body = (f"max-bytes:      {o.max_bytes}\n"
+        return (f"max-bytes:      {o.max_bytes}\n"
                 f"timeout:        {o.timeout}\n"
                 f"recursion-depth:{o.recursion_depth}\n"
                 f"threshold:      {o.threshold}\n"
@@ -444,8 +449,18 @@ class SettingsScreen(Screen):
                 f"skip-modules:   {sorted(o.skip_modules) or '(none)'}\n"
                 f"disable-check:  {o.disable_check or '(none)'}\n"
                 f"markers:        {o.markers or '(none)'}\n"
-                f"concurrency:    {self.app.concurrency}")
-        self.query_one("#settings-body", Static).update(body)
+                f"concurrency:    {self.app.concurrency}\n"
+                f"keep-workdir:   {o.keep_workdir}   (k: toggle)")
+
+    def on_mount(self) -> None:
+        self.query_one("#settings-body", Static).update(self._body_text())
+
+    def action_toggle_keep(self) -> None:
+        self.app.opts.keep_workdir = not self.app.opts.keep_workdir
+        self.app.add_log(
+            f"keep-workdir: {self.app.opts.keep_workdir} "
+            "(applies to jobs not yet started)")
+        self.query_one("#settings-body", Static).update(self._body_text())
 
     def action_back(self) -> None:
         self.app.pop_screen()

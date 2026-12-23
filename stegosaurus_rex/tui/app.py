@@ -8,7 +8,10 @@ after the dependency check, so the package import never hard-requires Textual.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
+import shutil
+import tempfile
 from typing import Optional
 
 from textual.app import App, ComposeResult
@@ -229,6 +232,11 @@ class StegorexApp(App):
         # optional override for testing: a cmd_factory(job, json_path, workdir)
         # -> argv.  None means "use the real stegorex worker".
         self._cmd_factory = None
+        # artifact retention (tui-note-artifact-retention.md): per-run private
+        # work roots handed to the supervisor as workdir_root, and the
+        # job.path -> workdir map recorded via the wrapped cmd factory.
+        self._work_roots: list = []
+        self._job_workdirs: dict = {}
 
     # -- lifecycle -------------------------------------------------------
     def on_mount(self) -> None:
@@ -276,7 +284,22 @@ class StegorexApp(App):
     def _start_run(self) -> None:
         from .supervisor import Supervisor
         from .worker import make_cmd_factory, worker_env
-        factory = self._cmd_factory or make_cmd_factory(self.opts)
+        base_factory = self._cmd_factory or make_cmd_factory(self.opts)
+        self._job_workdirs = {}
+
+        def factory(job, json_path, workdir):
+            # Record the supervisor-created workdir so post-job cleanup can
+            # remove it even for jobs that die without a report (crash/timeout).
+            if workdir:
+                self._job_workdirs[job.path] = workdir
+            return base_factory(job, json_path, workdir)
+
+        # Fresh private work root per run (tui-note-artifact-retention.md):
+        # workers retain their case dirs here long enough for the TUI to
+        # export verified artifacts, then the dirs are dropped (unless
+        # --keep-workdir).  Per-run roots avoid name collisions across runs.
+        root = tempfile.mkdtemp(prefix="stegorex-tui-work-")
+        self._work_roots.append(root)
         self.supervisor = Supervisor(
             self.jobs,
             cmd_factory=factory,
@@ -284,6 +307,7 @@ class StegorexApp(App):
             concurrency=self.concurrency,
             file_timeout=self.opts.timeout,
             env=worker_env(),
+            workdir_root=root,
         )
         self.run_task = self.run_worker(self._run_wrapper(), exclusive=False)
 
@@ -297,6 +321,10 @@ class StegorexApp(App):
         verdict = f" -> {ev.job.verdict}" if ev.kind == "finished" and ev.job.verdict else ""
         err = f" ({ev.error})" if ev.error else ""
         self.add_log(f"[{ev.job.path}] {ev.kind}{err}{verdict}")
+        if ev.kind in ("finished", "failed"):
+            # artifact retention (tui-note-artifact-retention.md): export
+            # verified artifacts, then drop the workdir unless kept.
+            self._post_job_cleanup(ev.job)
         screen = self.screen
         if isinstance(screen, RunScreen):
             try:
@@ -333,7 +361,13 @@ class StegorexApp(App):
         if job is None or self.supervisor is None:
             return
         self.add_log(f"cancel requested: {path}")
-        asyncio.ensure_future(self.supervisor.cancel(job))
+
+        async def _cancel_then_cleanup():
+            await self.supervisor.cancel(job)
+            # cancelled jobs emit no event; clean up here instead
+            self._post_job_cleanup(job)
+
+        asyncio.ensure_future(_cancel_then_cleanup())
 
     # -- add sources / filter (tui-plan §3.1) ---------------------------
     def prompt_add(self, kind: str) -> None:
@@ -451,6 +485,130 @@ class StegorexApp(App):
             self.add_log(f"sarif export skipped: {type(exc).__name__}: {exc}")
         self.add_log(f"exported batch report ({len(reports)} file(s)) to {outdir}")
 
+    # -- artifact retention (tui-note-artifact-retention.md) --------------
+    def export_verified_artifacts(self, job) -> int:
+        """Copy cryptographically-verified artifacts out of the job's retained
+        workdir into ``<output-dir>/artifacts/``.
+
+        "Verified" = a finding in this report (or a child) whose
+        ``details.tier == "verified-container"`` — the sha256-checked STGS
+        containers / registry-matched payloads (~2^-256 FP rate) — matched
+        against artifact records by ``evidence.payload_sha256`` == record
+        ``sha256``.  Export layout mirrors the report's relative paths
+        (``artifacts/<name>``) so the JSON records stay resolvable against the
+        output dir; copies are written 0600 (privacy, like the worker).  A
+        same-path/different-bytes collision across files is suffixed with the
+        record's sha256 prefix and the record's path is patched so the saved
+        JSON still resolves.  Returns the number of files exported.
+        """
+        rep = getattr(job, "report", None)
+        if not rep:
+            return 0
+        workdir = rep.get("workdir")
+        if not workdir or not os.path.isdir(workdir):
+            return 0
+        verified = set()
+
+        def collect_findings(r):
+            for f in r.get("findings") or []:
+                det = f.get("details")
+                if isinstance(det, dict) and det.get("tier") == "verified-container":
+                    ev = f.get("evidence")
+                    h = ev.get("payload_sha256") if isinstance(ev, dict) else None
+                    if h:
+                        verified.add(h)
+            for c in r.get("children") or []:
+                collect_findings(c)
+
+        collect_findings(rep)
+        if not verified:
+            return 0
+        from .. import utils
+        outdir = self._resolve_output_dir()
+        utils.ensure_private_dir(os.path.join(outdir, "artifacts"))
+        exported = 0
+
+        def collect_artifacts(r):
+            nonlocal exported
+            for a in r.get("artifacts") or []:
+                h = a.get("sha256")
+                rel = a.get("path")
+                if not h or h not in verified or not rel:
+                    continue
+                src = os.path.join(workdir, rel)
+                if not os.path.isfile(src):
+                    continue
+                dest = os.path.join(outdir, rel)
+                if os.path.exists(dest):
+                    try:
+                        with open(dest, "rb") as fh:
+                            existing = hashlib.sha256(fh.read()).hexdigest()
+                    except OSError:
+                        existing = None
+                    if existing == h:
+                        continue  # identical bytes already exported
+                    # collision across files: suffix + patch this record so
+                    # the saved JSON stays resolvable
+                    stem, ext = os.path.splitext(rel)
+                    rel = f"{stem}__{h[:8]}{ext}"
+                    a["path"] = rel
+                    dest = os.path.join(outdir, rel)
+                try:
+                    with open(src, "rb") as fh:
+                        data = fh.read()
+                    utils.write_private(dest, data)  # 0600
+                    exported += 1
+                except OSError as exc:
+                    self.add_log(f"artifact export failed ({rel}): {exc}")
+            for c in r.get("children") or []:
+                collect_artifacts(c)
+
+        collect_artifacts(rep)
+        return exported
+
+    def _post_job_cleanup(self, job) -> None:
+        """Export verified artifacts for a terminal job, then drop its workdir
+        unless ``--keep-workdir`` was set (options 1+2 of the task note)."""
+        if job is None or job.state.value not in (
+                "done", "failed", "timed-out", "cancelled"):
+            return
+        exported = 0
+        try:
+            exported = self.export_verified_artifacts(job)
+        except Exception as exc:  # noqa: BLE001 - export must never kill the run
+            self.add_log(f"artifact export error for {job.path}: "
+                         f"{type(exc).__name__}: {exc}")
+        if exported:
+            outdir = self.opts.output_dir or "stegorex-tui-reports"
+            self.add_log(f"exported {exported} verified artifact(s) for "
+                         f"{job.path} -> {outdir}/artifacts/")
+        report = job.report or {}
+        workdir = report.get("workdir")
+        job_dir = self._job_workdirs.get(job.path) or (
+            os.path.dirname(workdir) if workdir else None)
+        if self.opts.keep_workdir:
+            if workdir:
+                self.add_log(f"workdir retained (--keep-workdir): {workdir}")
+            return
+        # Drop the job workdir.  Popping the now-stale 'workdir' key matches
+        # the analyzer's own discard semantics (pipeline.analyze_path pops it
+        # when the workdir is removed).
+        for d in filter(None, (job_dir, workdir)):
+            shutil.rmtree(d, ignore_errors=True)
+        if job.report is not None:
+            job.report.pop("workdir", None)
+
+    def _sweep_work_roots(self) -> None:
+        """On exit: remove per-run work roots (or keep them when
+        --keep-workdir retained job dirs inside them)."""
+        for root in self._work_roots:
+            if not os.path.isdir(root):
+                continue
+            if self.opts.keep_workdir:
+                self.add_log(f"workdirs retained under {root} (--keep-workdir)")
+                continue
+            shutil.rmtree(root, ignore_errors=True)
+
     # -- quit ------------------------------------------------------------
     def action_quit(self) -> None:
         running = sum(1 for j in self.jobs
@@ -475,6 +633,7 @@ class StegorexApp(App):
                 await self.supervisor.shutdown()
             except Exception:
                 pass
+        self._sweep_work_roots()
         self.exit()
 
     # -- navigation ------------------------------------------------------

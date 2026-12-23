@@ -68,6 +68,7 @@ pip install 'stegosaurus-rex[tui]'
 ./stegorex tui                          # launch the picker
 ./stegorex tui corpus_dir/ suspect.mp4  # seed the picker with targets
 ./stegorex tui --output-dir ./reports --tui-concurrency 4 corpus_dir/
+./stegorex tui --keep-workdir corpus_dir/  # retain each job's full workdir
 ```
 
 Keys (picker): `a` select all, `i` invert, `b` browse (a directory browser —
@@ -77,9 +78,20 @@ your terminal's paste), `/` filter, `x` remove the highlighted candidate,
 `Enter` queue + run.  Keys (run view): `Space` pause/resume, `x` cancel a
 job, `Enter` open a file's report detail, `s` save it, `e` export the
 aggregated batch report (same `--output-dir` shape as the CLI), `r` refresh
-telemetry.  Anywhere: `l` log, `o` options, `?` help, `q` quit.  If Textual
-or psutil is missing, `stegorex tui` prints a one-line install hint and
-exits 4 — the CLI is unaffected, and the analysis engine is reused unchanged.
+telemetry.  Anywhere: `l` log, `o` options (toggle `keep-workdir` with `k`),
+`?` help, `q` quit.  If Textual or psutil is missing, `stegorex tui` prints a
+one-line install hint and exits 4 — the CLI is unaffected, and the analysis
+engine is reused unchanged.
+
+**Artifact retention:** after each job, the TUI copies cryptographically
+verified artifacts (sha256-checked STGS containers / registry-matched
+payloads — findings with `details.tier == "verified-container"`, ~2⁻²⁵⁶ FP
+rate) to `<output-dir>/artifacts/`, preserving the report's relative paths so
+the JSON records stay resolvable; copies are written 0600.  Unverified carve
+records are not copied (size discipline).  With `--keep-workdir` (or the `k`
+toggle in the options drawer), each job's full workdir is also retained and
+the report's `workdir` key stays valid — mirroring the CLI's
+`--keep-workdir`.
 
 ---
 

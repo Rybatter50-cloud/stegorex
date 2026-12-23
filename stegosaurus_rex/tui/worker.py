@@ -47,7 +47,7 @@ def worker_argv(opts: TuiOptions, target: str, json_path: str,
         registry=None, registry_extra=[], registry_update=None,
         registry_pubkey=None, reference_corpus=None, cover=None,
         gpu=False, ai_probe_model=None,
-        workdir=workdir, keep_workdir=False,
+        workdir=workdir, keep_workdir=opts.keep_workdir,
     )
     return _worker_cmd(ns, target, json_path, workdir)
 
