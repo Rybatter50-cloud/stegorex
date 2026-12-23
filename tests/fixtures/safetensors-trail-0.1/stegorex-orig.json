@@ -1,0 +1,240 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T15:25:24Z",
+  "input": {
+    "path": "/home/david/projects/stego/safetensors-sample-0.1.safetensors",
+    "size": 16459,
+    "hashes": {
+      "sha256": "c7726f11701db4ee42b10a43eb9338b5805a8e9ea5ded7511ca8d1ef37c4305c",
+      "md5": "9145c95fbf1c3991e0f644bf64a4d2b5",
+      "sha1": "9e8711e56c8e653671070cb02e84743cecc09b36"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "safetensors",
+      "description": "safetensors model artifact (1 tensors)",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ],
+      "details": {
+        "header_len": 67,
+        "tensors": 1,
+        "metadata": false
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "AI-TENSOR-003",
+      "severity": "LOW",
+      "confidence": "LOW",
+      "title": "Singular spectrum of tensor 'weights' deviates from the Marchenko-Pastur bulk (Tracy-Widom score 9.001)",
+      "category": "stego",
+      "evidence": {
+        "n": 64,
+        "d": 64,
+        "beta": 1.0,
+        "mp_plus": 2.539596,
+        "largest_eigenvalue": 3.439612,
+        "tracy_widom_score": 9.001,
+        "fraction_above_mp_edge": 0.0625,
+        "score": 0.9001
+      },
+      "method_attribution": {
+        "scheme": "RMT bulk-fit / spectral edge (experimental)",
+        "confidence": "LOW"
+      },
+      "carrier": "tensor",
+      "details": {
+        "cap": "MEDIUM (EXPERIMENTAL rule; baseline calibration pending)"
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".safetensors",
+        "identified": [
+          "safetensors"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.3398,
+        "chi_square": 53499.5,
+        "serial_correlation": -0.0009,
+        "windows": 4,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 4,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "SAFETENSORS-006",
+      "carrier": "tensor",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "gaps": 0,
+        "zero_gaps": 0,
+        "findings": 0,
+        "note": "alignment-consistent zero slack is legitimate (annex A.4)"
+      }
+    },
+    {
+      "check_id": "SAFETENSORS-STRUCT",
+      "carrier": "tensor",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "header_len": 67,
+        "tensors": 1,
+        "dtypes": {
+          "F32": 1
+        },
+        "metadata_keys": null,
+        "data_start": 75,
+        "data_end": 16459,
+        "file_size": 16459,
+        "tensors_sampled": 1
+      }
+    },
+    {
+      "check_id": "TENSOR-SPECTRAL-TAIL",
+      "carrier": "tensor",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "indicators": [
+          "rmt-bulk"
+        ]
+      }
+    },
+    {
+      "check_id": "TENSOR-QIM-LATTICE",
+      "carrier": "tensor",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "indicators": [
+          "rmt-bulk"
+        ]
+      }
+    },
+    {
+      "check_id": "TENSOR-RMT-BULK",
+      "carrier": "tensor",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "indicators": [
+          "rmt-bulk"
+        ]
+      }
+    },
+    {
+      "check_id": "AI-TENSOR-PROBE",
+      "carrier": "tensor",
+      "status": "positive",
+      "partial": true,
+      "reason": "tensor-domain detectors (spectral tail, QIM lattice, RMT bulk) — EXPERIMENTAL, no per-architecture baseline",
+      "mandatory": true,
+      "details": {
+        "indicators": [
+          "rmt-bulk"
+        ]
+      }
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "ANOMALOUS",
+  "verdict_summary": "unclear",
+  "exit_code": 1,
+  "errors": [],
+  "elapsed_seconds": 0.335
+}
