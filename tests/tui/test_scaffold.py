@@ -103,6 +103,23 @@ def test_app_composes_and_quits():
     asyncio.run(run())
 
 
+def test_devapp_zero_arg_launcher():
+    """The no-arg launcher (used by textual-mcp-server and `python -m`)
+    constructs and launches headlessly."""
+    _require_textual()
+    from stegosaurus_rex.tui.devapp import StegorexDevApp
+    from stegosaurus_rex.tui.screens import QueueScreen
+
+    async def run():
+        app = StegorexDevApp()  # cls() — no arguments, as MCP loaders do
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert isinstance(app.screen, QueueScreen)
+            await pilot.press("q")
+
+    asyncio.run(run())
+
+
 def test_help_overlay_opens_and_closes():
     _require_textual()
     from stegosaurus_rex.tui.app import StegorexApp, HelpScreen
