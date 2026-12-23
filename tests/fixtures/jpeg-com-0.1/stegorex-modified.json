@@ -1,0 +1,1268 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:12:46Z",
+  "input": {
+    "path": "/home/david/projects/stego/jpeg-com-0.1.jpg",
+    "size": 40916,
+    "hashes": {
+      "sha256": "3461a29c95e9a431a8b5eb4dedf866611eb08f9777505d7f71ebbeb65fdd692e",
+      "md5": "08ae8048e15ac81866f916b944f06907",
+      "sha1": "c6d00d1c5c7a080471ee8fdd0f7ff19528fafed5"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "jpeg",
+      "description": "JPEG image",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "IMG-JPEG-003",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "title": "Unusually long JPEG COM segment (39901 chars)",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          2
+        ],
+        "comment": "STGS\u0001\u0000\u0000\u0000±\u0000\u0000óÝ2Dc{Óä\u0003À\u0011¤¬ö_\u0007|pÙ7ÿgó\tbxí%PDF-1.3\n%Çì¢\n5 0 obj\n<</Length 6 0 R/Filter /FlateDecode>>\nstream\nxµÛoÜHzÅa[¶,É¯Ò\\Ü­iií8$«M\u0002\u0004yÞÅ\u0000yé·Ev`FÀ*ÿ?b³Îù>Ê¬æ$ÑA`õÙ>Ö¯,þT¼Vÿ}S\u0016ep}×¶røoòê/¿\u001dÿüçvó·ÿ>®6Ã÷;®Ê²-º~S¹¾.BµéBè¶ÛTUïÍý\u001cÿõøïñM1lêø&WõÛüvÜ6Þ\u0015$¿ª¤¬|QÇDZHþóøß7wÇ;®Íÿ-}\u0011!âwè",
+        "length": 39901
+      },
+      "carrier": "jpeg"
+    },
+    {
+      "rule_id": "TRIAGE-001",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "title": "Extension claim mismatch: '.bin' but content is pdf",
+      "category": "structure",
+      "evidence": {
+        "claimed_extension": ".bin",
+        "expected_families": [
+          "pickle",
+          "unknown"
+        ],
+        "identified": [
+          "pdf"
+        ]
+      },
+      "carrier": "any",
+      "source_chain": [
+        "carve:pdf@50"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".jpg",
+        "identified": [
+          "jpeg"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9444,
+        "chi_square": 4016.4,
+        "serial_correlation": 0.1178,
+        "windows": 10,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 40916,
+        "structural_format": "jpeg"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 1,
+        "carved": [
+          {
+            "offset": 50,
+            "format": "pdf",
+            "size": 39856,
+            "sha256": "c09d655863af4d8e"
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 150,
+        "blob_candidates": 13,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 18473,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          },
+          {
+            "offset": 18473,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 19,
+            "preview": ""
+          },
+          {
+            "offset": 18862,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          },
+          {
+            "offset": 19347,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          },
+          {
+            "offset": 19452,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 27,
+            "preview": ""
+          },
+          {
+            "offset": 19508,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 33,
+            "preview": ""
+          },
+          {
+            "offset": 39807,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          },
+          {
+            "offset": 39807,
+            "chain": [
+              "hex"
+            ],
+            "magic": null,
+            "size": 16,
+            "preview": ""
+          },
+          {
+            "offset": 40180,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 25,
+        "long_or_blob_tags": {
+          "File:Comment": 38330
+        },
+        "decoded_blobs": 0,
+        "tag_names": [
+          "Composite:ImageSize",
+          "Composite:Megapixels",
+          "ExifTool:ExifToolVersion",
+          "File:BitsPerSample",
+          "File:ColorComponents",
+          "File:Comment",
+          "File:EncodingProcess",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:ImageHeight",
+          "File:ImageWidth",
+          "File:MIMEType",
+          "File:YCbCrSubSampling",
+          "JFIF:JFIFVersion",
+          "JFIF:ResolutionUnit",
+          "JFIF:XResolution",
+          "JFIF:YResolution",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "IMG-JPEG-STRUCT",
+      "carrier": "jpeg",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "segments": 11,
+        "app_counts": {
+          "APP0": 1
+        },
+        "has_eoi": true,
+        "has_sof": true,
+        "com_count": 1,
+        "dqt_count": 2
+      }
+    },
+    {
+      "check_id": "IMG-JPEG-PROV",
+      "carrier": "jpeg",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "quantization_tables": 2,
+        "tables": [
+          {
+            "table_id": 0,
+            "std_table": "luma",
+            "estimated_quality": 85,
+            "mean_abs_error": 0.0,
+            "standard": true
+          },
+          {
+            "table_id": 1,
+            "std_table": "chroma",
+            "estimated_quality": 85,
+            "mean_abs_error": 0.0,
+            "standard": true
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "IMG-JPEG-PROV-NOTE",
+      "carrier": "jpeg",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blockiness_ratio": 660.855,
+        "note": "block-boundary gradient ratio; >2 indicates strong JPEG block grid"
+      }
+    },
+    {
+      "check_id": "STAT-CHISQUARE",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "chi2": 8192.0,
+        "df": 7,
+        "p": 0.0,
+        "p_block_mean": 0.0,
+        "score": 0.0
+      }
+    },
+    {
+      "check_id": "STAT-RS",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "regular": 3355,
+        "singular": 0,
+        "unusable": 741,
+        "regular_neg": 4069,
+        "singular_neg": 0,
+        "regular_dual": 4096,
+        "singular_dual": 0,
+        "regular_dual_neg": 3328,
+        "singular_dual_neg": 0,
+        "regular_frac": 0.8191,
+        "singular_frac": 0.0,
+        "x": -0.05039,
+        "raw_ml": 0.0915,
+        "score": 0.0915
+      }
+    },
+    {
+      "check_id": "STAT-SPA",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "pairs": 16384,
+        "W": 0,
+        "Z": 14848,
+        "X": 800,
+        "Y": 736,
+        "estimate": 0.00432,
+        "raw_estimate": -0.00432,
+        "score": 0.0043
+      }
+    },
+    {
+      "check_id": "STAT-PRIMARY-SETS",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "pairs": 8192,
+        "W": 0,
+        "V": 366,
+        "Z": 7424,
+        "X": 402,
+        "Y": 366,
+        "estimate": 0.00486,
+        "raw_estimate": -0.00486,
+        "score": 0.0049
+      }
+    },
+    {
+      "check_id": "STAT-POV",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "mean_abs_pair_diff": 1.0,
+        "equalised_fraction": 0.0
+      }
+    },
+    {
+      "check_id": "STAT-FUSION",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "fusion_score": 0.0046,
+        "threshold": 0.1,
+        "positive": false,
+        "best_channel": "B",
+        "estimated_rate": 0.0336
+      }
+    },
+    {
+      "check_id": "IMG-LSB-STATS",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "fusion_score": 0.0046,
+        "threshold": 0.1,
+        "positive": false,
+        "best_channel": "B",
+        "estimated_rate": 0.0336,
+        "estimated_message_bytes": 206,
+        "channels": {
+          "R": {
+            "fusion_score": 0.0,
+            "estimated_rate": 0.0,
+            "chi_square": {
+              "chi2": 8192.0,
+              "df": 5,
+              "p": 0.0,
+              "p_block_mean": 0.0,
+              "score": 0.0
+            },
+            "rs": {
+              "regular": 3712,
+              "singular": 0,
+              "unusable": 384,
+              "regular_neg": 3712,
+              "singular_neg": 0,
+              "regular_dual": 3712,
+              "singular_dual": 0,
+              "regular_dual_neg": 3712,
+              "singular_dual_neg": 0,
+              "regular_frac": 0.9062,
+              "singular_frac": 0.0,
+              "x": 0.0,
+              "raw_ml": 0.0,
+              "score": 0.0
+            },
+            "spa": {
+              "available": true,
+              "pairs": 16384,
+              "W": 0,
+              "Z": 14848,
+              "X": 768,
+              "Y": 768,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "primary_sets": {
+              "available": true,
+              "pairs": 8192,
+              "W": 384,
+              "V": 0,
+              "Z": 7424,
+              "X": 384,
+              "Y": 384,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "pair_of_values": {
+              "mean_abs_pair_diff": 1.0,
+              "equalised_fraction": 0.0
+            }
+          },
+          "G": {
+            "fusion_score": 0.0,
+            "estimated_rate": 0.0,
+            "chi_square": {
+              "chi2": 8192.0,
+              "df": 4,
+              "p": 0.0,
+              "p_block_mean": 0.0,
+              "score": 0.0
+            },
+            "rs": {
+              "regular": 3712,
+              "singular": 0,
+              "unusable": 384,
+              "regular_neg": 3712,
+              "singular_neg": 0,
+              "regular_dual": 3712,
+              "singular_dual": 0,
+              "regular_dual_neg": 3712,
+              "singular_dual_neg": 0,
+              "regular_frac": 0.9062,
+              "singular_frac": 0.0,
+              "x": 0.0,
+              "raw_ml": 0.0,
+              "score": 0.0
+            },
+            "spa": {
+              "available": true,
+              "pairs": 16384,
+              "W": 0,
+              "Z": 14848,
+              "X": 768,
+              "Y": 768,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "primary_sets": {
+              "available": true,
+              "pairs": 8192,
+              "W": 366,
+              "V": 18,
+              "Z": 7424,
+              "X": 384,
+              "Y": 384,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "pair_of_values": {
+              "mean_abs_pair_diff": 1.0,
+              "equalised_fraction": 0.0
+            }
+          },
+          "B": {
+            "fusion_score": 0.0046,
+            "estimated_rate": 0.0336,
+            "chi_square": {
+              "chi2": 8192.0,
+              "df": 7,
+              "p": 0.0,
+              "p_block_mean": 0.0,
+              "score": 0.0
+            },
+            "rs": {
+              "regular": 3355,
+              "singular": 0,
+              "unusable": 741,
+              "regular_neg": 4069,
+              "singular_neg": 0,
+              "regular_dual": 4096,
+              "singular_dual": 0,
+              "regular_dual_neg": 3328,
+              "singular_dual_neg": 0,
+              "regular_frac": 0.8191,
+              "singular_frac": 0.0,
+              "x": -0.05039,
+              "raw_ml": 0.0915,
+              "score": 0.0915
+            },
+            "spa": {
+              "available": true,
+              "pairs": 16384,
+              "W": 0,
+              "Z": 14848,
+              "X": 800,
+              "Y": 736,
+              "estimate": 0.00432,
+              "raw_estimate": -0.00432,
+              "score": 0.0043
+            },
+            "primary_sets": {
+              "available": true,
+              "pairs": 8192,
+              "W": 0,
+              "V": 366,
+              "Z": 7424,
+              "X": 402,
+              "Y": 366,
+              "estimate": 0.00486,
+              "raw_estimate": -0.00486,
+              "score": 0.0049
+            },
+            "pair_of_values": {
+              "mean_abs_pair_diff": 1.0,
+              "equalised_fraction": 0.0
+            }
+          }
+        },
+        "detectors": [
+          "chi-square (Westfeld-Pfitzmann)",
+          "RS (Fridrich)",
+          "SPA (Dumitrescu 2003)",
+          "primary sets (Dumitrescu 2002)"
+        ],
+        "note": "DETECTION-ONLY statistical evidence"
+      }
+    },
+    {
+      "check_id": "IMG-LSB-DECODE",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "attempted": "channel orders RGB/BGR/GRB x bit planes 0,1 x row-major; bounded"
+      }
+    },
+    {
+      "check_id": "IMG-CHROMA",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "chroma_fusion": 0.0048,
+        "chroma_best_channel": "Cr",
+        "chroma_positive": false,
+        "luma_fusion": 0.0,
+        "luma_positive": false
+      }
+    },
+    {
+      "check_id": "IMG-ALPHA",
+      "carrier": "image",
+      "status": "n/a",
+      "partial": false,
+      "reason": "image has no alpha channel"
+    },
+    {
+      "check_id": "IMG-QIM",
+      "carrier": "image",
+      "status": "skipped",
+      "partial": false,
+      "reason": "image too small or DCT failed"
+    },
+    {
+      "check_id": "IMG-RS-SYNDROME",
+      "carrier": "image",
+      "status": "skipped",
+      "partial": false,
+      "reason": "not enough DCT blocks for RS(255,*) probing"
+    },
+    {
+      "check_id": "IMG-COVER-DIFF",
+      "carrier": "image",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no --cover supplied"
+    },
+    {
+      "check_id": "IMG-STEGHIDE",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.21% (8930000 seeds)           \r[i] Progress: 0.48% (20570000 seeds)           \r[i] Progress: 0.74% (31960000 seeds)           \r[i] Progress: 1.01% (43410000 seeds)           \r[i] Progress: 1.27% (54715000 seeds)           \r[i] Progress: 1.54% (66185000 seeds)           \r[i] Progress: 1.81% (77705000 seeds)           \r[i] Progr"
+      }
+    },
+    {
+      "check_id": "AI-IMAGE-PROBE",
+      "carrier": "image",
+      "status": "negative",
+      "partial": true,
+      "reason": "residual/statistical battery only; no learned probe installed",
+      "mandatory": true,
+      "details": {
+        "flags": [],
+        "features": {
+          "available": true,
+          "width": 128,
+          "height": 128,
+          "residual_std": 0.0192,
+          "residual_entropy": -0.0,
+          "luma_entropy": 1.0,
+          "residual_kurtosis": 533.6159,
+          "residual_lag1": -0.4904,
+          "residual_lag8": -0.0,
+          "high_freq_ratio": 0.38411,
+          "block_noise_cv": 2.7175,
+          "clipped_fraction": 0.0
+        },
+        "learned_probe_score": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".bin",
+        "identified": [
+          "pdf"
+        ]
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9437,
+        "chi_square": 4020.8,
+        "serial_correlation": 0.1017,
+        "windows": 10,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 39856,
+        "structural_format": "pdf"
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 148,
+        "blob_candidates": 12,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 18423,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          },
+          {
+            "offset": 18423,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 19,
+            "preview": ""
+          },
+          {
+            "offset": 18812,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          },
+          {
+            "offset": 19297,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          },
+          {
+            "offset": 19402,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 27,
+            "preview": ""
+          },
+          {
+            "offset": 19458,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 33,
+            "preview": ""
+          },
+          {
+            "offset": 39757,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          },
+          {
+            "offset": 39757,
+            "chain": [
+              "hex"
+            ],
+            "magic": null,
+            "size": 16,
+            "preview": ""
+          }
+        ]
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 21,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:MIMEType",
+          "PDF:Author",
+          "PDF:CreateDate",
+          "PDF:Creator",
+          "PDF:Linearized",
+          "PDF:ModifyDate",
+          "PDF:PDFVersion",
+          "PDF:PageCount",
+          "PDF:Producer",
+          "PDF:Title",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "PDF-STRUCT",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "version": "1.3",
+        "eof_markers": 1,
+        "objects": 27,
+        "size": 39856
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "PDF-STREAMS",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "streams_seen": 9,
+        "streams_decoded": 9,
+        "js_indicators": [],
+        "embedded_indicators": []
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "PDF-JS",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "js_indicators": []
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "PDF-EMBED",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "embedded_indicators": 0
+      },
+      "scope": "carved:carved_50_pdf.bin"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:carved_50_pdf.bin"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/carved_50_pdf.bin",
+      "kind": "carved",
+      "size": 39856,
+      "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44",
+      "description": "Carved pdf at offset 50",
+      "source_offset": 50
+    }
+  ],
+  "children": [
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T06:12:46Z",
+      "input": {
+        "path": "carved:carved_50_pdf.bin",
+        "size": 39856,
+        "hashes": {
+          "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44",
+          "md5": "8312abb935da934b5baba94e5961c074",
+          "sha1": "a160bb76ccc6f188c38b6d19c9758410a82c2443"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "pdf",
+          "description": "PDF document",
+          "confidence": "HIGH",
+          "offsets": [
+            0
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "rule_id": "TRIAGE-001",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "title": "Extension claim mismatch: '.bin' but content is pdf",
+          "category": "structure",
+          "evidence": {
+            "claimed_extension": ".bin",
+            "expected_families": [
+              "pickle",
+              "unknown"
+            ],
+            "identified": [
+              "pdf"
+            ]
+          },
+          "carrier": "any"
+        }
+      ],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".bin",
+            "identified": [
+              "pdf"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 7.9437,
+            "chi_square": 4020.8,
+            "serial_correlation": 0.1017,
+            "windows": 10,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": 39856,
+            "structural_format": "pdf"
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 148,
+            "blob_candidates": 12,
+            "hash_shaped_strings": 0,
+            "decoded": [
+              {
+                "offset": 18423,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 18,
+                "preview": ""
+              },
+              {
+                "offset": 18423,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 19,
+                "preview": ""
+              },
+              {
+                "offset": 18812,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 31,
+                "preview": ""
+              },
+              {
+                "offset": 19297,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 39,
+                "preview": ""
+              },
+              {
+                "offset": 19402,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 27,
+                "preview": ""
+              },
+              {
+                "offset": 19458,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 33,
+                "preview": ""
+              },
+              {
+                "offset": 39757,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 24,
+                "preview": ""
+              },
+              {
+                "offset": 39757,
+                "chain": [
+                  "hex"
+                ],
+                "magic": null,
+                "size": 16,
+                "preview": ""
+              }
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "tag_count": 21,
+            "long_or_blob_tags": {},
+            "decoded_blobs": 0,
+            "tag_names": [
+              "ExifTool:ExifToolVersion",
+              "File:FileType",
+              "File:FileTypeExtension",
+              "File:MIMEType",
+              "PDF:Author",
+              "PDF:CreateDate",
+              "PDF:Creator",
+              "PDF:Linearized",
+              "PDF:ModifyDate",
+              "PDF:PDFVersion",
+              "PDF:PageCount",
+              "PDF:Producer",
+              "PDF:Title",
+              "SourceFile",
+              "System:Directory",
+              "System:FileAccessDate",
+              "System:FileInodeChangeDate",
+              "System:FileModifyDate",
+              "System:FileName",
+              "System:FilePermissions",
+              "System:FileSize"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "PDF-STRUCT",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "version": "1.3",
+            "eof_markers": 1,
+            "objects": 27,
+            "size": 39856
+          }
+        },
+        {
+          "check_id": "PDF-STREAMS",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "streams_seen": 9,
+            "streams_decoded": 9,
+            "js_indicators": [],
+            "embedded_indicators": []
+          }
+        },
+        {
+          "check_id": "PDF-JS",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "js_indicators": []
+          }
+        },
+        {
+          "check_id": "PDF-EMBED",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "embedded_indicators": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "ANOMALOUS",
+      "verdict_summary": "unclear",
+      "exit_code": 1,
+      "errors": [],
+      "elapsed_seconds": 0.136,
+      "origin": {
+        "source": "/home/david/projects/stego/jpeg-com-0.1.jpg",
+        "chain": [
+          "carve:pdf@50"
+        ],
+        "offset": 50,
+        "depth": 1,
+        "label": "carved_50_pdf.bin"
+      }
+    }
+  ],
+  "verdict": "ANOMALOUS",
+  "verdict_summary": "unclear",
+  "exit_code": 1,
+  "errors": [],
+  "elapsed_seconds": 17.234
+}

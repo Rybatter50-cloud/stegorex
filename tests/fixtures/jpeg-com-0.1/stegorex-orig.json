@@ -1,0 +1,591 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:12:28Z",
+  "input": {
+    "path": "/home/david/projects/stego/jpeg-sample-0.1.jpg",
+    "size": 1011,
+    "hashes": {
+      "sha256": "2e2e1f3ccfa18a43fa9a5ae96d6b041e1da1b2b6035c365693e01a2a6e95ca80",
+      "md5": "f69a5dbc7719f3d24443a427f1a193b9",
+      "sha1": "f5a991612450933f4aee363a47cd31d11bbf2eea"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "jpeg",
+      "description": "JPEG image",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".jpg",
+        "identified": [
+          "jpeg"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 6.4906,
+        "chi_square": 4434.4,
+        "serial_correlation": 0.533,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 1011,
+        "structural_format": "jpeg"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 2,
+        "blob_candidates": 1,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 275,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 24,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "Composite:ImageSize",
+          "Composite:Megapixels",
+          "ExifTool:ExifToolVersion",
+          "File:BitsPerSample",
+          "File:ColorComponents",
+          "File:EncodingProcess",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:ImageHeight",
+          "File:ImageWidth",
+          "File:MIMEType",
+          "File:YCbCrSubSampling",
+          "JFIF:JFIFVersion",
+          "JFIF:ResolutionUnit",
+          "JFIF:XResolution",
+          "JFIF:YResolution",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "IMG-JPEG-STRUCT",
+      "carrier": "jpeg",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "segments": 10,
+        "app_counts": {
+          "APP0": 1
+        },
+        "has_eoi": true,
+        "has_sof": true,
+        "com_count": 0,
+        "dqt_count": 2
+      }
+    },
+    {
+      "check_id": "IMG-JPEG-PROV",
+      "carrier": "jpeg",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "quantization_tables": 2,
+        "tables": [
+          {
+            "table_id": 0,
+            "std_table": "luma",
+            "estimated_quality": 85,
+            "mean_abs_error": 0.0,
+            "standard": true
+          },
+          {
+            "table_id": 1,
+            "std_table": "chroma",
+            "estimated_quality": 85,
+            "mean_abs_error": 0.0,
+            "standard": true
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "IMG-JPEG-PROV-NOTE",
+      "carrier": "jpeg",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blockiness_ratio": 660.855,
+        "note": "block-boundary gradient ratio; >2 indicates strong JPEG block grid"
+      }
+    },
+    {
+      "check_id": "STAT-CHISQUARE",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "chi2": 8192.0,
+        "df": 7,
+        "p": 0.0,
+        "p_block_mean": 0.0,
+        "score": 0.0
+      }
+    },
+    {
+      "check_id": "STAT-RS",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "regular": 3355,
+        "singular": 0,
+        "unusable": 741,
+        "regular_neg": 4069,
+        "singular_neg": 0,
+        "regular_dual": 4096,
+        "singular_dual": 0,
+        "regular_dual_neg": 3328,
+        "singular_dual_neg": 0,
+        "regular_frac": 0.8191,
+        "singular_frac": 0.0,
+        "x": -0.05039,
+        "raw_ml": 0.0915,
+        "score": 0.0915
+      }
+    },
+    {
+      "check_id": "STAT-SPA",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "pairs": 16384,
+        "W": 0,
+        "Z": 14848,
+        "X": 800,
+        "Y": 736,
+        "estimate": 0.00432,
+        "raw_estimate": -0.00432,
+        "score": 0.0043
+      }
+    },
+    {
+      "check_id": "STAT-PRIMARY-SETS",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "pairs": 8192,
+        "W": 0,
+        "V": 366,
+        "Z": 7424,
+        "X": 402,
+        "Y": 366,
+        "estimate": 0.00486,
+        "raw_estimate": -0.00486,
+        "score": 0.0049
+      }
+    },
+    {
+      "check_id": "STAT-POV",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "channel": "B",
+        "mean_abs_pair_diff": 1.0,
+        "equalised_fraction": 0.0
+      }
+    },
+    {
+      "check_id": "STAT-FUSION",
+      "carrier": "image/audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "fusion_score": 0.0046,
+        "threshold": 0.1,
+        "positive": false,
+        "best_channel": "B",
+        "estimated_rate": 0.0336
+      }
+    },
+    {
+      "check_id": "IMG-LSB-STATS",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "fusion_score": 0.0046,
+        "threshold": 0.1,
+        "positive": false,
+        "best_channel": "B",
+        "estimated_rate": 0.0336,
+        "estimated_message_bytes": 206,
+        "channels": {
+          "R": {
+            "fusion_score": 0.0,
+            "estimated_rate": 0.0,
+            "chi_square": {
+              "chi2": 8192.0,
+              "df": 5,
+              "p": 0.0,
+              "p_block_mean": 0.0,
+              "score": 0.0
+            },
+            "rs": {
+              "regular": 3712,
+              "singular": 0,
+              "unusable": 384,
+              "regular_neg": 3712,
+              "singular_neg": 0,
+              "regular_dual": 3712,
+              "singular_dual": 0,
+              "regular_dual_neg": 3712,
+              "singular_dual_neg": 0,
+              "regular_frac": 0.9062,
+              "singular_frac": 0.0,
+              "x": 0.0,
+              "raw_ml": 0.0,
+              "score": 0.0
+            },
+            "spa": {
+              "available": true,
+              "pairs": 16384,
+              "W": 0,
+              "Z": 14848,
+              "X": 768,
+              "Y": 768,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "primary_sets": {
+              "available": true,
+              "pairs": 8192,
+              "W": 384,
+              "V": 0,
+              "Z": 7424,
+              "X": 384,
+              "Y": 384,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "pair_of_values": {
+              "mean_abs_pair_diff": 1.0,
+              "equalised_fraction": 0.0
+            }
+          },
+          "G": {
+            "fusion_score": 0.0,
+            "estimated_rate": 0.0,
+            "chi_square": {
+              "chi2": 8192.0,
+              "df": 4,
+              "p": 0.0,
+              "p_block_mean": 0.0,
+              "score": 0.0
+            },
+            "rs": {
+              "regular": 3712,
+              "singular": 0,
+              "unusable": 384,
+              "regular_neg": 3712,
+              "singular_neg": 0,
+              "regular_dual": 3712,
+              "singular_dual": 0,
+              "regular_dual_neg": 3712,
+              "singular_dual_neg": 0,
+              "regular_frac": 0.9062,
+              "singular_frac": 0.0,
+              "x": 0.0,
+              "raw_ml": 0.0,
+              "score": 0.0
+            },
+            "spa": {
+              "available": true,
+              "pairs": 16384,
+              "W": 0,
+              "Z": 14848,
+              "X": 768,
+              "Y": 768,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "primary_sets": {
+              "available": true,
+              "pairs": 8192,
+              "W": 366,
+              "V": 18,
+              "Z": 7424,
+              "X": 384,
+              "Y": 384,
+              "estimate": 0.0,
+              "raw_estimate": 0.0,
+              "score": 0.0
+            },
+            "pair_of_values": {
+              "mean_abs_pair_diff": 1.0,
+              "equalised_fraction": 0.0
+            }
+          },
+          "B": {
+            "fusion_score": 0.0046,
+            "estimated_rate": 0.0336,
+            "chi_square": {
+              "chi2": 8192.0,
+              "df": 7,
+              "p": 0.0,
+              "p_block_mean": 0.0,
+              "score": 0.0
+            },
+            "rs": {
+              "regular": 3355,
+              "singular": 0,
+              "unusable": 741,
+              "regular_neg": 4069,
+              "singular_neg": 0,
+              "regular_dual": 4096,
+              "singular_dual": 0,
+              "regular_dual_neg": 3328,
+              "singular_dual_neg": 0,
+              "regular_frac": 0.8191,
+              "singular_frac": 0.0,
+              "x": -0.05039,
+              "raw_ml": 0.0915,
+              "score": 0.0915
+            },
+            "spa": {
+              "available": true,
+              "pairs": 16384,
+              "W": 0,
+              "Z": 14848,
+              "X": 800,
+              "Y": 736,
+              "estimate": 0.00432,
+              "raw_estimate": -0.00432,
+              "score": 0.0043
+            },
+            "primary_sets": {
+              "available": true,
+              "pairs": 8192,
+              "W": 0,
+              "V": 366,
+              "Z": 7424,
+              "X": 402,
+              "Y": 366,
+              "estimate": 0.00486,
+              "raw_estimate": -0.00486,
+              "score": 0.0049
+            },
+            "pair_of_values": {
+              "mean_abs_pair_diff": 1.0,
+              "equalised_fraction": 0.0
+            }
+          }
+        },
+        "detectors": [
+          "chi-square (Westfeld-Pfitzmann)",
+          "RS (Fridrich)",
+          "SPA (Dumitrescu 2003)",
+          "primary sets (Dumitrescu 2002)"
+        ],
+        "note": "DETECTION-ONLY statistical evidence"
+      }
+    },
+    {
+      "check_id": "IMG-LSB-DECODE",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "attempted": "channel orders RGB/BGR/GRB x bit planes 0,1 x row-major; bounded"
+      }
+    },
+    {
+      "check_id": "IMG-CHROMA",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "chroma_fusion": 0.0048,
+        "chroma_best_channel": "Cr",
+        "chroma_positive": false,
+        "luma_fusion": 0.0,
+        "luma_positive": false
+      }
+    },
+    {
+      "check_id": "IMG-ALPHA",
+      "carrier": "image",
+      "status": "n/a",
+      "partial": false,
+      "reason": "image has no alpha channel"
+    },
+    {
+      "check_id": "IMG-QIM",
+      "carrier": "image",
+      "status": "skipped",
+      "partial": false,
+      "reason": "image too small or DCT failed"
+    },
+    {
+      "check_id": "IMG-RS-SYNDROME",
+      "carrier": "image",
+      "status": "skipped",
+      "partial": false,
+      "reason": "not enough DCT blocks for RS(255,*) probing"
+    },
+    {
+      "check_id": "IMG-COVER-DIFF",
+      "carrier": "image",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no --cover supplied"
+    },
+    {
+      "check_id": "IMG-STEGHIDE",
+      "carrier": "image",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.21% (8885000 seeds)           \r[i] Progress: 0.47% (20070000 seeds)           \r[i] Progress: 0.73% (31245000 seeds)           \r[i] Progress: 0.99% (42395000 seeds)           \r[i] Progress: 1.25% (53660000 seeds)           \r[i] Progress: 1.51% (64725000 seeds)           \r[i] Progress: 1.77% (75945000 seeds)           \r[i] Progr"
+      }
+    },
+    {
+      "check_id": "AI-IMAGE-PROBE",
+      "carrier": "image",
+      "status": "negative",
+      "partial": true,
+      "reason": "residual/statistical battery only; no learned probe installed",
+      "mandatory": true,
+      "details": {
+        "flags": [],
+        "features": {
+          "available": true,
+          "width": 128,
+          "height": 128,
+          "residual_std": 0.0192,
+          "residual_entropy": -0.0,
+          "luma_entropy": 1.0,
+          "residual_kurtosis": 533.6159,
+          "residual_lag1": -0.4904,
+          "residual_lag8": -0.0,
+          "high_freq_ratio": 0.38411,
+          "block_noise_cv": 2.7175,
+          "clipped_fraction": 0.0
+        },
+        "learned_probe_score": null
+      }
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 17.655
+}
