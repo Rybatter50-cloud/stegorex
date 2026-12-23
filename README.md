@@ -22,8 +22,16 @@ graded report with mandatory coverage records.  The flagship module is
 ## Quick start
 
 ```sh
-# single file (human report)
+# single file — prints a concise human summary (status, verified extractions,
+# where to collect them, where the full report is)
 ./stegorex suspect.mp4
+
+# collect the sha256-verified extracted items + the full report in one place
+./stegorex --output-dir ./results suspect.mp4     # report.* + results/artifacts/
+./stegorex --export-dir ./found suspect.mp4       # verified files only
+
+# see the full forensic text dump on the console instead of the summary
+./stegorex --verbose suspect.mp4
 
 # machine JSON (use '-' for stdout), SARIF for CI
 ./stegorex --json report.json --sarif report.sarif suspect.mp4
@@ -55,6 +63,26 @@ formats / GIF frames), and external CLI tools (`ffmpeg`, `ffprobe`, `exiftool`,
 `tools/mp4ff/mp4ff-nallister`).  Missing
 external tools are skipped with an explicit coverage note — never a crash, and
 never silently reported as clean.
+
+---
+
+## Reading the scan summary
+
+The console output is deliberately short.  It reports the **file status**
+(our classification: `CLEAN` / `BENIGN-MARKERS` / `ANOMALOUS` /
+`SUSPECTED-STEGO` / `ERROR-INCOMPLETE`), then separates extractions into
+**verified** items — bytes whose SHA-256 was checked against a container's
+digest, so a false positive is ~2⁻²⁵⁶ — and **unverified** carve candidates
+(mostly noise: they looked like embedded data but yielded no verified
+payload).  It then gives you the **extracted-items location** (when you asked
+for retention) and the **full-report location**.
+
+The complete forensic log — every finding, coverage record, and artifact
+metadata — is always in `report.json` (and `report.txt`).  Use `--verbose` to
+print that full text on the console, or `--keep-workdir` / `--workdir` to
+retain every intermediate byte for later review.  By default only the
+verified items are worth keeping, so `--export-dir` / `--output-dir` copies
+just those (0600) and leaves the noise behind.
 
 ---
 

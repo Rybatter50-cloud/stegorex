@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Optional
 
 from . import TOOL_NAME, TOOL_VERSION, RULESET_VERSION
@@ -191,6 +192,190 @@ def render_text(report: dict) -> str:
     if report.get("mode") == "batch":
         return render_batch_text(report)
     return render_file_text(report)
+
+
+# -- concise human summary (the default console output) -------------------
+#
+# The full `render_text` dump lists every finding, coverage line and carved
+# artifact — valuable for a forensic log, overwhelming as a first read.  The
+# summary below shows only what a human needs to decide the next action: the
+# classification, how many extractions were *verified* (sha256-checked, so a
+# true positive) versus unverified carve candidates (noise), where to collect
+# the verified files, and where the full report lives.
+
+_VERDICT_EXPLAIN = {
+    "CLEAN": "no hidden data found",
+    "BENIGN-MARKERS": "only benign markers — no hidden data found",
+    "ANOMALOUS": "unusual statistics — possible hidden data, not confirmed",
+    "SUSPECTED-STEGO": "hidden data found",
+    "ERROR-INCOMPLETE": "scan incomplete — results may be missing",
+}
+
+# Payload magic -> friendly label, used only to annotate verified items.
+_PAYLOAD_MAGIC = (
+    (b"%PDF", "PDF"),
+    (b"PK\x03\x04", "ZIP"),
+    (b"\x89PNG", "PNG"),
+    (b"\xff\xd8\xff", "JPEG"),
+    (b"RIFF", "RIFF/WAV"),
+    (b"7z\xbc\xaf", "7z"),
+    (b"BZh", "bzip2"),
+    (b"\xfd7zXZ", "xz"),
+    (b"ustar", "tar"),
+    (b"GIF8", "GIF"),
+    (b"ID3", "MP3"),
+    (b"\x1f\x8b", "gzip"),
+)
+
+
+def _human_size(n) -> str:
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return "?"
+    if n < 1024:
+        return f"{n} B"
+    if n < 1024 ** 2:
+        return f"{n / 1024:.1f} KiB"
+    if n < 1024 ** 3:
+        return f"{n / 1024 ** 2:.1f} MiB"
+    return f"{n / 1024 ** 3:.2f} GiB"
+
+
+def _payload_label(artifact: dict, export_dir: Optional[str]) -> str:
+    """Best-effort friendly type label for a verified payload (sniffs the
+    exported file's magic; falls back to the artifact's description/kind)."""
+    if export_dir:
+        rel = artifact.get("path") or ""
+        try:
+            with open(os.path.join(export_dir, rel), "rb") as fh:
+                head = fh.read(8)
+            for magic, label in _PAYLOAD_MAGIC:
+                if head.startswith(magic):
+                    return label
+        except OSError:
+            pass
+    kind = artifact.get("kind") or ""
+    if kind:
+        return kind
+    return "data"
+
+
+def _verified_split(report: dict):
+    """Return (total_artifacts, verified_artifacts) from the flattened
+    top-level lists.  _finalize already merges child findings/artifacts into
+    the parent report, so the top-level findings/artifacts are the whole tree
+    (no double-counting).  An artifact counts as *verified* when its kind is a
+    verified container or its sha256 matches a finding's payload_sha256."""
+    arts = report.get("artifacts") or []
+    shas = set()
+    for f in report.get("findings") or []:
+        ev = f.get("evidence") if isinstance(f, dict) else None
+        if isinstance(ev, dict) and ev.get("payload_sha256"):
+            shas.add(ev["payload_sha256"])
+    verified = [a for a in arts
+                if isinstance(a, dict) and (
+                    a.get("kind") in {"stego-payload"}
+                    or (a.get("sha256") and a["sha256"] in shas))]
+    return len(arts), verified
+
+
+def render_summary(report: dict, *, report_location: Optional[str] = None) -> str:
+    """Concise, human-first end-of-run summary.  `report_location` is an
+    optional human path to the full report (report.json/report.txt)."""
+    if report.get("mode") == "batch":
+        return render_batch_summary(report, report_location=report_location)
+
+    W = 78
+    lines = ["=" * W, "STEGOSAURUS REX — scan summary", "=" * W]
+    inp = report.get("input", {})
+    verdict = report.get("verdict", "?")
+    explain = _VERDICT_EXPLAIN.get(verdict, report.get("verdict_summary", ""))
+    lines.append(f"File:        {inp.get('path', '?')}  ({_human_size(inp.get('size'))})")
+    sha = (inp.get("hashes") or {}).get("sha256")
+    if sha:
+        lines.append(f"SHA-256:     {sha}")
+    lines.append(f"File status: {verdict} — {explain}")
+    elapsed = report.get("elapsed_seconds")
+    if elapsed is not None:
+        lines.append(f"Scan time:   {elapsed:.1f} s        exit code: {report.get('exit_code')}")
+    lines.append("")
+
+    total, verified = _verified_split(report)
+    export_dir = report.get("export_dir")
+    exported = report.get("exported_artifacts") or []
+    exported_by_sha = {a.get("sha256"): a for a in exported if a.get("sha256")}
+
+    if total == 0:
+        lines.append("Extracted items:    none — nothing was carved or extracted.")
+    else:
+        lines.append(f"Extracted items:    {total} total — {len(verified)} verified, "
+                     f"{total - len(verified)} unverified (noise)")
+
+    if verified:
+        lines.append("")
+        lines.append("Valid extracted items (sha256-verified — safe to use):")
+        for i, a in enumerate(verified, 1):
+            sha_a = str(a.get("sha256") or "")[:16]
+            label = _payload_label(a, export_dir)
+            lines.append(f"  {i}. {_human_size(a.get('size'))} — {label} — sha256 {sha_a}…")
+            desc = a.get("description")
+            if desc:
+                lines.append(f"     {desc}")
+        lines.append("")
+        if export_dir and exported:
+            lines.append(f"Extracted items location:")
+            lines.append(f"  {os.path.join(export_dir, 'artifacts')}  ({len(exported)} file(s) retained)")
+        else:
+            lines.append("Extracted items location:")
+            lines.append("  (bytes discarded — re-run with --keep-workdir, --export-dir DIR,")
+            lines.append("   or --output-dir DIR to retain the verified files)")
+    lines.append("")
+
+    lines.append("Full report location:")
+    if report_location:
+        lines.append(f"  {report_location}")
+    else:
+        lines.append("  (not saved — re-run with --output-dir DIR or --json PATH)")
+    wd = report.get("workdir")
+    if wd:
+        lines.append(f"  full workdir retained at: {wd}")
+    lines.append("=" * W)
+    return "\n".join(lines)
+
+
+def render_batch_summary(batch: dict, *, report_location: Optional[str] = None) -> str:
+    W = 78
+    lines = ["=" * W, "STEGOSAURUS REX — batch scan summary", "=" * W]
+    agg = batch.get("aggregate", {})
+    lines.append(f"Files scanned: {agg.get('files', len(batch.get('files') or []))}")
+    lines.append(f"Aggregate status: {batch.get('verdict', '?')} — "
+                 f"{_VERDICT_EXPLAIN.get(batch.get('verdict', ''), '')}")
+    sev = agg.get("severities") or {}
+    lines.append("Findings: " + ", ".join(f"{k}={sev.get(k, 0)}" for k in ("HIGH", "MEDIUM", "LOW", "INFO")))
+    lines.append("")
+    lines.append("Per-file status:")
+    total_verified = 0
+    export_dirs = []
+    for f in batch.get("files", []):
+        p = f.get("input", {}).get("path", "?")
+        v = f.get("verdict", "?")
+        _, ver = _verified_split(f)
+        total_verified += len(ver)
+        if f.get("export_dir"):
+            export_dirs.append(f["export_dir"])
+        lines.append(f"  [{v}] {p}  ({len(ver)} verified)")
+    lines.append("")
+    lines.append(f"Valid extracted items: {total_verified} across all files")
+    if export_dirs:
+        lines.append("Extracted items location:")
+        for d in export_dirs:
+            lines.append(f"  {os.path.join(d, 'artifacts')}")
+    lines.append("")
+    lines.append("Full report location:")
+    lines.append(f"  {report_location}" if report_location else "  (not saved)")
+    lines.append("=" * W)
+    return "\n".join(lines)
 
 
 def render_sarif(report: dict) -> dict:

@@ -35,6 +35,41 @@ _REG_IDS = {"regf", "ntfs"}
 # (plan §2 0.2): multi-GB model carriers must not be duplicated on disk.
 _LARGE_FILE_LINK_THRESHOLD = 1 << 30  # 1 GiB
 
+# Artifact kinds that are cryptographically verified by construction (the
+# producer only writes them after a sha256 check passes).  Used to decide
+# which extracted bytes are "high value" enough to retain for the user.
+_VERIFIED_ARTIFACT_KINDS = {"stego-payload"}
+
+
+def _verified_payload_shas(report: dict) -> set:
+    """Every payload_sha256 claimed by a finding anywhere in the report tree.
+
+    A finding that carries a payload_sha256 has cryptographically verified the
+    bytes it points at (~2^-256 false-positive rate), so any artifact whose
+    sha256 matches is a true extraction and worth keeping.
+    """
+    out = set()
+
+    def walk(rep):
+        for f in rep.get("findings") or []:
+            ev = f.get("evidence") if isinstance(f, dict) else None
+            if isinstance(ev, dict) and ev.get("payload_sha256"):
+                out.add(ev["payload_sha256"])
+        for ch in rep.get("children") or []:
+            walk(ch)
+
+    walk(report)
+    return out
+
+
+def _is_verified_artifact(a: dict, verified_shas: set) -> bool:
+    if not isinstance(a, dict):
+        return False
+    if a.get("kind") in _VERIFIED_ARTIFACT_KINDS:
+        return True
+    sha = a.get("sha256")
+    return bool(sha) and sha in verified_shas
+
 
 class Analyzer:
     def __init__(self, options: Optional[AnalysisOptions] = None,
@@ -88,6 +123,57 @@ class Analyzer:
             if os.path.isdir(self.work_root):
                 shutil.rmtree(self.work_root, ignore_errors=True)
         except Exception:
+            pass
+
+    # -- verified-artifact export ----------------------------------------
+    def _maybe_export(self, report: dict, workdir: Optional[str]) -> None:
+        """Copy the sha256-verified artifacts out of a (about-to-be-deleted)
+        workdir into ``options.export_dir/artifacts/`` so the user can collect
+        them.  Best-effort: never fails the scan.  On success, records
+        ``report["export_dir"]`` and ``report["exported_artifacts"]`` (the
+        retained records, with paths rewritten to be export-dir-relative).
+
+        Only cryptographically-verified artifacts are exported (kind
+        ``stego-payload`` or a sha256 matching a finding's payload_sha256);
+        the unverified carve candidates stay in the workdir and are dropped.
+        This keeps the default export tiny (plan §7 size discipline).
+        """
+        export_dir = self.options.export_dir
+        if not export_dir or not workdir:
+            return
+        try:
+            export_dir = os.path.abspath(export_dir)
+            verified = _verified_payload_shas(report)
+            arts_dir = os.path.join(export_dir, "artifacts")
+            exported = []
+            for a in report.get("artifacts") or []:
+                if not _is_verified_artifact(a, verified):
+                    continue
+                rel = a.get("path") or ""
+                src = os.path.join(workdir, rel)
+                if not os.path.isfile(src):
+                    continue  # child artifact already exported at its own level
+                utils.ensure_private_dir(arts_dir)
+                base = os.path.basename(rel) or f"artifact_{len(exported)}"
+                stem, ext = os.path.splitext(base)
+                dest = os.path.join(arts_dir, base)
+                n = 2
+                while os.path.exists(dest):
+                    dest = os.path.join(arts_dir, f"{stem}_{n}{ext}")
+                    n += 1
+                shutil.copyfile(src, dest)
+                try:
+                    os.chmod(dest, 0o600)
+                except OSError:
+                    pass
+                rec = dict(a)
+                rec["path"] = os.path.relpath(dest, export_dir).replace(os.sep, "/")
+                rec["exported"] = True
+                exported.append(rec)
+            if exported:
+                report["export_dir"] = export_dir
+                report["exported_artifacts"] = exported
+        except Exception:  # noqa: BLE001 - export is best-effort
             pass
 
     # -- public entry points ---------------------------------------------
@@ -169,6 +255,17 @@ class Analyzer:
                 report["artifacts"] = [
                     a for a in report.get("artifacts", [])
                 ]
+            # Retain the sha256-verified extractions before the workdir dies.
+            self._maybe_export(report, workdir)
+            # Fold nested exports into one flat list so consumers (the CLI
+            # summary) see every retained item in one place.
+            for ch in report.get("children") or []:
+                for r in ch.get("exported_artifacts") or []:
+                    existing = {x.get("path") for x in report.get("exported_artifacts", [])}
+                    if r.get("path") not in existing:
+                        report.setdefault("exported_artifacts", []).append(r)
+                if not report.get("export_dir") and ch.get("export_dir"):
+                    report["export_dir"] = ch["export_dir"]
         except Exception as exc:  # noqa: BLE001 - internal crash => operational error (exit 4)
             report = self._error_report(path, f"internal error: {type(exc).__name__}: {exc}",
                                         t0, generated_at)
@@ -222,6 +319,8 @@ class Analyzer:
             if self.keep_workdir:
                 report["workdir"] = workdir
             report["elapsed_seconds"] = round(time.monotonic() - t0, 3)
+            # Retain nested sha256-verified extractions before this workdir dies.
+            self._maybe_export(report, workdir)
             return report
         except Exception as exc:  # noqa: BLE001
             return {

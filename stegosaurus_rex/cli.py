@@ -40,6 +40,10 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--no-text", action="store_true", help="suppress the human text report")
     out.add_argument("--quiet", action="store_true", help="suppress stdout text (same as --no-text)")
     out.add_argument("--output-dir", metavar="DIR", help="write report.json/report.sarif/report.txt here")
+    out.add_argument("--export-dir", metavar="DIR",
+                     help="copy sha256-verified extracted items to DIR/artifacts/ (defaults to --output-dir)")
+    out.add_argument("--verbose", action="store_true",
+                     help="print the full detailed text report instead of the concise summary")
     out.add_argument("--normalize-golden", action="store_true",
                      help="normalise volatile fields (timestamps/paths) in JSON output")
     budget = p.add_argument_group("budgets & coverage")
@@ -127,6 +131,7 @@ def _options_from_args(args, markers, worker=False) -> AnalysisOptions:
         disabled_checks=set(args.disable_check or []),
         keep_workdir=bool(args.keep_workdir or args.workdir),
         workdir=args.workdir,
+        export_dir=getattr(args, "export_dir", None) or getattr(args, "output_dir", None),
         cover=args.cover,
         reference_corpus=args.reference_corpus,
         gpu=args.gpu,
@@ -175,11 +180,26 @@ def _write_outputs(args, report_obj: dict) -> None:
         with open(os.path.join(out_dir, "report.sarif"), "w", encoding="utf-8") as fh:
             fh.write(json.dumps(R.render_sarif(report_obj), indent=2) + "\n")
     if not args.no_text and not args.quiet and args.json != "-":
-        text = R.render_text(report_obj)
+        if getattr(args, "verbose", False):
+            text = R.render_text(report_obj)
+        else:
+            text = R.render_summary(report_obj,
+                                    report_location=_report_location(args))
         sys.stdout.write(text + "\n")
         if out_dir:
             with open(os.path.join(out_dir, "report.txt"), "w", encoding="utf-8") as fh:
                 fh.write(text + "\n")
+
+
+def _report_location(args) -> Optional[str]:
+    """Human-facing path to the full report, for the summary's pointer."""
+    if args.output_dir:
+        return os.path.join(args.output_dir, "report.json")
+    if args.json and args.json != "-":
+        return args.json
+    if args.json == "-":
+        return "stdout (machine JSON above)"
+    return None
 
 
 def utils_normalize(obj):
@@ -233,6 +253,11 @@ def _worker_cmd(args, target: str, json_path: str, workdir: Optional[str]) -> li
         cmd.append("--gpu")
     if args.ai_probe_model:
         cmd += ["--ai-probe-model", args.ai_probe_model]
+    # Export verified artifacts (batch workers).  getattr guards keep the TUI's
+    # namespace (which lacks export_dir/output_dir) producing identical argv.
+    export_dir = getattr(args, "export_dir", None) or getattr(args, "output_dir", None)
+    if export_dir:
+        cmd += ["--export-dir", export_dir]
     if workdir:
         cmd += ["--workdir", workdir]
     elif args.keep_workdir:

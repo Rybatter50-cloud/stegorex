@@ -36,6 +36,10 @@ class AnalysisOptions:
     disabled_checks: set = field(default_factory=set)
     keep_workdir: bool = False
     workdir: Optional[str] = None
+    # Directory where sha256-verified artifacts are exported after the run
+    # (the CLI summary feature).  None = no export.  Created lazily only when
+    # there is at least one verified artifact to copy.
+    export_dir: Optional[str] = None
     cover: Optional[str] = None
     reference_corpus: Optional[str] = None
     gpu: bool = False

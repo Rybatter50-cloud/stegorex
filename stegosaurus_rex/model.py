@@ -290,7 +290,8 @@ def normalize_for_golden(obj: Any, *, base: str = "") -> Any:
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
-            if k in ("generated_at", "elapsed_seconds", "workdir"):
+            if k in ("generated_at", "elapsed_seconds", "workdir",
+                     "export_dir", "exported_artifacts"):
                 continue
             if k in ("registry_sha256",):
                 out[k] = v
