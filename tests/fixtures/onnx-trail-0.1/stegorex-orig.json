@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.0",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T15:28:28Z",
+  "generated_at": "2026-12-23T21:05:23Z",
   "input": {
     "path": "/home/david/projects/stego/onnx-sample-0.1.onnx",
     "size": 16,
@@ -210,5 +210,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 0.314
+  "elapsed_seconds": 0.312
 }

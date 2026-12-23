@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.0",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T06:40:00Z",
+  "generated_at": "2026-12-23T21:04:40Z",
   "input": {
     "path": "/home/david/projects/stego/7z-sample-0.1.7z",
     "size": 177,
@@ -41,36 +41,7 @@
       ]
     }
   ],
-  "findings": [
-    {
-      "rule_id": "7Z-001",
-      "severity": "LOW",
-      "confidence": "LOW",
-      "title": "32 byte(s) after the 7z header/stream",
-      "category": "structure",
-      "evidence": {
-        "offsets": [
-          145,
-          177
-        ],
-        "hex": "78007400000019020000140a010000d8df3eec7adc01150601002080b4810000"
-      },
-      "carrier": "7z"
-    },
-    {
-      "rule_id": "7Z-001",
-      "severity": "LOW",
-      "confidence": "MEDIUM",
-      "title": "7z next-header CRC mismatch (corrupted or modified header)",
-      "category": "structure",
-      "evidence": {
-        "offsets": [
-          28
-        ]
-      },
-      "carrier": "7z"
-    }
-  ],
+  "findings": [],
   "coverage": [
     {
       "check_id": "TRIAGE-IDENTITY",
@@ -159,8 +130,9 @@
         "version": "0.4",
         "start_header_crc": "0x976693aa",
         "next_header_offset": 47,
+        "next_header_abs": 79,
         "next_header_size": 98,
-        "header_crc_ok": false,
+        "header_crc_ok": true,
         "file_size": 177,
         "external_extractor": true
       }
@@ -175,9 +147,9 @@
   ],
   "artifacts": [],
   "children": [],
-  "verdict": "ANOMALOUS",
-  "verdict_summary": "unclear",
-  "exit_code": 1,
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 0.002
+  "elapsed_seconds": 0.003
 }
