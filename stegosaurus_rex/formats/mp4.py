@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import base64
 import datetime
+import hashlib
+import io
 import json
 import math
 import os
 import re
 import struct
+import zipfile
 from typing import Optional
 
 from .. import utils
@@ -750,6 +753,73 @@ def analyze(ctx, identifications=None):
                             _scan_blob_bytes(ctx, payload, f"mp4-{b.type.decode()}-{b.offset}",
                                              source_offset=b.offset, carrier=carrier,
                                              rule_id="MP4-010")
+                        # ZIP-in-MP4 polyglot upgrade (red family
+                        # mp4-zip-polyglot-01 / SteganographierGUI mechanism):
+                        # a complete ZIP archive inside a padding box is
+                        # anomalous by construction (free/skip boxes are
+                        # padding; players skip them by declared size).  The
+                        # ZIP may carry an STGS container (sha256-verifiable);
+                        # the container is usually DEFLATE-compressed inside
+                        # the archive, so raw magic scanning cannot see it —
+                        # the archive must be opened and its entries read.
+                        zres = find_zip_in(payload)
+                        if zres is not None:
+                            zblob, zf = zres
+                            try:
+                                names = zf.namelist()
+                            except (zipfile.BadZipFile, RuntimeError):
+                                names = []
+                            verified = None
+                            for nm in names[:64]:
+                                try:
+                                    entry = zf.read(nm)
+                                except (zipfile.BadZipFile, RuntimeError,
+                                        KeyError, OSError):
+                                    continue
+                                p = utils.stgs_container(entry)
+                                if p is not None:
+                                    verified = (nm, p)
+                                    break
+                            if verified is not None:
+                                nm, p = verified
+                                digest = hashlib.sha256(p).hexdigest()
+                                ctx.finding(
+                                    "MP4-010", "MEDIUM",
+                                    f"sha256-verified STGS stego container inside a "
+                                    f"ZIP embedded in the MP4 '{b.type.decode()}' box "
+                                    f"({len(p)} payload bytes; polyglot channel — "
+                                    f"players skip the box by declared size)",
+                                    confidence="HIGH", category="stego", carrier=carrier,
+                                    evidence={"offsets": [b.offset, b.end],
+                                              "zip_bytes": len(zblob),
+                                              "zip_entries": names[:8],
+                                              "container_entry": nm,
+                                              "payload_bytes": len(p),
+                                              "payload_sha256": digest},
+                                    details={"tier": "verified-container",
+                                             "note": "ZIP archive opened from the "
+                                                     "box payload; sha256-verified "
+                                                     "STGS container read from its "
+                                                     "entries (DEFLATE-safe)"})
+                                art = ctx.save_artifact(
+                                    "mp4_zip_stgs.bin", p, "stego-payload",
+                                    "STGS payload from ZIP embedded in MP4 padding box")
+                                if art:
+                                    ctx.recurse(p, label=os.path.basename(art),
+                                                edge="mp4:free-box-zip")
+                            elif names:
+                                ctx.finding(
+                                    "MP4-010", "MEDIUM",
+                                    f"ZIP archive structure inside MP4 "
+                                    f"'{b.type.decode()}' box ({len(zblob)} bytes, "
+                                    f"{len(names)} entries; no verified container — "
+                                    f"polyglot channel)",
+                                    confidence="MEDIUM", category="structure",
+                                    carrier=carrier,
+                                    evidence={"offsets": [b.offset, b.end],
+                                              "zip_bytes": len(zblob),
+                                              "zip_entries": names[:8]},
+                                    details={"tier": "zip-structure"})
                 elif b.type == b"moov":
                     meta_area = bytes(data[b.body_offset:b.end])
                     _scan_metadata_strings(ctx, meta_area, b.body_offset, carrier)
@@ -991,6 +1061,35 @@ def _scan_metadata_strings(ctx, area: bytes, base_offset: int, carrier: str):
                         break
     except Exception:
         pass
+
+
+def find_zip_in(data: bytes):
+    """Locate a ZIP archive embedded in `data` (polyglot embed).
+
+    Scans for the EOCD signature, derives the ZIP start from the
+    central-directory offset (raw-embed polyglots keep standard relative
+    offsets — red family mp4-zip-polyglot-01), and validates with zipfile.
+    Returns (zip_bytes, ZipFile) or None.  Module-level so unit tests can
+    exercise it without a carrier.
+    """
+    i = data.rfind(b"PK\x05\x06")
+    tries = 0
+    while i >= 0 and tries < 4:
+        tries += 1
+        if i + 22 <= len(data):
+            (cd_size,) = struct.unpack_from("<I", data, i + 12)
+            (cd_off,) = struct.unpack_from("<I", data, i + 16)
+            zip_start = i - (cd_off + cd_size)
+            if 0 <= zip_start:
+                blob = data[zip_start:i + 22]
+                try:
+                    zf = zipfile.ZipFile(io.BytesIO(blob))
+                    if zf.namelist():
+                        return blob, zf
+                except (zipfile.BadZipFile, RuntimeError, ValueError):
+                    pass
+        i = data.rfind(b"PK\x05\x06", 0, i)
+    return None
 
 
 def _scan_blob_bytes(ctx, blob: bytes, label: str, source_offset: int, carrier: str,

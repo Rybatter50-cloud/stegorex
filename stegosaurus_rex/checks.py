@@ -68,6 +68,21 @@ _c("MP4-SAMPLES", "mp4", "mp4", "AVC/HEVC sample extraction (avcC/hvcC, stsz/sts
 _c("MP4-EDITS", "mp4", "mp4", "Edit-list (elst) and timing anomalies")
 _c("MP4-FFPROBE", "mp4", "mp4", "Optional ffprobe cross-check")
 _c("MP4-VIDEO-FRAMES", "video", "mp4", "Optional ffmpeg per-frame entropy/residual outlier battery + mandatory AI video probe")
+# MP4-0xx detail IDs emitted by formats/mp4.py (registered 2026-12-23 — they
+# were emitted but missing from --list-checks; plan §2 0.4 requires every ID
+# registered).  MP4-003 is unused (reserved).
+_c("MP4-001", "mp4", "mp4", "Structure anomalies: missing ftyp, box-tree size arithmetic errors")
+_c("MP4-002", "mp4", "mp4", "Unknown/uncommon top-level box types")
+_c("MP4-004", "mp4", "mp4", "Duplicate top-level boxes")
+_c("MP4-005", "mp4", "mp4", "uuid boxes: known-UUID fingerprinting and unknown-UUID payload notes")
+_c("MP4-006", "mp4", "mp4", "creation_time/modification_time epoch and range anomalies")
+_c("MP4-009", "mp4", "mp4", "Trailing data after the last valid top-level box")
+_c("MP4-010", "mp4", "mp4", "Non-zero data in free/skip padding boxes; ZIP-in-box polyglot tiers (sha256-verified STGS container -> MEDIUM/HIGH; ZIP structure without verified container -> MEDIUM)")
+_c("MP4-011", "mp4", "mp4", "Base64-like metadata strings and decode chains")
+_c("MP4-012", "mp4", "mp4", "Container-shape fingerprint (YouTube/Google transcode pipeline)")
+_c("MP4-013", "mp4", "mp4", "ffprobe metadata tags carrying base64 blobs / decode chains")
+_c("MP4-014", "mp4", "mp4", "Edit-list anomalies (empty/negative media_time entries)")
+_c("MP4-015", "mp4", "mp4", "Non-A/V tracks and chapter lists (hiding census)")
 _c("IMG-GIF-FRAMES", "gif", "images", "GIF per-frame LSB outlier analysis (single-frame payload among decoys)")
 _c("IMG-JPEG-PROV-NOTE", "jpeg", "images", "JPEG blockiness ratio metric (double-compression / re-embedding note)")
 _c("NTFS-SLACK", "ntfs", "reghive", "NTFS slack-space coverage record (requires a full volume parser)")
