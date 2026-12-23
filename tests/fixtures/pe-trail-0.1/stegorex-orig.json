@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T15:18:04Z",
+  "input": {
+    "path": "/home/david/projects/stego/pe-sample-0.1.exe",
+    "size": 1024,
+    "hashes": {
+      "sha256": "1001c9264ae4376c7b1bbea2758f5c3c6b69c6daacda5b1951f743892f052df3",
+      "md5": "7558b9748d0b7a9578ac3b6a249751dc",
+      "sha1": "f9610a3ef6e46916a86596d9df7eb64eba90deec"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "pe",
+      "description": "Windows PE executable",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".exe",
+        "identified": [
+          "pe"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 3.6922,
+        "chi_square": 49057.5,
+        "serial_correlation": 0.7741,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 1024,
+        "structural_format": "pe"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 33,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "PE-STRUCT",
+      "carrier": "pe",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "machine": "0x8664",
+        "pe32_plus": true,
+        "sections": 1,
+        "num_data_dirs": 0,
+        "certificate_table_size": 0,
+        "last_section_end": 1024,
+        "file_size": 1024
+      }
+    },
+    {
+      "check_id": "PE-SECTIONS",
+      "carrier": "pe",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "sections": [
+          {
+            "name": ".text",
+            "virtual_size": 512,
+            "virtual_address": 4096,
+            "raw_size": 512,
+            "raw_ptr": 512,
+            "characteristics": 1610612768,
+            "entropy": 4.0
+          }
+        ],
+        "high_entropy": [],
+        "unusual_names": []
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.004
+}

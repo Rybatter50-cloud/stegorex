@@ -1,0 +1,1584 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T15:18:09Z",
+  "input": {
+    "path": "/home/david/projects/stego/pe-trail-0.1.exe",
+    "size": 40925,
+    "hashes": {
+      "sha256": "6b299ea1ff5ee8af4a0ebb2dfcfcc01871480e7ddbcb5c15496b4c7c2553051e",
+      "md5": "af0de314e2ba62c17f4457e4ef985006",
+      "sha1": "10933b17229a2d12a92a18e9b9ab2eaaffa2c0d7"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "pe",
+      "description": "Windows PE executable",
+      "confidence": "HIGH",
+      "offsets": [
+        0
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "TRIAGE-003",
+      "severity": "MEDIUM",
+      "confidence": "MEDIUM",
+      "title": "39,901 byte(s) of trailing data after pe end at offset 1024",
+      "category": "stego",
+      "evidence": {
+        "offsets": [
+          1024,
+          40925
+        ],
+        "size": 39901,
+        "entropy": 7.9438,
+        "hex": "5354475301000000b19b0000f3dd328b44878c637bd3e403c011a4acf65f077c",
+        "magic": null
+      },
+      "carrier": "any"
+    },
+    {
+      "rule_id": "TRIAGE-004",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "title": "Embedded pdf signature at offset 44 inside unknown content (39856 bytes carved)",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          44
+        ],
+        "format": "pdf",
+        "size": 39856,
+        "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44"
+      },
+      "carrier": "any",
+      "source_chain": [
+        "overlay:pe"
+      ]
+    },
+    {
+      "rule_id": "TRIAGE-001",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "title": "Extension claim mismatch: '.bin' but content is pdf",
+      "category": "structure",
+      "evidence": {
+        "claimed_extension": ".bin",
+        "expected_families": [
+          "pickle",
+          "unknown"
+        ],
+        "identified": [
+          "pdf"
+        ]
+      },
+      "carrier": "any",
+      "source_chain": [
+        "overlay:pe"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".exe",
+        "identified": [
+          "pe"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9285,
+        "chi_square": 5498.3,
+        "serial_correlation": 0.1379,
+        "windows": 10,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 1024,
+        "structural_format": "pe"
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 1,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 181,
+        "blob_candidates": 12,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 19491,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          },
+          {
+            "offset": 19491,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 19,
+            "preview": ""
+          },
+          {
+            "offset": 19880,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          },
+          {
+            "offset": 20365,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          },
+          {
+            "offset": 20470,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 27,
+            "preview": ""
+          },
+          {
+            "offset": 20526,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 33,
+            "preview": ""
+          },
+          {
+            "offset": 40825,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          },
+          {
+            "offset": 40825,
+            "chain": [
+              "hex"
+            ],
+            "magic": null,
+            "size": 16,
+            "preview": ""
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "PE-STRUCT",
+      "carrier": "pe",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "machine": "0x8664",
+        "pe32_plus": true,
+        "sections": 1,
+        "num_data_dirs": 0,
+        "certificate_table_size": 0,
+        "last_section_end": 1024,
+        "file_size": 40925
+      }
+    },
+    {
+      "check_id": "PE-SECTIONS",
+      "carrier": "pe",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "sections": [
+          {
+            "name": ".text",
+            "virtual_size": 512,
+            "virtual_address": 4096,
+            "raw_size": 512,
+            "raw_ptr": 512,
+            "characteristics": 1610612768,
+            "entropy": 4.0
+          }
+        ],
+        "high_entropy": [],
+        "unusual_names": []
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".bin",
+        "identified": [
+          "unknown"
+        ]
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9438,
+        "chi_square": 4016.3,
+        "serial_correlation": 0.1016,
+        "windows": 10,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 1,
+        "carved": [
+          {
+            "offset": 44,
+            "format": "pdf",
+            "size": 39856,
+            "sha256": "c09d655863af4d8e"
+          }
+        ]
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 148,
+        "blob_candidates": 12,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 18467,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          },
+          {
+            "offset": 18467,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 19,
+            "preview": ""
+          },
+          {
+            "offset": 18856,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          },
+          {
+            "offset": 19341,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          },
+          {
+            "offset": 19446,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 27,
+            "preview": ""
+          },
+          {
+            "offset": 19502,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 33,
+            "preview": ""
+          },
+          {
+            "offset": 39801,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          },
+          {
+            "offset": 39801,
+            "chain": [
+              "hex"
+            ],
+            "magic": null,
+            "size": 16,
+            "preview": ""
+          }
+        ]
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "UNKNOWN-TRIAGE",
+      "carrier": "unknown",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "note": "opaque content: triage-only coverage"
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".bin",
+        "identified": [
+          "pdf"
+        ]
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9437,
+        "chi_square": 4020.8,
+        "serial_correlation": 0.1017,
+        "windows": 10,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 39856,
+        "structural_format": "pdf"
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 148,
+        "blob_candidates": 12,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 18423,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          },
+          {
+            "offset": 18423,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 19,
+            "preview": ""
+          },
+          {
+            "offset": 18812,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          },
+          {
+            "offset": 19297,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          },
+          {
+            "offset": 19402,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 27,
+            "preview": ""
+          },
+          {
+            "offset": 19458,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 33,
+            "preview": ""
+          },
+          {
+            "offset": 39757,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          },
+          {
+            "offset": 39757,
+            "chain": [
+              "hex"
+            ],
+            "magic": null,
+            "size": 16,
+            "preview": ""
+          }
+        ]
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 21,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:MIMEType",
+          "PDF:Author",
+          "PDF:CreateDate",
+          "PDF:Creator",
+          "PDF:Linearized",
+          "PDF:ModifyDate",
+          "PDF:PDFVersion",
+          "PDF:PageCount",
+          "PDF:Producer",
+          "PDF:Title",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "PDF-STRUCT",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "version": "1.3",
+        "eof_markers": 1,
+        "objects": 27,
+        "size": 39856
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "PDF-STREAMS",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "streams_seen": 9,
+        "streams_decoded": 9,
+        "js_indicators": [],
+        "embedded_indicators": []
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "PDF-JS",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "js_indicators": []
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "PDF-EMBED",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "embedded_indicators": 0
+      },
+      "scope": "carved:overlay_pe_1024.bin"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:overlay_pe_1024.bin"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/overlay_pe_1024.bin",
+      "kind": "overlay",
+      "size": 39901,
+      "sha256": "e6b3c95fa9d6709a049e3c3254d2738acdfdf1de4a7bc838235467dc66f3e557",
+      "description": "Trailing data after pe end",
+      "source_offset": 1024
+    },
+    {
+      "path": "artifacts/carved_44_pdf.bin",
+      "kind": "carved",
+      "size": 39856,
+      "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44",
+      "description": "Carved pdf at offset 44",
+      "source_offset": 44,
+      "scope": "carved:overlay_pe_1024.bin"
+    }
+  ],
+  "children": [
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.1.0",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-23T15:18:09Z",
+      "input": {
+        "path": "carved:overlay_pe_1024.bin",
+        "size": 39901,
+        "hashes": {
+          "sha256": "e6b3c95fa9d6709a049e3c3254d2738acdfdf1de4a7bc838235467dc66f3e557",
+          "md5": "33439f1343714b149919f9a7353454d2",
+          "sha1": "1c461ea1eeeb24976b883becc0177b1be66946b8"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "unknown",
+          "description": "Unrecognised binary content (entropy 7.94 bits/byte)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "rule_id": "TRIAGE-004",
+          "severity": "LOW",
+          "confidence": "MEDIUM",
+          "title": "Embedded pdf signature at offset 44 inside unknown content (39856 bytes carved)",
+          "category": "structure",
+          "evidence": {
+            "offsets": [
+              44
+            ],
+            "format": "pdf",
+            "size": 39856,
+            "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44"
+          },
+          "carrier": "any"
+        },
+        {
+          "rule_id": "TRIAGE-001",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "title": "Extension claim mismatch: '.bin' but content is pdf",
+          "category": "structure",
+          "evidence": {
+            "claimed_extension": ".bin",
+            "expected_families": [
+              "pickle",
+              "unknown"
+            ],
+            "identified": [
+              "pdf"
+            ]
+          },
+          "carrier": "any",
+          "source_chain": [
+            "overlay:pe",
+            "carve:pdf@44"
+          ]
+        }
+      ],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".bin",
+            "identified": [
+              "unknown"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 7.9438,
+            "chi_square": 4016.3,
+            "serial_correlation": 0.1016,
+            "windows": 10,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 1,
+            "carved": [
+              {
+                "offset": 44,
+                "format": "pdf",
+                "size": 39856,
+                "sha256": "c09d655863af4d8e"
+              }
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 148,
+            "blob_candidates": 12,
+            "hash_shaped_strings": 0,
+            "decoded": [
+              {
+                "offset": 18467,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 18,
+                "preview": ""
+              },
+              {
+                "offset": 18467,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 19,
+                "preview": ""
+              },
+              {
+                "offset": 18856,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 31,
+                "preview": ""
+              },
+              {
+                "offset": 19341,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 39,
+                "preview": ""
+              },
+              {
+                "offset": 19446,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 27,
+                "preview": ""
+              },
+              {
+                "offset": 19502,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 33,
+                "preview": ""
+              },
+              {
+                "offset": 39801,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 24,
+                "preview": ""
+              },
+              {
+                "offset": 39801,
+                "chain": [
+                  "hex"
+                ],
+                "magic": null,
+                "size": 16,
+                "preview": ""
+              }
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "UNKNOWN-TRIAGE",
+          "carrier": "unknown",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "note": "opaque content: triage-only coverage"
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        },
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".bin",
+            "identified": [
+              "pdf"
+            ]
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 7.9437,
+            "chi_square": 4020.8,
+            "serial_correlation": 0.1017,
+            "windows": 10,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": 39856,
+            "structural_format": "pdf"
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 148,
+            "blob_candidates": 12,
+            "hash_shaped_strings": 0,
+            "decoded": [
+              {
+                "offset": 18423,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 18,
+                "preview": ""
+              },
+              {
+                "offset": 18423,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 19,
+                "preview": ""
+              },
+              {
+                "offset": 18812,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 31,
+                "preview": ""
+              },
+              {
+                "offset": 19297,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 39,
+                "preview": ""
+              },
+              {
+                "offset": 19402,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 27,
+                "preview": ""
+              },
+              {
+                "offset": 19458,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 33,
+                "preview": ""
+              },
+              {
+                "offset": 39757,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 24,
+                "preview": ""
+              },
+              {
+                "offset": 39757,
+                "chain": [
+                  "hex"
+                ],
+                "magic": null,
+                "size": 16,
+                "preview": ""
+              }
+            ]
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "tag_count": 21,
+            "long_or_blob_tags": {},
+            "decoded_blobs": 0,
+            "tag_names": [
+              "ExifTool:ExifToolVersion",
+              "File:FileType",
+              "File:FileTypeExtension",
+              "File:MIMEType",
+              "PDF:Author",
+              "PDF:CreateDate",
+              "PDF:Creator",
+              "PDF:Linearized",
+              "PDF:ModifyDate",
+              "PDF:PDFVersion",
+              "PDF:PageCount",
+              "PDF:Producer",
+              "PDF:Title",
+              "SourceFile",
+              "System:Directory",
+              "System:FileAccessDate",
+              "System:FileInodeChangeDate",
+              "System:FileModifyDate",
+              "System:FileName",
+              "System:FilePermissions",
+              "System:FileSize"
+            ]
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "PDF-STRUCT",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "version": "1.3",
+            "eof_markers": 1,
+            "objects": 27,
+            "size": 39856
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "PDF-STREAMS",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "streams_seen": 9,
+            "streams_decoded": 9,
+            "js_indicators": [],
+            "embedded_indicators": []
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "PDF-JS",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "js_indicators": []
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "PDF-EMBED",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "embedded_indicators": 0
+          },
+          "scope": "carved:carved_44_pdf.bin"
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier",
+          "scope": "carved:carved_44_pdf.bin"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "artifacts/carved_44_pdf.bin",
+          "kind": "carved",
+          "size": 39856,
+          "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44",
+          "description": "Carved pdf at offset 44",
+          "source_offset": 44
+        }
+      ],
+      "children": [
+        {
+          "schema_version": "1.1",
+          "tool_version": "1.1.0",
+          "ruleset_version": "1.0.0",
+          "registry_version": "1.0.0",
+          "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+          "generated_at": "2026-12-23T15:18:09Z",
+          "input": {
+            "path": "carved:carved_44_pdf.bin",
+            "size": 39856,
+            "hashes": {
+              "sha256": "c09d655863af4d8ef21f82837bfefa9e545ae44ab7d739034e831b03bed30b44",
+              "md5": "8312abb935da934b5baba94e5961c074",
+              "sha1": "a160bb76ccc6f188c38b6d19c9758410a82c2443"
+            }
+          },
+          "options": {
+            "max_bytes": 268435456,
+            "timeout": 300.0,
+            "recursion_depth": 3,
+            "max_carved_bytes": 67108864,
+            "stat_threshold": 0.1,
+            "strict_coverage": false,
+            "markers": [],
+            "modules": null,
+            "skip_modules": [],
+            "disabled_checks": [],
+            "cover": null,
+            "reference_corpus": null,
+            "gpu": false,
+            "ai_probe_model": null
+          },
+          "identifications": [
+            {
+              "format_id": "pdf",
+              "description": "PDF document",
+              "confidence": "HIGH",
+              "offsets": [
+                0
+              ]
+            }
+          ],
+          "findings": [
+            {
+              "rule_id": "TRIAGE-001",
+              "severity": "LOW",
+              "confidence": "HIGH",
+              "title": "Extension claim mismatch: '.bin' but content is pdf",
+              "category": "structure",
+              "evidence": {
+                "claimed_extension": ".bin",
+                "expected_families": [
+                  "pickle",
+                  "unknown"
+                ],
+                "identified": [
+                  "pdf"
+                ]
+              },
+              "carrier": "any"
+            }
+          ],
+          "coverage": [
+            {
+              "check_id": "TRIAGE-IDENTITY",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "claimed_extension": ".bin",
+                "identified": [
+                  "pdf"
+                ]
+              }
+            },
+            {
+              "check_id": "TRIAGE-ENTROPY",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "global_entropy": 7.9437,
+                "chi_square": 4020.8,
+                "serial_correlation": 0.1017,
+                "windows": 10,
+                "high_entropy_spike_windows": 0,
+                "valley_windows": 0
+              }
+            },
+            {
+              "check_id": "TRIAGE-OVERLAY",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "structural_end": 39856,
+                "structural_format": "pdf"
+              }
+            },
+            {
+              "check_id": "TRIAGE-CARVE",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "hits": 0,
+                "carved": []
+              }
+            },
+            {
+              "check_id": "TRIAGE-BLOB",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "strings": 148,
+                "blob_candidates": 12,
+                "hash_shaped_strings": 0,
+                "decoded": [
+                  {
+                    "offset": 18423,
+                    "chain": [
+                      "base64"
+                    ],
+                    "magic": null,
+                    "size": 18,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 18423,
+                    "chain": [
+                      "base85"
+                    ],
+                    "magic": null,
+                    "size": 19,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 18812,
+                    "chain": [
+                      "base85"
+                    ],
+                    "magic": null,
+                    "size": 31,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 19297,
+                    "chain": [
+                      "base64"
+                    ],
+                    "magic": null,
+                    "size": 39,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 19402,
+                    "chain": [
+                      "base64"
+                    ],
+                    "magic": null,
+                    "size": 27,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 19458,
+                    "chain": [
+                      "base64"
+                    ],
+                    "magic": null,
+                    "size": 33,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 39757,
+                    "chain": [
+                      "base64"
+                    ],
+                    "magic": null,
+                    "size": 24,
+                    "preview": ""
+                  },
+                  {
+                    "offset": 39757,
+                    "chain": [
+                      "hex"
+                    ],
+                    "magic": null,
+                    "size": 16,
+                    "preview": ""
+                  }
+                ]
+              }
+            },
+            {
+              "check_id": "TRIAGE-HASHINTEL",
+              "carrier": "any",
+              "status": "n/a",
+              "partial": false,
+              "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+            },
+            {
+              "check_id": "TRIAGE-METADATA",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "tag_count": 21,
+                "long_or_blob_tags": {},
+                "decoded_blobs": 0,
+                "tag_names": [
+                  "ExifTool:ExifToolVersion",
+                  "File:FileType",
+                  "File:FileTypeExtension",
+                  "File:MIMEType",
+                  "PDF:Author",
+                  "PDF:CreateDate",
+                  "PDF:Creator",
+                  "PDF:Linearized",
+                  "PDF:ModifyDate",
+                  "PDF:PDFVersion",
+                  "PDF:PageCount",
+                  "PDF:Producer",
+                  "PDF:Title",
+                  "SourceFile",
+                  "System:Directory",
+                  "System:FileAccessDate",
+                  "System:FileInodeChangeDate",
+                  "System:FileModifyDate",
+                  "System:FileName",
+                  "System:FilePermissions",
+                  "System:FileSize"
+                ]
+              }
+            },
+            {
+              "check_id": "TRIAGE-PADDING",
+              "carrier": "any",
+              "status": "ran",
+              "partial": false
+            },
+            {
+              "check_id": "PDF-STRUCT",
+              "carrier": "pdf",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "version": "1.3",
+                "eof_markers": 1,
+                "objects": 27,
+                "size": 39856
+              }
+            },
+            {
+              "check_id": "PDF-STREAMS",
+              "carrier": "pdf",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "streams_seen": 9,
+                "streams_decoded": 9,
+                "js_indicators": [],
+                "embedded_indicators": []
+              }
+            },
+            {
+              "check_id": "PDF-JS",
+              "carrier": "pdf",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "js_indicators": []
+              }
+            },
+            {
+              "check_id": "PDF-EMBED",
+              "carrier": "pdf",
+              "status": "ran",
+              "partial": false,
+              "details": {
+                "embedded_indicators": 0
+              }
+            },
+            {
+              "check_id": "AI-CARRIER-NA",
+              "carrier": "other",
+              "status": "n/a",
+              "partial": false,
+              "reason": "no known AI encoder class in scope for this carrier"
+            }
+          ],
+          "artifacts": [],
+          "children": [],
+          "verdict": "ANOMALOUS",
+          "verdict_summary": "unclear",
+          "exit_code": 1,
+          "errors": [],
+          "elapsed_seconds": 0.137,
+          "origin": {
+            "source": "carved:overlay_pe_1024.bin",
+            "chain": [
+              "overlay:pe",
+              "carve:pdf@44"
+            ],
+            "offset": 44,
+            "depth": 2,
+            "label": "carved_44_pdf.bin"
+          }
+        }
+      ],
+      "verdict": "ANOMALOUS",
+      "verdict_summary": "unclear",
+      "exit_code": 1,
+      "errors": [],
+      "elapsed_seconds": 0.262,
+      "origin": {
+        "source": "/home/david/projects/stego/pe-trail-0.1.exe",
+        "chain": [
+          "overlay:pe"
+        ],
+        "offset": 1024,
+        "depth": 1,
+        "label": "overlay_pe_1024.bin"
+      }
+    }
+  ],
+  "verdict": "SUSPECTED-STEGO",
+  "verdict_summary": "found",
+  "exit_code": 2,
+  "errors": [],
+  "elapsed_seconds": 0.276
+}
