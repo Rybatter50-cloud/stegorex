@@ -1,0 +1,925 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:36:39Z",
+  "input": {
+    "path": "/home/david/projects/stego/eml-hidden-0.1.eml",
+    "size": 54398,
+    "hashes": {
+      "sha256": "464a2154ea0073036e159bf9fd22260bc0707d536ee8496d64fda26e95400638",
+      "md5": "38c73b3ac2cfbf86d02fe4fdf3c77ac8",
+      "sha1": "fc5b01950157f4fcb664e8b46423a266f4ae2a57"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "eml",
+      "description": "Email message (EML/RFC 5322 headers)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ],
+      "mime": "message/rfc822"
+    },
+    {
+      "format_id": "text",
+      "description": "Plain text (UTF-8/UTF-16/latin-1)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ],
+      "mime": "text/plain"
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".eml",
+        "identified": [
+          "eml",
+          "text"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 6.0309,
+        "chi_square": 160416.9,
+        "serial_correlation": 0.0109,
+        "windows": 14,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 714,
+        "blob_candidates": 64,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 467,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 544,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": "�\n5 0 obj\n<</Length 6 0 R/Filter /FlateDecode>>\nstream\nx�"
+          },
+          {
+            "offset": 621,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 698,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 775,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 852,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 929,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1006,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1083,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1160,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1237,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1314,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1391,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1468,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1468,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 1545,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1622,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1699,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1776,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1853,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 1930,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2007,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2007,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 2084,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2161,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2238,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2315,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2392,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2392,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 2469,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2469,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 2546,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2623,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2700,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2777,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2777,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 2854,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 2931,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3008,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3085,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3162,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3239,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3239,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 3316,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3393,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3470,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3547,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3624,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3701,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3778,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3855,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3855,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 3932,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 3932,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 4009,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4086,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4086,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 4163,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4163,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 4240,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4240,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 4317,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4394,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4471,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4548,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4625,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4702,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4779,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4856,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 4933,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 5010,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 5087,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 5164,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 5164,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          },
+          {
+            "offset": 5241,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 5318,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 57,
+            "preview": ""
+          },
+          {
+            "offset": 5318,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 60,
+            "preview": ""
+          }
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 16,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:LineCount",
+          "File:MIMEEncoding",
+          "File:MIMEType",
+          "File:Newlines",
+          "File:WordCount",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "EMAIL-CHECKS",
+      "carrier": "email",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "messages": 1,
+        "parts": 3
+      }
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 54398,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      }
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 718,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 718,
+        "cr": 0
+      }
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "n/a",
+      "partial": false,
+      "reason": "text does not look like HTML/XML markup",
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      }
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.214
+}

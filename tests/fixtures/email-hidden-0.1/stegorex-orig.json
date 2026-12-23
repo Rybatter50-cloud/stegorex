@@ -1,0 +1,231 @@
+{
+  "schema_version": "1.1",
+  "tool_version": "1.1.0",
+  "ruleset_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+  "generated_at": "2026-12-23T06:36:38Z",
+  "input": {
+    "path": "/home/david/projects/stego/eml-sample-0.1.eml",
+    "size": 395,
+    "hashes": {
+      "sha256": "043e485ff0a010cdbc3c0d08427ea98b8335f2b4e5f425597f76a42ba7ad8214",
+      "md5": "3c2ca548a80d53456f7788628dd24b37",
+      "sha1": "122460957a84943afff62508a248ed4d3c861a4c"
+    },
+    "workfile_mode": "copy"
+  },
+  "options": {
+    "max_bytes": 268435456,
+    "timeout": 300.0,
+    "recursion_depth": 3,
+    "max_carved_bytes": 67108864,
+    "stat_threshold": 0.1,
+    "strict_coverage": false,
+    "markers": [],
+    "modules": null,
+    "skip_modules": [],
+    "disabled_checks": [],
+    "cover": null,
+    "reference_corpus": null,
+    "gpu": false,
+    "ai_probe_model": null
+  },
+  "identifications": [
+    {
+      "format_id": "eml",
+      "description": "Email message (EML/RFC 5322 headers)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ],
+      "mime": "message/rfc822"
+    },
+    {
+      "format_id": "text",
+      "description": "Plain text (UTF-8/UTF-16/latin-1)",
+      "confidence": "MEDIUM",
+      "offsets": [
+        0
+      ],
+      "mime": "text/plain"
+    }
+  ],
+  "findings": [],
+  "coverage": [
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".eml",
+        "identified": [
+          "eml",
+          "text"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 5.0013,
+        "chi_square": 3979.0,
+        "serial_correlation": 0.3547,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      }
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      }
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 11,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      }
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 16,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:LineCount",
+          "File:MIMEEncoding",
+          "File:MIMEType",
+          "File:Newlines",
+          "File:WordCount",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      }
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false
+    },
+    {
+      "check_id": "EMAIL-CHECKS",
+      "carrier": "email",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "messages": 1,
+        "parts": 2
+      }
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 395,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      }
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 13,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 13,
+        "cr": 0
+      }
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "n/a",
+      "partial": false,
+      "reason": "text does not look like HTML/XML markup",
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      }
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      }
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier"
+    }
+  ],
+  "artifacts": [],
+  "children": [],
+  "verdict": "CLEAN",
+  "verdict_summary": "not-found",
+  "exit_code": 0,
+  "errors": [],
+  "elapsed_seconds": 0.124
+}
