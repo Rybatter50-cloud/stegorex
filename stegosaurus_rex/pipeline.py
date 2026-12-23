@@ -14,6 +14,7 @@ import time
 from typing import Optional
 
 from . import TOOL_VERSION, SCHEMA_VERSION, RULESET_VERSION, checks as C
+from . import fetch
 from . import identify as I
 from . import utils
 from . import triage as T
@@ -188,8 +189,17 @@ class Analyzer:
     def analyze_path(self, path: str) -> dict:
         t0 = time.monotonic()
         generated_at = utils.now_iso()
+        target = path
+        url_meta = None
+        if fetch.is_url(path):
+            try:
+                path, url_meta = fetch.resolve(path, self.options.timeout)
+            except Exception as exc:  # noqa: BLE001 - download failure => operational error
+                return self._error_report(target,
+                                          f"download failed ({type(exc).__name__}: {exc})",
+                                          t0, generated_at)
         path = os.path.abspath(path)
-        display_path = path
+        display_path = target if url_meta else path
         errors = []
         report = None
         workdir = None
@@ -246,11 +256,16 @@ class Analyzer:
                     data = fh.read(self.options.max_bytes)
             ctx = AnalysisContext(self, display_path, data, size, before, self.options,
                                   workdir, depth=0, chain=[], origin="input",
-                                  declared_name=os.path.basename(path))
+                                  declared_name=fetch.display_name(target))
             self._run(ctx)
             report = self._finalize(ctx, operational_error=False, generated_at=generated_at)
             report["input"]["path"] = display_path
             report["input"]["workfile_mode"] = workfile_mode
+            if url_meta:
+                report["input"]["source_url"] = url_meta["source_url"]
+                if url_meta.get("http_status") is not None:
+                    report["input"]["http_status"] = url_meta["http_status"]
+                report["input"]["downloaded_bytes"] = url_meta["bytes"]
             # Forensic hygiene: hash the original again; never mutated by us.
             after = utils.hash_file_stream(path)
             if after["sha256"] != before["sha256"]:
@@ -292,6 +307,11 @@ class Analyzer:
             self.workfile_path = None
             if workdir and not self.keep_workdir:
                 shutil.rmtree(workdir, ignore_errors=True)
+            if url_meta and url_meta.get("temp"):
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
         report["elapsed_seconds"] = round(time.monotonic() - t0, 3)
         if not self.keep_workdir:
             report.pop("workdir", None)

@@ -133,12 +133,12 @@ def _progress_enabled(args) -> bool:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="stegorex",
-        description="Stegosaurus Rex — exhaustive steganographic analysis of any file "
-                    "(reviewed-plan rev 18 implementation).",
+        description="Stegosaurus Rex — exhaustive steganographic analysis of any file.",
         epilog="Exit codes: 0 clean/INFO-only, 1 any LOW+, 2 any MEDIUM+, 3 any HIGH, "
                "4 operational error / ERROR-INCOMPLETE.",
     )
-    p.add_argument("targets", nargs="*", help="file(s) or directory(ies) to analyse")
+    p.add_argument("targets", nargs="*",
+                   help="file(s), directory(ies), or URL(s) (http/https/file) to analyse")
     p.add_argument("--version", action="version", version=f"{TOOL_NAME} {TOOL_VERSION}")
     p.add_argument("--list-checks", action="store_true",
                    help="list all registered checks/rules and exit")

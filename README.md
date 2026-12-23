@@ -73,6 +73,10 @@ without running them).  After installing, ensure pipx's bin dir (usually
 # where to collect them, where the full report is)
 stegorex suspect.mp4
 
+# remote target — downloaded to a private temp file, then scanned exactly
+# like a local file (http/https/file URLs; failures are operational errors)
+stegorex https://example.org/suspect.mp4
+
 # collect the sha256-verified extracted items + the full report in one place
 stegorex --output-dir ./results suspect.mp4     # report.* + results/artifacts/
 stegorex --export-dir ./found suspect.mp4       # verified files only
