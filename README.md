@@ -1,21 +1,13 @@
 # Stegosaurus Rex (stegosaurus-rex)
 
-**Exhaustive steganographic analysis of any file** — implementation of
-`reviewed-plan.md` rev 18 (2026-12-21) and `ai-file-scan-plan.md` rev 3.11
-(2026-12-22; AI model artifacts, latent-vector channels, and the
-red-team-driven detection program).
+**Exhaustive steganographic analysis of any file.**
 
-Stegosaurus Rex identifies content by magic bytes and structure (never by filename),
-runs file-agnostic triage, dispatches every format module that applies
-(polyglot-aware), recursively analyses carved/embedded artifacts, adjudicates
-findings against a versioned known-benign/known-attack registry, and emits a
-graded report with mandatory coverage records.  The flagship module is
-**custom SEI injection detection in H.264 bitstreams** (§5 of the plan).
-
-> Renamed from `stegosaurus` to `stegosaurus-rex` (package `stegosaurus_rex`,
-> CLI `stegorex`) to avoid collision with existing GitHub projects of the same name.
-
-`plan.md` and `reviewed-plan.md` are left untouched.
+Stegosaurus Rex identifies content by magic bytes and structure (never by
+filename), runs file-agnostic triage, dispatches every format module that
+applies (polyglot-aware), recursively analyses carved/embedded artifacts,
+adjudicates findings against a versioned known-benign/known-attack registry,
+and emits a graded report with mandatory coverage records.  Its flagship
+module is **custom SEI injection detection in H.264 bitstreams**.
 
 ---
 
@@ -24,11 +16,8 @@ graded report with mandatory coverage records.  The flagship module is
 Requires Python ≥ 3.10 and [pipx](https://pipx.pypa.io) (`python3 -m pip install --user pipx`).
 
 ```sh
-# from a checkout (until published on PyPI):
-./install.sh --source .
-
-# once published on PyPI:
-./install.sh                       # installs 'stegosaurus-rex[tui]' + optional native tools
+./install.sh                 # installs 'stegosaurus-rex[tui]' + optional native tools
+./install.sh --source .      # from a local checkout instead of PyPI
 ```
 
 `install.sh` installs the CLI into an isolated pipx venv and, unless you pass
@@ -39,8 +28,7 @@ checks are simply reported as unavailable — so a partial install still works.
 
 Other flags: `--cli-only` (skip the TUI extra), `--dry-run` (print commands
 without running them).  After installing, ensure pipx's bin dir (usually
-`~/.local/bin`) is on your `PATH`, then use `stegorex` directly instead of
-`./stegorex` in the examples below.
+`~/.local/bin`) is on your `PATH`.
 
 ---
 
@@ -49,36 +37,36 @@ without running them).  After installing, ensure pipx's bin dir (usually
 ```sh
 # single file — prints a concise human summary (status, verified extractions,
 # where to collect them, where the full report is)
-./stegorex suspect.mp4
+stegorex suspect.mp4
 
 # collect the sha256-verified extracted items + the full report in one place
-./stegorex --output-dir ./results suspect.mp4     # report.* + results/artifacts/
-./stegorex --export-dir ./found suspect.mp4       # verified files only
+stegorex --output-dir ./results suspect.mp4     # report.* + results/artifacts/
+stegorex --export-dir ./found suspect.mp4       # verified files only
 
 # see the full forensic text dump on the console instead of the summary
-./stegorex --verbose suspect.mp4
+stegorex --verbose suspect.mp4
 
 # machine JSON (use '-' for stdout), SARIF for CI
-./stegorex --json report.json --sarif report.sarif suspect.mp4
+stegorex --json report.json --sarif report.sarif suspect.mp4
 
 # batch: directory (or several files) — per-file isolated workers, aggregate report
-./stegorex --json batch.json corpus_dir/
+stegorex --json batch.json corpus_dir/
 
 # pick a statistical fusion threshold (default 0.10, corpus-calibrated; 0.25 FP-priority, 0.05 FN-priority)
-./stegorex --threshold 0.15 image.png
+stegorex --threshold 0.15 image.png
 
 # user marker regexes are highlighted/escalated across all modules
-./stegorex --marker 'ANU\{[^}]+\}' challenge.bin
+stegorex --marker 'ANU\{[^}]+\}' challenge.bin
 
 # keep artifacts and the private workdir
-./stegorex --workdir ./work --json report.json suspect.png
+stegorex --workdir ./work --json report.json suspect.png
 
 # compare against a claimed-clean cover, or give a benign reference corpus
-./stegorex --cover original.wav suspect.wav
-./stegorex --reference-corpus ./benign_samples suspect.h264
+stegorex --cover original.wav suspect.wav
+stegorex --reference-corpus ./benign_samples suspect.h264
 
 # list every registered check / rule ID
-./stegorex --list-checks
+stegorex --list-checks
 ```
 
 Requirements: Python 3.10+, `numpy` and `scipy` (analysis core).
@@ -130,10 +118,10 @@ path uses, and watch progress, verdicts, and system telemetry live.
 # requires the optional 'tui' extra (textual + psutil)
 pip install 'stegosaurus-rex[tui]'
 
-./stegorex tui                          # launch the picker
-./stegorex tui corpus_dir/ suspect.mp4  # seed the picker with targets
-./stegorex tui --output-dir ./reports --tui-concurrency 4 corpus_dir/
-./stegorex tui --keep-workdir corpus_dir/  # retain each job's full workdir
+stegorex tui                          # launch the picker
+stegorex tui corpus_dir/ suspect.mp4  # seed the picker with targets
+stegorex tui --output-dir ./reports --tui-concurrency 4 corpus_dir/
+stegorex tui --keep-workdir corpus_dir/  # retain each job's full workdir
 ```
 
 Keys (picker): `a` select all, `i` invert, `b` browse (a directory browser —
@@ -181,7 +169,7 @@ stripping / lossy re-encoding can destroy payloads).
 
 Every report contains a mandatory `coverage` list.  Regular checks emit
 `ran | skipped | unavailable | n/a`; the mandatory AI-encoding attempt
-(Principle 7) emits `attempted | positive | negative | n/a | unavailable` with
+emits `attempted | positive | negative | n/a | unavailable` with
 a `partial` flag (true = statistical/fingerprint battery only, no learned
 detector).  See `stegosaurus_rex/checks.py` for every declared check.
 
@@ -190,7 +178,7 @@ detector).  See `stegosaurus_rex/checks.py` for every declared check.
 ## What is implemented
 
 Pipeline: **intake → identify → triage → dispatch → modules → recurse →
-adjudicate → report** (§3.1).
+adjudicate → report**.
 
 - **Intake / forensic hygiene** — working copy in a private (`0700`) workdir,
   target opened read-only, SHA-256/MD5/SHA-1 before and after (mismatch is an
@@ -198,17 +186,17 @@ adjudicate → report** (§3.1).
   streaming hashes, recursion depth/size/artifact caps.
 - **Content-first identification** — polyglot-aware magic/structural detection;
   extension-vs-content mismatch is a LOW finding.
-- **Triage (§4)** — entropy (global, chi-square, serial correlation, windowed
+- **Triage** — entropy (global, chi-square, serial correlation, windowed
   spikes/valleys), overlay/trailing data after every known structural EOF,
   validated embedded-signature carving with recursion, blob hunting
   (base64/base32/hex/base85 decode chains, single-byte XOR probes, hash-type
   identification, strings, user markers), padding/repetition anomalies,
   optional exiftool metadata adapter.
-- **H.264 / HEVC bitstream (§5)** — Annex-B and AVCC framing, full NAL
+- **H.264 / HEVC bitstreams** — Annex-B and AVCC framing, full NAL
   inventory, real SPS parsing (profile/level/resolution), spec-grade Annex-D SEI
   parser (0xFF continuation sizes, multi-message NALs, truncated tolerance,
   type-5 UUID, type-4, pic_timing, recovery_point, time_code 136, mastering
-  display 137, empty type-128 trailer, unknown types), and the complete §5.3
+  display 137, empty type-128 trailer, unknown types), and the full
   heuristic battery: UUID shape forensics (version/variant, fixed 14-byte
   prefix + varying tail), registry matching (x264, YouTube stamp namespace and
   known tails/serials, Microsoft/C2PA prefixes), payload structure
@@ -261,15 +249,14 @@ adjudicate → report** (§3.1).
   DNS-label tunnel heuristic, IP-ID/TTL header-field channel tests.
 - **Executables** — ELF/PE structure, section entropy, unusual sections,
   overlays; Mach-O header sanity.
-- **AI model artifacts / latent channels (§7/§8, P4.5 + ai-file-scan-plan)** —
+- **AI model artifacts / latent channels** —
   safetensors (header JSON, offset bounds/overlaps, dtype/metadata blobs,
   trailing data, tensor sampling, internal gap sweep `SAFETENSORS-006`), GGUF
   metadata/tensor-info walk + trailing data + float tensor sampling, ONNX
   protobuf walk/strings, NPY arrays, legacy pickle **static disassembly**
   (`pickletools.genops`, never executed — `PICKLE-00x`), and the `.npcap v1`
   format (magic/header/CRC32/packet census, tail-subspace Marchenko–Pastur /
-  Tracy–Widom edge test, QIM lattice, spectral tail).  On top of the original
-  plan (ai-file-scan-plan rev 3.x): canonical `_GGML_BLOCK` audit (IQ-series
+  Tracy–Widom edge test, QIM lattice, spectral tail).  Additional coverage: canonical `_GGML_BLOCK` audit (IQ-series
   included, real-file reconciled), quantization-grid consistency (`GGUF-003`),
   internal gap/padding sweep (`GGUF-004`), metadata & name anomalies incl.
   invisible-Unicode (`GGUF-005`), KV/tensor-table **ordering-channel decode**
@@ -277,32 +264,26 @@ adjudicate → report** (§3.1).
   **`MODEL-BITPLANE`** low-bit-plane carving forensics (float low-byte,
   bit-0 dispersed-embedding countermeasure, and Q-scale LSB planes;
   sha256-verified STGS container tier).  Carve findings inside tensor-data
-  regions are down-ranked with evidence retained, never suppressed (§7).
+  regions are down-ranked with evidence retained, never suppressed.
   Tensor detectors are **EXPERIMENTAL** and capped at MEDIUM.
-- **Polyglot / container channels (red-team program)** — PNG pixel-LSB plane
+- **Polyglot / container channels** — PNG pixel-LSB plane
   carve (`IMG-PNG-LSB-PLANE`) and trailing-DEFLATE tail scan
   (`IMG-PNG-009`); WAV PCM sample-LSB plane carve (`AUD-LSB-PLANE`); ZIP
   archives embedded in MP4 free/skip padding boxes opened and their entries
   sha256-verified (`MP4-010` ZIP tiers); sha256-verified STGS container
   upgrades in PNG text chunks (`IMG-PNG-005`), PDF streams (`PDF-001`), and
-  ZIP comments (`ZIP-008`).  Verified end-to-end against the private
-  `stegorex-red` encoder program's fixture library (all 11 registered
-  families detected at or above the MEDIUM gate, or carrying a signed GAP
-  acceptance).  The program's newest family — `gguf-qim-01`, an L2
-  coding-theoretic QIM channel on GGUF F32 weights (bounded distortion,
-  grid-quantized; the hardest class for statistics detectors) — is by
-  decision **not a detection family**: it is an evadability showcase,
-  demonstrating that we can develop novel encoding methods that evade
-  detection.  Planned demo (future work, not now): run the payload against
-  the top 6 stego-detection apps and against stegorex itself — all are
-  expected to fail to detect it — then round-trip the file (encode → test →
-  decode) to prove the novel-encoding capability.
+  ZIP comments (`ZIP-008`).  Verified end-to-end against a private
+  red-team encoder fixture library (all 11 registered families detected at
+  or above the MEDIUM gate, or carrying a signed GAP acceptance).  The
+  library's newest family — `gguf-qim-01`, an L2 coding-theoretic QIM
+  channel on GGUF F32 weights — is an evadability showcase rather than a
+  detection family: it demonstrates novel encodings that evade detection.
 - **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
   checks, hbin/cell walk, `sk` security-descriptor analysis,
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
   sk-stash dedup-defeat trailer detection, app-hive namespace hints; raw NTFS
   volume image scan for named `$DATA` alternate data streams.
-- **Registry (§6)** — data-driven bundled registry (`stegosaurus_rex/registry_data/
+- **Registry** — data-driven bundled registry (`stegosaurus_rex/registry_data/
   registry.json`) with explicit `match`/`action`/`severity_effect`/`provenance`
   and `review_by`; bidirectional demote / escalate / cap-severity; demotions cap
   severity, never erase findings.  User extensions via `--registry-extra`
@@ -310,7 +291,7 @@ adjudicate → report** (§3.1).
   detached Ed25519 signature against the pinned key
   (`stegosaurus_rex/registry_data/registry_pubkey.pem`), fails closed, and never
   blocks analysis.  `tools/sign_registry.py` creates signed envelopes.
-- **Reporting (§10)** — human text, versioned JSON (`schema_version 1.1`),
+- **Reporting** — human text, versioned JSON (`schema_version 1.1`),
   SARIF 2.1.0, normalized golden diffing (`--normalize-golden`), batch aggregate
   reports, artifacts (decoded blobs, overlays, repaired files, trailing data,
   extracted attachments) persisted under the workdir.
@@ -321,12 +302,11 @@ adjudicate → report** (§3.1).
 
 ```sh
 # sign a registry document with your Ed25519 private key PEM
-# (the workspace's development key is tools/registry-signing-key.pem)
 python3 tools/sign_registry.py stegosaurus_rex/registry_data/registry.json \
         /path/to/registry-signing-key.pem /tmp/registry-envelope.json
 
 # consume via stegorex (URL or file://)
-./stegorex --registry-update file:///tmp/registry-envelope.json suspect.mp4
+stegorex --registry-update file:///tmp/registry-envelope.json suspect.mp4
 ```
 
 A malformed or badly signed envelope is rejected and the bundled registry is
@@ -356,8 +336,8 @@ fixtures and NTFS ADS; AI coverage presence for every carrier class; malformed /
 truncated / fuzz-style inputs; deep-polyglot recursion bounds; batch mode;
 SARIF; golden normalization; symlink/unreadable paths; and the TUI surface.
 Red-team fixture A/B pairs (stegorex-red families) are archived under
-`tests/fixtures/` and used for acceptance runs (held-out rule: never for
-tuning).
+`tests/fixtures/` and used for acceptance runs (held out — never used
+for tuning).
 
 ---
 
@@ -375,8 +355,7 @@ tuning).
   supplied (`--ai-probe-model` for the image residual-feature model); coverage
   records always say so via `partial: true`.
 - Tensor-domain rules (spectral tail, QIM lattice, RMT bulk, `.npcap` edge)
-  follow `neuralese-stego-sspj` (probes, not security proofs; zero external
-  reproductions) and are capped at MEDIUM.
+  are statistical probes, not security proofs, and are capped at MEDIUM.
 - `--gpu` is an opt-in hint that adds `-hwaccel auto` to ffmpeg calls; CPU
   remains the default.
 - Steghide content detection requires `stegseek`/`steghide` (image and WAV
@@ -389,8 +368,7 @@ tuning).
   documented follow-up); OLE/CFB directory parsing is a
   light pass; NTFS slack space is not parsed; HEVC support covers SEI framing
   and the same heuristics but is less battle-tested than H.264.
-- The red-team detection program (stegorex-red) is a **private, never-released**
-  encoder library used only inside the development cycle; its fixture pairs are
+- The red-team encoder fixture library is **private**: fixture pairs are
   referenced by SHA-256 (multi-GB carriers stay out-of-repo) and its encoders
   are never bundled with this package.
 - Optional external tools (`ffmpeg`, `exiftool`, `multimon-ng`, `stegseek`,
