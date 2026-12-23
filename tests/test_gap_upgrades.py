@@ -119,6 +119,25 @@ def test_svg_datauri_verified_container(tmp_path):
     assert verified_findings(rep, "SVG-004")
 
 
+def test_email_hidden_part_verified_container(tmp_path):
+    # GAP-010: a sha256-verified STGS container base64-encoded in a bare MIME
+    # part (no filename) is promoted via the verified tier, not left at the
+    # structural EMAIL-004 tier.
+    c = make_container()
+    b64 = base64.b64encode(c).decode()
+    b64_lines = "\r\n".join(b64[i:i + 76] for i in range(0, len(b64), 76))
+    eml = ("MIME-Version: 1.0\r\n"
+           "Content-Type: multipart/mixed; boundary=\"XXBOUNDARYXX\"\r\n\r\n"
+           "--XXBOUNDARYXX\r\nContent-Type: text/plain\r\n\r\nhello body\r\n"
+           "--XXBOUNDARYXX\r\nContent-Type: application/octet-stream\r\n"
+           "Content-Transfer-Encoding: base64\r\n\r\n" + b64_lines + "\r\n"
+           "--XXBOUNDARYXX--\r\n").encode()
+    p = tmp_path / "x.eml"
+    p.write_bytes(eml)
+    rep = analyze(p)
+    assert verified_findings(rep, "EMAIL-004")
+
+
 def test_onnx_trail_verified_container(tmp_path):
     # wire type 3 (start group) is invalid protobuf -> walk stops early,
     # leaving the container in the unconsumed tail.

@@ -936,7 +936,17 @@ def _analyze_email_part(ctx, part: dict, carrier: str, prefix: str = ""):
     elif decoded is not None and decoded:
         magic = utils.looks_like_container_magic(decoded)
         ctx.scan_user_markers(_decode_text(decoded[:65536]) or "", origin=f"{prefix}email:attachment")
-        if magic or filename:
+        # sha256-verified STGS container in a (possibly bare) MIME part (red
+        # family email-hidden-01 / GAP-010): verified-container tier. Crypto
+        # evidence stands alone; the payload is extracted and recursed
+        # directly, so the generic attachment path is skipped for it.
+        hit = utils.find_stgs(decoded)
+        if hit:
+            ci, payload = hit
+            utils.promote_verified_container(
+                ctx, "EMAIL-004", carrier, payload, [ci],
+                f"email MIME part ({ctype})", raw=decoded, header_offset=ci)
+        elif magic or filename:
             ctx.finding("EMAIL-004", "INFO" if magic in ("png", "jpeg", "gif") else "LOW",
                         f"Email MIME part (content-type '{ctype}', filename '{filename or 'none'}', {len(decoded)} bytes"
                         + (f", {magic}" if magic else "") + ")",
