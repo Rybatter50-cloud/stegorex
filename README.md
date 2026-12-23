@@ -228,9 +228,13 @@ adjudicate → report** (§3.1).
   families detected at or above the MEDIUM gate, or carrying a signed GAP
   acceptance).  The program's newest family — `gguf-qim-01`, an L2
   coding-theoretic QIM channel on GGUF F32 weights (bounded distortion,
-  grid-quantized; the hardest class for statistics detectors) — is built
-  and awaiting detection evaluation; the planned path is QIM bit
-  extraction at the family's quantization step + STGS sha256 verify.
+  grid-quantized; the hardest class for statistics detectors) — is by
+  decision **not a detection family**: it is an evadability showcase,
+  demonstrating that we can develop novel encoding methods that evade
+  detection.  Planned demo (future work, not now): run the payload against
+  the top 6 stego-detection apps and against stegorex itself — all are
+  expected to fail to detect it — then round-trip the file (encode → test →
+  decode) to prove the novel-encoding capability.
 - **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
   checks, hbin/cell walk, `sk` security-descriptor analysis,
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,

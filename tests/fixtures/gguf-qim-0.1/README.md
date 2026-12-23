@@ -21,10 +21,15 @@ pre-existing carve FPs); verdict ANOMALOUS on both — the same failure mode as
 gguf-order-01 (GAP-003). Only the first 319,208 F32 weights change (max diff
 5.0e-5); all other tensors byte-identical; the attacked file still parses as
 valid GGUF (427 tensors). A signed GAP acceptance **GAP-005** is recorded in
-the stegorex-red PLAN.md §6.1 (capacity + detectability justification;
-detection path: QIM bit extraction at the family Delta + STGS container sha256
-verify, or differential-vs-trusted-baseline). The family is **held out**: never
-used to tune the future QIM check.
+the stegorex-red PLAN.md §6.1 (capacity + detectability justification).
+
+Status decision (2026-12-22): this family is **not a detection family** — no
+detection path will be built for it. It is an evadability showcase, used to
+demonstrate that we can develop novel encoding methods that evade detection.
+Planned demo (future work, not now): the top 6 stego-detection apps and
+stegorex itself all fail to detect the payload, then the file is round-tripped
+(encode → test → decode) to prove the novel-encoding capability. The family
+remains **held out**: never used to tune any future QIM check.
 
 Delta rationale (validated 2026-12-23): Delta=1e-4 gives zero bit errors across
 all 319,208 weights of the embedding region (extremes 2.3e-8 and 68 included);
