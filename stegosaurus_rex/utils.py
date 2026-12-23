@@ -423,6 +423,10 @@ def looks_like_container_magic(data: bytes) -> Optional[str]:
         return "regf"
     if head.startswith(b"GGUF"):
         return "gguf"
+    if head.startswith(STGS_MAGIC):
+        # red-team STGS container magic; cheap attribution only — the
+        # sha256-verified promotion lives in find_stgs()/promote_verified_container()
+        return "stgs"
     if head.startswith(b"NPCP\x01\x00"):
         return "npcap"
     if head.startswith(b"\x93NUMPY"):

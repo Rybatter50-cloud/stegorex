@@ -279,6 +279,15 @@ def _scan_text_stego(ctx, text: str):
                 raw = base64.b64decode(re.sub(r"\s+", "", payload), validate=False)
             except Exception:
                 continue
+            # sha256-verified STGS container in a decoded data: URI (red
+            # family svg-datauri-01 / GAP-006): promote above the INFO tier.
+            hit = utils.find_stgs(raw)
+            if hit:
+                ci, stgs_payload = hit
+                utils.promote_verified_container(
+                    ctx, "TXT-HTML-003", "text", stgs_payload, [ci],
+                    f"data: URI ({mime or 'unknown'})", raw=raw, header_offset=ci)
+                continue
             m = utils.looks_like_container_magic(raw)
             if raw:
                 ctx.finding("TXT-HTML-003", "LOW" if m else "INFO",
@@ -377,6 +386,15 @@ def analyze_svg(ctx, data: bytes):
             try:
                 raw = base64.b64decode(re.sub(r"\s+", "", payload), validate=False)
             except Exception:
+                continue
+            # sha256-verified STGS container in an SVG data: URI (red family
+            # svg-datauri-01 / GAP-006): promote above the INFO tier.
+            hit = utils.find_stgs(raw)
+            if hit:
+                ci, stgs_payload = hit
+                utils.promote_verified_container(
+                    ctx, "SVG-004", "svg", stgs_payload, [ci],
+                    f"SVG data: URI ({mime})", raw=raw, header_offset=ci)
                 continue
             m = utils.looks_like_container_magic(raw)
             if raw:
