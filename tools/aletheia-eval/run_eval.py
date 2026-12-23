@@ -101,34 +101,41 @@ def list_images(dirpath: Path, fmt: str):
     return sorted(p for p in dirpath.rglob("*") if p.suffix.lower() in exts and p.is_file())
 
 
-def stage_covers(covers_dir: Path, workdir: Path, fmt: str, limit: int | None):
-    """Copy (or convert) covers of the requested format into workdir.
+def stage_covers(covers_dir: Path, workdir: Path, fmt: str, limit: int | None,
+                 max_size: int):
+    """Stage covers of the requested format, downscaled to <= max_size px.
 
-    For 'png' we accept .png directly; for 'jpeg' we accept .jpg/.jpeg.
-    If a requested format has no native files but the other format does, we
-    convert via ImageMagick `convert` (lossless for png<->jpeg source) and
-    record that in the manifest.
+    Downscaling keeps Octave embedding tractable (the a20e covers are
+    multi-megapixel: HILL took 4+ min/image at native size, ~4 s at 512) and,
+    at 512, matches the ALASKA2 training size the bundled detectors were
+    trained on, which reduces cover-source mismatch. Aspect ratio is preserved
+    (longest side capped); images are re-encoded (PNG lossless, JPEG q95).
+
+    For 'png' we accept .png directly; for 'jpeg' we accept .jpg/.jpeg. If a
+    requested format has no native files but the other format does, we convert
+    via ImageMagick and record that in the manifest.
     """
     native = list_images(covers_dir, fmt)
+    sources, origin = native, "native"
     if not native and fmt == "png":
-        # allow converting jpeg sources to png for spatial methods
-        jpegs = list_images(covers_dir, "jpeg")
-        if jpegs:
-            conv_dir = workdir / "covers_converted_png"
-            conv_dir.mkdir(parents=True, exist_ok=True)
-            for jp in jpegs[: limit or len(jpegs)]:
-                out = conv_dir / (jp.stem + ".png")
-                run(["convert", str(jp), str(out)])
-            return sorted(conv_dir.glob("*.png")), "converted jpeg->png"
-    if not native:
+        sources = list_images(covers_dir, "jpeg")
+        origin = "converted jpeg->png"
+    if not sources:
         return [], "none"
     if limit:
-        native = native[:limit]
+        sources = sources[:limit]
     dest = workdir / f"covers_{fmt}"
     dest.mkdir(parents=True, exist_ok=True)
-    for p in native:
-        shutil.copy2(p, dest / p.name)
-    return sorted(dest.glob("*")), ("native" if fmt == "png" else "native jpeg")
+    for f in dest.glob("*"):
+        f.unlink()
+    for p in sources:
+        out = dest / (p.stem + (".png" if fmt == "png" else ".jpg"))
+        if fmt == "png":
+            run(["convert", str(p), "-resize", f"{max_size}x{max_size}>", str(out)])
+        else:
+            run(["convert", str(p), "-resize", f"{max_size}x{max_size}>",
+                 "-quality", "95", str(out)])
+    return sorted(dest.glob("*")), origin
 
 
 def main(argv=None):
@@ -146,6 +153,10 @@ def main(argv=None):
     ap.add_argument("--stegorex-bin", default=str(Path(__file__).resolve().parents[2] / "stegorex"),
                     help="path to the stegorex CLI launcher")
     ap.add_argument("--limit", type=int, default=None, help="max covers per method (quick tests)")
+    ap.add_argument("--cover-max-size", type=int, default=512,
+                    help="downscale covers so the longest side is <= this many px "
+                         "(default 512, matching the ALASKA2 training size; keeps "
+                         "Octave embedding tractable)")
     ap.add_argument("--detect", choices=["nn", "dci-si", "both"], default="both",
                     help="Aletheia detection mode. 'nn' = EfficientNet A-model "
                          "(Octave-free, direct signal, subject to cover-source mismatch). "
@@ -216,7 +227,8 @@ def main(argv=None):
     if not args.skip_generate:
         for m in methods:
             fmt = METHODS[m]["format"]
-            cover_files, cover_origin = stage_covers(covers_dir, workdir, fmt, args.limit)
+            cover_files, cover_origin = stage_covers(covers_dir, workdir, fmt,
+                                                    args.limit, args.cover_max_size)
             if not cover_files:
                 print(f"  [{m}] no {fmt} covers available -- skipping", file=sys.stderr)
                 continue
@@ -321,9 +333,13 @@ def main(argv=None):
                                                  else "cover" if sc is not None else None)
                 (al_dir / f"nn__{m}__{payload}.txt").write_text(so + "\n--stderr--\n" + se)
 
+    # Persist after the (fast) NN stage so results survive any later interruption.
+    finalize(manifest, out)
+
     # DCI-SI mode (reliability-estimated; needs Octave for the B-set embed).
     if args.detect in ("dci-si", "both") and preflight["octave"]:
-        for fx in manifest["fixtures"]:
+        n = len(manifest["fixtures"])
+        for i, fx in enumerate(manifest["fixtures"], 1):
             fp = Path(fx["path"])
             tag = fp.stem + f"__{fx['method']}__{fx['payload']}"
             cmd = [args.aletheia_bin, "dci-si", fx["method"], str(fp)]
@@ -332,16 +348,16 @@ def main(argv=None):
             fx["aletheia_dci_si_pred"] = parse_dci_si_prediction(so)
             fx["aletheia_dci_si_out"] = str(al_dir / (tag + ".txt"))
             (al_dir / (tag + ".txt")).write_text(so + "\n--stderr--\n" + se)
+            print(f"  dci-si [{i}/{n}] {fx['method']} @{fx['payload']} -> {fx['aletheia_dci_si_pred']}",
+                  flush=True)
+            if i % 10 == 0:
+                finalize(manifest, out)
     elif args.detect in ("dci-si", "both"):
         print("  NOTE: Octave not available; dci-si skipped (nn-only results).",
               file=sys.stderr)
 
     # --- REPORT -------------------------------------------------------------
-    report = build_report(manifest)
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
-    (out / "report.md").write_text(report)
-    write_csv(out / "results.csv", manifest["fixtures"])
-    print("\n" + report)
+    finalize(manifest, out)
     print(f"\nWrote: {out/'manifest.json'}, {out/'report.md'}, {out/'results.csv'}")
     return 0
 
@@ -371,6 +387,14 @@ def parse_dci_si_prediction(stdout: str):
     if "ERROR" in stdout.upper():
         return "ERROR"
     return None
+
+
+def finalize(manifest, out: Path):
+    """Persist manifest + report + csv. Called incrementally so NN results
+    survive even if a later (slow) detection stage is interrupted."""
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    (out / "report.md").write_text(build_report(manifest))
+    write_csv(out / "results.csv", manifest["fixtures"])
 
 
 def build_report(manifest) -> str:

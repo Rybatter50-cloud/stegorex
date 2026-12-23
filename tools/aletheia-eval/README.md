@@ -30,14 +30,20 @@ own fixtures.
   ```
   Note: the PyPI package named `aletheia` is a *different* project (file
   authorship). The steganalysis toolbox must come from GitHub, as above.
-- **Octave code pre-staging (optional, avoids an interactive license prompt).**
+- **Octave code pre-staging (optional, avoids interactive license prompts).**
   Aletheia downloads Octave embedder scripts on first use and asks
   "Do you agree? (y/n)". Pre-download them so headless runs don't block:
   ```bash
   git clone --depth 1 https://github.com/daniellerch/aletheia-external-resources /tmp/aer
-  cp -r /tmp/aer/octave/code ~/.venvs/aletheia-eval/lib/python3.12/site-packages/aletheia-cache/octave/
+  C=~/.venvs/aletheia-eval/lib/python3.12/site-packages/aletheia-cache
+  cp -r /tmp/aer/octave/code "$C/octave/"
+  # J-UNIWARD (and other JPEG methods) also need a separate JPEG toolbox,
+  # which has its own license prompt; pre-stage it too (skip-check is its Makefile):
+  mkdir -p "$C/jpeg_toolbox"
+  cp /tmp/aer/octave/jpeg_toolbox/{jpeg_read.c,jpeg_write.c,Makefile,LICENSE} "$C/jpeg_toolbox/"
   ```
-  (The downloader short-circuits when the `.m` file already exists.)
+  (The downloaders short-circuit when the files already exist. The JPEG toolbox
+  is compiled to `.mex` on first use; that too is cached.)
 - **stegorex** CLI (this repo's `./stegorex` launcher).
 
 ## TensorFlow note (important on many-core hosts)
