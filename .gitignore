@@ -24,7 +24,8 @@ skills/
 stegorex-tui-reports/
 tools/aletheia-eval/out/
 
-# Internal plan documents (not for sharing)
+# Internal plan documents & notes (not for sharing)
 ai-file-scan-plan.md
 release-plan-v1.4.0.md
 tui-plan.md
+tui-note-artifact-retention.md
