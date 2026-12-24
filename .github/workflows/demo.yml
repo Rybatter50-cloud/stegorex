@@ -1,0 +1,43 @@
+name: demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install stegorex from this checkout
+        run: python -m pip install .
+
+      - name: Run the demo
+        shell: bash
+        run: |
+          set -o pipefail
+          ./demo/run-demo.sh | tee demo-output.txt
+
+      - name: Summarize in the workflow run
+        shell: bash
+        run: |
+          {
+            echo "## stegorex demo results"
+            echo
+            echo '```'
+            cat demo-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload demo output
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-output
+          path: demo-output.txt

@@ -1,0 +1,3 @@
+The quick brown fox jumps over the lazy dog. This fixture text file is a
+plain ASCII carrier for the stegorex-red zero-width steganography family
+(text-zw-01). It contains no hidden data in its pristine form.
