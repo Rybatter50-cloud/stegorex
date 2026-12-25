@@ -230,32 +230,11 @@ def _elf_end(data, start=0) -> Optional[int]:
 
 def _pe_end(data, start=0) -> Optional[int]:
     try:
-        e_lfanew = struct.unpack_from("<I", data, 0x3C)[0]
-        coff = e_lfanew + 4
-        num_sections = struct.unpack_from("<H", data, coff + 2)[0]
-        opt_size = struct.unpack_from("<H", data, coff + 16)[0]
-        opt = coff + 20
-        magic = struct.unpack_from("<H", data, opt)[0]
-        if magic == 0x20B:
-            num_dirs = struct.unpack_from("<I", data, opt + 108)[0]
-            sec_start = opt + 112
-        else:
-            num_dirs = struct.unpack_from("<I", data, opt + 92)[0]
-            sec_start = opt + 96
-        sec_table = opt + opt_size
-        end = sec_table + 40 * num_sections
-        for i in range(min(num_sections, 512)):
-            off = sec_table + 40 * i
-            raw_size = struct.unpack_from("<I", data, off + 16)[0]
-            raw_ptr = struct.unpack_from("<I", data, off + 20)[0]
-            if raw_size:
-                end = max(end, raw_ptr + raw_size)
-        # certificate table (data directory index 4) is appended after sections
-        if num_dirs > 4:
-            dir_off = (opt + 112 if magic == 0x20B else opt + 96) + 4 * 8
-            cert_size = struct.unpack_from("<I", data, dir_off + 4)[0]
-            if cert_size:
-                end = max(end, len(data))
+        from .formats.binaries import pe_layout
+        layout = pe_layout(data, start)
+        if layout is None:
+            return None
+        end = layout["effective_end"]
         return end if end <= len(data) else None
     except Exception:
         return None

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.4.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T21:04:41Z",
+  "generated_at": "2026-12-25T22:14:03Z",
   "input": {
     "path": "/home/david/projects/stego/jpeg-com-0.1.jpg",
     "size": 40916,
@@ -379,8 +379,8 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 8192.0,
-        "df": 7,
+        "chi2": 16384.0,
+        "df": 8,
         "p": 0.0,
         "p_block_mean": 0.0,
         "score": 0.0
@@ -485,8 +485,8 @@
             "fusion_score": 0.0,
             "estimated_rate": 0.0,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 5,
+              "chi2": 16384.0,
+              "df": 6,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -539,8 +539,8 @@
             "fusion_score": 0.0,
             "estimated_rate": 0.0,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 4,
+              "chi2": 16384.0,
+              "df": 5,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -593,8 +593,8 @@
             "fusion_score": 0.0046,
             "estimated_rate": 0.0336,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 7,
+              "chi2": 16384.0,
+              "df": 8,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -711,7 +711,7 @@
       "details": {
         "tool": "stegseek --seed",
         "returncode": 1,
-        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.21% (8830000 seeds)           \r[i] Progress: 0.45% (19500000 seeds)           \r[i] Progress: 0.70% (30170000 seeds)           \r[i] Progress: 0.95% (40875000 seeds)           \r[i] Progress: 1.21% (51800000 seeds)           \r[i] Progress: 1.46% (62640000 seeds)           \r[i] Progress: 1.71% (73325000 seeds)           \r[i] Progr"
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.03% (1165000 seeds)           \r[i] Progress: 0.09% (3745000 seeds)           \r[i] Progress: 0.17% (7245000 seeds)           \r[i] Progress: 0.26% (11120000 seeds)           \r[i] Progress: 0.35% (14980000 seeds)           \r[i] Progress: 0.45% (19350000 seeds)           \r[i] Progress: 0.55% (23530000 seeds)           \r[i] Progres"
       }
     },
     {
@@ -1242,11 +1242,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:04:41Z",
+      "generated_at": "2026-12-25T22:14:03Z",
       "input": {
         "path": "carved:carved_50_pdf.bin",
         "size": 39856,
@@ -1537,7 +1537,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.142,
+      "elapsed_seconds": 0.172,
       "origin": {
         "source": "/home/david/projects/stego/jpeg-com-0.1.jpg",
         "chain": [
@@ -1550,11 +1550,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:04:41Z",
+      "generated_at": "2026-12-25T22:14:04Z",
       "input": {
         "path": "carved:jpeg_stgs_payload.bin",
         "size": 39857,
@@ -1845,7 +1845,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.135,
+      "elapsed_seconds": 0.213,
       "origin": {
         "source": "/home/david/projects/stego/jpeg-com-0.1.jpg",
         "chain": [
@@ -1861,5 +1861,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 19.645
+  "elapsed_seconds": 35.442
 }

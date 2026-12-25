@@ -316,6 +316,9 @@ def analyze_zip(ctx, data: bytes):
         if cd is None:
             ck.skip("no central directory")
         else:
+            if len(cd["entries"]) > 32:
+                ck.partial = True
+                ck.reason = f"ZIP entry extraction capped at 32 of {len(cd['entries'])} entries"
             extracted = 0
             total_bytes = 0
             names = []
@@ -323,6 +326,9 @@ def analyze_zip(ctx, data: bytes):
                 if extracted >= 24 or total_bytes >= ctx.options.max_carved_bytes:
                     ck.details = {"extracted": extracted, "truncated": True,
                                   "names": names}
+                    ck.partial = True
+                    ck.reason = (ck.reason + "; " if ck.reason else "") + \
+                        "ZIP entry extraction/byte cap reached"
                     break
                 if e["flags"] & 0x1:
                     continue  # encrypted
@@ -547,62 +553,84 @@ def analyze_7z(ctx, data: bytes):
 def analyze_rar(ctx, data: bytes):
     with ctx.check("RAR-STRUCT", "rar") as ck:
         n = len(data)
-        if n < 16 or data[:4] != b"Rar!":
+        rar5_sig = b"Rar!\x1a\x07\x01\x00"
+        rar4_sig = b"Rar!\x1a\x07\x00"
+        if data[:8] == rar5_sig:
+            version, pos = 5, 8
+        elif data[:7] == rar4_sig:
+            version, pos = 4, 7
+        else:
             ck.unavailable("invalid RAR signature")
             return
-        version = 5 if data[4:7] == b"\x1a\x07\x01" else 4
-        pos = 0
         blocks = 0
         official = None
-        while pos + 7 <= n and blocks < 512:
-            if data[pos:pos + 4] == b"Rar!\x1a\x07\x01\x00":
-                blocks += 1
-                pos += 8
-                continue
-            if data[pos:pos + 2] == b"Ra":
-                if pos + 4 > n:
-                    break
-                crc = struct.unpack_from("<H", data, pos + 2)[0]
-                htype = data[pos + 2]  # rough v4 layout: crc(2) type(1) flags(2) size(2)
-                size = struct.unpack_from("<H", data, pos + 5)[0]
-                blocks += 1
-                if size < 7:
-                    break
-                pos += size
-                continue
-            # RAR5 block: crc32(4), header size vint, header type vint ...
-            try:
-                p = pos + 4
-                hsize = 0
-                shift = 0
-                while p < n:
-                    b = data[p]
-                    hsize |= (b & 0x7F) << shift
-                    p += 1
-                    shift += 7
-                    if not (b & 0x80):
-                        break
-                htype = 0
-                shift = 0
-                while p < n:
-                    b = data[p]
-                    htype |= (b & 0x7F) << shift
-                    p += 1
-                    shift += 7
-                    if not (b & 0x80):
-                        break
-                blocks += 1
-                if htype == 4:
-                    official = pos + 4 + hsize
-                    break
-                if hsize <= 0:
-                    break
-                pos += 4 + hsize
-            except Exception:
+        capped = False
+        malformed = False
+
+        def _read_vint(off):
+            val = 0
+            shift = 0
+            while off < n and shift <= 56:
+                b = data[off]
+                val |= (b & 0x7F) << shift
+                off += 1
+                if not (b & 0x80):
+                    return val, off
+                shift += 7
+            return None, off
+
+        while pos < n:
+            if blocks >= 512:
+                capped = True
                 break
+            if version == 5:
+                # RAR5 block: crc32(4) + vint header_size + vint header_type.
+                # header_size counts from just after the 4-byte CRC.
+                if pos + 5 > n:
+                    malformed = True
+                    break
+                hsize, p = _read_vint(pos + 4)
+                if hsize is None or hsize < 1:
+                    malformed = True
+                    break
+                htype, _p2 = _read_vint(p)
+                if htype is None:
+                    malformed = True
+                    break
+                # hsize counts from HEAD_TYPE (after its own vint) to the end.
+                end = p + hsize
+                if end > n:
+                    malformed = True
+                    break
+                blocks += 1
+                if htype == 5:  # HEAD_ENDARC
+                    official = end
+                    break
+                pos = end
+            else:
+                # RAR4 block: crc(2) + type(1) + flags(2) + size(2) + ...
+                if pos + 7 > n:
+                    malformed = True
+                    break
+                htype = data[pos + 2]
+                size = struct.unpack_from("<H", data, pos + 5)[0]
+                if size < 7 or pos + size > n:
+                    malformed = True
+                    break
+                blocks += 1
+                end = pos + size
+                if htype == 0x7B:  # HEAD_ENDARC
+                    official = end
+                    break
+                pos = end
         ck.details = {"version": version, "blocks": blocks, "end_marker_offset": official,
-                      "size": n}
-        if official is not None and official < n - 1:
+                      "size": n, "capped": capped, "malformed": malformed,
+                      "unparsed_offset": pos if official is None else official}
+        if capped or malformed:
+            ck.partial = True
+            ck.reason = ("block cap reached" if capped else
+                         f"RAR{version} block structure ended early")
+        if official is not None and official < n:
             trail = data[official:]
             if any(trail):
                 ctx.finding("RAR-001", "LOW", f"{len(trail)} byte(s) after RAR end-of-archive block",

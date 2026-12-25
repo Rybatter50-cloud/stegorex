@@ -10,6 +10,73 @@ from typing import Optional
 from .. import utils
 
 
+def pe_layout(data: bytes, start: int = 0) -> Optional[dict]:
+    """Parse PE section/certificate extents.
+
+    The certificate directory entry is (file offset, size), not an RVA; using
+    the section end + certificate size produced false overlays on signed,
+    padded PE files.  Returns the parsed extents or None when not a PE.
+    """
+    n = len(data)
+    try:
+        if start < 0 or start + 0x40 > n:
+            return None
+        e_lfanew = struct.unpack_from("<I", data, start + 0x3C)[0]
+        pe_off = start + e_lfanew
+        if pe_off + 24 > n or data[pe_off:pe_off + 4] != b"PE\x00\x00":
+            return None
+        coff = pe_off + 4
+        num_sections = struct.unpack_from("<H", data, coff + 2)[0]
+        opt_size = struct.unpack_from("<H", data, coff + 16)[0]
+        opt = coff + 20
+        magic = struct.unpack_from("<H", data, opt)[0]
+        is64 = magic == 0x20B
+        if is64:
+            if opt + 112 > n:
+                return None
+            num_dirs = struct.unpack_from("<I", data, opt + 108)[0]
+            dirs_off = opt + 112
+        else:
+            if opt + 96 > n:
+                return None
+            num_dirs = struct.unpack_from("<I", data, opt + 92)[0]
+            dirs_off = opt + 96
+        sec_table = opt + opt_size
+        section_table_end = sec_table + 40 * num_sections
+        max_section_end = section_table_end
+        for i in range(min(num_sections, 512)):
+            off = sec_table + 40 * i
+            if off + 40 > n:
+                break
+            raw_size = struct.unpack_from("<I", data, off + 16)[0]
+            raw_ptr = struct.unpack_from("<I", data, off + 20)[0]
+            if raw_size:
+                max_section_end = max(max_section_end, start + raw_ptr + raw_size)
+        cert_va = cert_size = 0
+        if num_dirs > 4 and dirs_off + 40 <= n:
+            cert_va, cert_size = struct.unpack_from("<II", data, dirs_off + 4 * 8)
+            cert_va += start
+        cert_oob = bool(cert_size) and (cert_va < 0 or cert_va + cert_size > n)
+        cert_end = 0
+        if cert_size:
+            if not cert_oob:
+                cert_end = cert_va + cert_size
+            elif cert_va >= max_section_end and cert_va < n:
+                cert_end = cert_va
+        effective_end = max(max_section_end, cert_end)
+        return {"machine": struct.unpack_from("<H", data, coff)[0],
+                "num_sections": num_sections, "num_dirs": num_dirs,
+                "pe32_plus": is64, "opt": opt, "sec_table": sec_table,
+                "max_section_end": max_section_end,
+                "certificate_table_offset": cert_va or 0,
+                "certificate_table_size": cert_size,
+                "certificate_out_of_bounds": cert_oob,
+                "certificate_end": cert_end,
+                "effective_end": effective_end}
+    except Exception:
+        return None
+
+
 def _section_entropy(data: bytes, offset: int, size: int, cap: int = 4 << 20) -> Optional[float]:
     if offset < 0 or size <= 0 or offset >= len(data):
         return None
@@ -94,7 +161,8 @@ def analyze_elf(ctx, data: bytes):
             no = s["name_off"]
             if strtab and no < len(strtab):
                 end = strtab.find(b"\x00", no)
-                names[s["index"]] = strtab[no:end if end > 0 else no + 64].decode("latin-1", "replace")
+                end = end if end >= 0 else no + 64
+                names[s["index"]] = strtab[no:end].decode("latin-1", "replace")
             else:
                 names[s["index"]] = f"<{s['index']}>"
         max_end = 0
@@ -157,8 +225,9 @@ def analyze_pe(ctx, data: bytes):
                 num_dirs = struct.unpack_from("<I", data, opt + 92)[0]
                 dirs_off = opt + 96
             sec_table = opt + opt_size
-            cert_size = 0
+            cert_va = cert_size = 0
             if num_dirs > 4 and dirs_off + 4 * 8 + 8 <= n:
+                cert_va = struct.unpack_from("<I", data, dirs_off + 4 * 8)[0]
                 cert_size = struct.unpack_from("<I", data, dirs_off + 4 * 8 + 4)[0]
         except Exception as exc:  # noqa: BLE001
             ck.unavailable(f"PE header parse failed: {exc}")
@@ -176,13 +245,32 @@ def analyze_pe(ctx, data: bytes):
                              "raw_size": raw_size, "raw_ptr": raw_ptr, "characteristics": s_chars})
             if raw_size:
                 max_end = max(max_end, raw_ptr + raw_size)
+        cert_oob = bool(cert_size) and (cert_va < 0 or cert_va + cert_size > n)
+        cert_end = 0
+        if cert_size:
+            if not cert_oob:
+                cert_end = cert_va + cert_size
+            elif cert_va >= max_end and cert_va < n:
+                cert_end = cert_va
+        sections_end = max(max_end, sec_table + 40 * num_sections)
+        effective_end = max(sections_end, cert_end)
         ck.details = {"machine": hex(machine), "pe32_plus": is64, "sections": len(sections),
                       "num_data_dirs": num_dirs, "certificate_table_size": cert_size,
-                      "last_section_end": max_end, "file_size": n}
+                      "certificate_table_offset": cert_va,
+                      "certificate_out_of_bounds": cert_oob,
+                      "last_section_end": max_end, "effective_end": effective_end,
+                      "file_size": n}
         if sec_table + 40 * num_sections > n:
             ctx.finding("PE-001", "LOW", "PE section table extends beyond end of file",
                         confidence="MEDIUM", category="structure", carrier="pe",
                         evidence={"offsets": [sec_table]})
+        if cert_oob:
+            ctx.finding("PE-002", "LOW",
+                        "PE certificate table extends beyond end of file "
+                        f"({cert_va}+{cert_size} > {n})",
+                        confidence="MEDIUM", category="structure", carrier="pe",
+                        evidence={"offsets": [cert_va], "certificate_table_offset": cert_va,
+                                  "certificate_table_size": cert_size})
 
     with ctx.check("PE-SECTIONS", "pe") as ck:
         high = []
@@ -216,9 +304,7 @@ def analyze_pe(ctx, data: bytes):
             ctx.finding("PE-004", "LOW", f"Unusual PE section name '{w['section']}' ({w['size']} bytes)",
                         confidence="LOW", category="structure", carrier="pe",
                         evidence={"section": w["section"], "size": w["size"]})
-        cert_end = max_end + cert_size if cert_size else 0
-        effective_end = max(max_end, cert_end)
-        if cert_size and effective_end and effective_end < n - 1:
+        if effective_end < n:
             trail = data[effective_end:min(n, effective_end + (1 << 20))]
             if any(trail):
                 ctx.finding("PE-005", "MEDIUM" if len(trail) >= 16 else "LOW",

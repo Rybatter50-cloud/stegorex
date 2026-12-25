@@ -62,7 +62,7 @@ _FLOAT_STRIDE = {0: 4, 1: 2, 30: 2}
 _T1_DEEP = 1 << 16          # scan every plane offset in the first 64 KiB ...
 _T1_DEEP_MAX = 8 << 20      # ... with payloads up to 8 MiB
 _T1_BROAD_MAX = 1 << 18     # ... plus the whole plane for payloads <= 256 KiB
-_T1_MIN_PAYLOAD = 16
+_T1_MIN_PAYLOAD = 1
 _MAGIC_CAP_PER_PATTERN = 8  # max reported hits per magic per plane
 _BLOB_LIMIT = 8 << 20       # max bytes carved out for a magic hit
 _MAX_RECURSE_PER_PLANE = 4
@@ -150,7 +150,7 @@ def _t1_candidates(plane: bytes, lo: int, hi: int, maxlen: int) -> Iterator[int]
     plausible for a container payload of at most `maxlen` bytes that still
     fits in the plane.  Vectorized over 4 residue classes."""
     n = len(plane)
-    hi = min(hi, n - 44 - _T1_MIN_PAYLOAD)
+    hi = min(hi, n - 44 - _T1_MIN_PAYLOAD + 1)
     if hi <= lo:
         return
     for s in range(4):
@@ -242,6 +242,7 @@ def _v_pe(plane: bytes, i: int) -> bool:
 
 
 _PLANE_MAGICS = (
+    (utils.STGS_MAGIC, "stgs", None),
     (b"%PDF-", "pdf", _v_pdf),
     (b"\x89PNG\r\n\x1a\n", "png", None),
     (b"GIF87a", "gif", None),
@@ -273,10 +274,10 @@ def _magic_hits(plane: bytes, budget) -> Iterator[tuple]:
             i = plane.find(pat, pos)
             if i < 0:
                 break
-            count += 1
             pos = i + 1
             if validator is not None and not validator(plane, i):
                 continue
+            count += 1
             yield i, name
 
 

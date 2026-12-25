@@ -44,6 +44,87 @@ _EMBED_MIN = 1024       # payload size that becomes a carve candidate
 _EMBED_LARGE = 16 << 10  # MEDIUM threshold
 
 
+def _global_module_safe(module: str) -> bool:
+    for prefix in _SAFE_GLOBAL_PREFIXES:
+        if module == prefix or module.startswith(prefix + "."):
+            return True
+    return False
+
+
+def _global_reference_safe(module: str, name: str) -> bool:
+    # os is a safe module, but its process-spawning callables execute commands
+    # when unpickled; keep os.path and friends quiet while flagging these.
+    if module == "os" and name in ("system", "popen"):
+        return False
+    return _global_module_safe(module)
+
+
+def _resolve_stack_globals(ops) -> list:
+    """Simulate the small string/memo stack needed for STACK_GLOBAL.
+
+    Returns [(offset, "module name"), ...] for STACK_GLOBAL opcodes.  This is
+    static disassembly: no pickle object is executed.
+    """
+    memo = {}
+    stack = []
+    next_memo = 0
+    resolved = []
+    _push_ops = _STRING_OPS | {"UNICODE"}
+    _memo_put = {"PUT", "BINPUT", "LONG_BINPUT"}
+    _memo_get = {"GET", "BINGET", "LONG_BINGET"}
+    for name, arg, pos in ops:
+        if name in _push_ops:
+            if isinstance(arg, str):
+                stack.append(arg)
+            elif isinstance(arg, (bytes, bytearray)):
+                stack.append(bytes(arg).decode("utf-8", "replace"))
+        elif name == "MEMOIZE":
+            if stack:
+                memo[next_memo] = stack[-1]
+            next_memo += 1
+        elif name in _memo_put:
+            try:
+                idx = int(arg)
+            except Exception:
+                continue
+            if stack:
+                memo[idx] = stack[-1]
+        elif name in _memo_get:
+            try:
+                idx = int(arg)
+            except Exception:
+                continue
+            if idx in memo:
+                stack.append(memo[idx])
+        elif name == "DUP" and stack:
+            stack.append(stack[-1])
+        elif name in ("POP",):
+            if stack:
+                stack.pop()
+        elif name == "MARK":
+            stack.append(None)
+        elif name == "STACK_GLOBAL":
+            if len(stack) >= 2:
+                gname = stack.pop()
+                gmodule = stack.pop()
+                if isinstance(gmodule, str) and isinstance(gname, str):
+                    resolved.append((pos, f"{gmodule} {gname}"))
+            elif stack:
+                stack.pop()
+        elif name in ("TUPLE", "TUPLE1", "TUPLE2", "TUPLE3", "LIST"):
+            # Best-effort: normalize tuple/list operands to a non-string
+            # sentinel so they cannot be mistaken for module/name strings.
+            if name == "TUPLE" and None in stack:
+                while stack and stack[-1] is not None:
+                    stack.pop()
+                if stack:
+                    stack.pop()
+                stack.append(None)
+            elif stack:
+                stack[-1] = None
+    return resolved
+
+
 def analyze(ctx, identifications=None):
     ident_ids = {i.get("format_id") if isinstance(i, dict) else i.format_id
                  for i in (identifications or ctx.identifications)}
@@ -93,13 +174,28 @@ def _analyze_pickle(ctx, data: bytes):
 
         # PICKLE-001: GLOBAL outside the conservative safe set
         globals_seen = 0
+        for pos, arg in _resolve_stack_globals(ops):
+            globals_seen += 1
+            parts = arg.split(" ", 1)
+            module = parts[0] if parts else ""
+            gname = parts[1] if len(parts) > 1 else ""
+            if _global_reference_safe(module, gname):
+                continue
+            ctx.finding("PICKLE-001", "MEDIUM",
+                        f"STACK_GLOBAL opcode at offset {pos} references '{arg[:100]}' — "
+                        "outside the conservative safe set (suspicious opcode "
+                        "structure; nothing is executed)",
+                        confidence="MEDIUM", category="structure", carrier="pickle",
+                        evidence={"offsets": [pos], "global": arg[:200],
+                                  "hex": utils.hexdump(data[pos:pos + 48], 48)})
         for name, arg, pos in ops:
             if name != "GLOBAL" or not isinstance(arg, str):
                 continue
             globals_seen += 1
             parts = arg.split(" ", 1)
             module = parts[0] if parts else ""
-            if module.startswith(_SAFE_GLOBAL_PREFIXES):
+            gname = parts[1] if len(parts) > 1 else ""
+            if _global_reference_safe(module, gname):
                 continue
             ctx.finding("PICKLE-001", "MEDIUM",
                         f"GLOBAL opcode at offset {pos} references '{arg[:100]}' — "

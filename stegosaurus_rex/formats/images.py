@@ -896,13 +896,24 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
                         rep[ihdr_data_off + 13:ihdr_data_off + 17] = struct.pack(">I", crc)
                         art = ctx.save_artifact("repaired_height.png", bytes(rep), "repaired-image",
                                                 "PNG with corrected IHDR height")
-                        repaired_pixels = _decode_png_own(bytes(rep), chunks)
+                        chunks_fixed = []
+                        for c in chunks:
+                            if c is ihdr:
+                                fixed = dict(c)
+                                fixed["data"] = new_ihdr
+                                chunks_fixed.append(fixed)
+                            else:
+                                chunks_fixed.append(c)
+                        repaired_pixels = _decode_png_own(bytes(rep), chunks_fixed)
                         if art and repaired_pixels is not None:
                             ctx.add_coverage("IMG-REPAIR", "png", "ran",
                                              details={"repaired_rows": actual_h, "artifact": art})
                         else:
                             ctx.add_coverage("IMG-REPAIR", "png", "skipped",
                                              reason="repair attempted but pixel decode failed")
+                        if art:
+                            ctx.recurse(bytes(rep), label="repaired_height.png",
+                                        edge="png:repaired")
                     elif len(raw) < h * rowlen:
                         ctx.finding("IMG-PNG-008", "LOW",
                                     f"PNG IDAT data is shorter than the declared image size ({len(raw)} < {h * rowlen})",
@@ -1103,10 +1114,13 @@ def _estimate_jpeg_quality(table_zz: np.ndarray, std_zz: np.ndarray) -> tuple:
 def _parse_dqt(payload: bytes) -> list:
     out = []
     i = 0
-    while i + 65 <= len(payload):
+    while i < len(payload) and len(out) < 4:
         pq_tq = payload[i]
         pq = pq_tq >> 4
         tq = pq_tq & 0xF
+        need = 1 + (64 if pq == 0 else 128)
+        if i + need > len(payload):
+            break
         i += 1
         if pq == 0:
             vals = np.frombuffer(payload, dtype=np.uint8, count=64, offset=i).astype(np.float64)
@@ -1419,13 +1433,26 @@ def analyze_bmp(ctx, data: bytes) -> Optional[tuple]:
         data_off = struct.unpack_from("<I", data, 10)[0]
         dib = struct.unpack_from("<I", data, 14)[0]
         info = {"bfSize": bf_size, "pixel_data_offset": data_off, "dib_header_size": dib}
-        if dib >= 12:
-            w = struct.unpack_from("<i" if dib >= 40 else "<H", data, 18)[0]
-            h = struct.unpack_from("<i" if dib >= 40 else "<H", data, 22)[0]
-            planes = struct.unpack_from("<H", data, 26)[0] if dib >= 40 else 1
-            bpp = struct.unpack_from("<H", data, 28)[0] if dib >= 40 else data[24]
-            comp = struct.unpack_from("<I", data, 30)[0] if dib >= 40 else 0
-            info.update({"width": w, "height": h, "bpp": bpp, "compression": comp})
+        if dib >= 40:
+            if n < 34:
+                ck.skip("BMP DIB header truncated")
+                return None
+            w = struct.unpack_from("<i", data, 18)[0]
+            h = struct.unpack_from("<i", data, 22)[0]
+            planes = struct.unpack_from("<H", data, 26)[0]
+            bpp = struct.unpack_from("<H", data, 28)[0]
+            comp = struct.unpack_from("<I", data, 30)[0]
+            info.update({"width": w, "height": h, "planes": planes,
+                         "bpp": bpp, "compression": comp})
+        elif dib >= 12:
+            if n < 26:
+                ck.skip("BMP DIB header truncated")
+                return None
+            # OS/2 BITMAPCOREHEADER: width@18, height@20, bpp@24 (all u16).
+            w = struct.unpack_from("<H", data, 18)[0]
+            h = struct.unpack_from("<H", data, 20)[0]
+            bpp = struct.unpack_from("<H", data, 24)[0]
+            info.update({"width": w, "height": h, "bpp": bpp, "compression": 0})
         ck.details = info
         if bf_size and bf_size < n:
             trail = bytes(data[bf_size:min(n, bf_size + (1 << 20))])

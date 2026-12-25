@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.4.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T21:05:20Z",
+  "generated_at": "2026-12-25T22:14:20Z",
   "input": {
     "path": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
     "size": 40401,
@@ -61,7 +61,8 @@
           0
         ],
         "payload_bytes": 39857,
-        "payload_sha256": "f3dd328b44878c637bd3e403c011a4acf65f077c70d937ff8e67f38c096278ed"
+        "payload_sha256": "f3dd328b44878c637bd3e403c011a4acf65f077c70d937ff8e67f38c096278ed",
+        "header_hex": "3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d225554462d3822207374616e64616c"
       },
       "carrier": "ooxml",
       "details": {
@@ -2161,11 +2162,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:20Z",
+      "generated_at": "2026-12-25T22:14:21Z",
       "input": {
         "path": "carved:ooxml_stgs_payload.bin",
         "size": 39857,
@@ -2456,7 +2457,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.131,
+      "elapsed_seconds": 0.325,
       "origin": {
         "source": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
         "chain": [
@@ -2469,11 +2470,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:20Z",
+      "generated_at": "2026-12-25T22:14:21Z",
       "input": {
         "path": "carved:ooxml-customXml_item1.xml",
         "size": 53351,
@@ -3283,11 +3284,11 @@
       "children": [
         {
           "schema_version": "1.1",
-          "tool_version": "1.4.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-23T21:05:20Z",
+          "generated_at": "2026-12-25T22:14:22Z",
           "input": {
             "path": "carved:blob_56_base64.stgs",
             "size": 330,
@@ -3440,11 +3441,11 @@
         },
         {
           "schema_version": "1.1",
-          "tool_version": "1.4.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-23T21:05:20Z",
+          "generated_at": "2026-12-25T22:14:22Z",
           "input": {
             "path": "carved:text_blob_128.stgs",
             "size": 39901,
@@ -3950,11 +3951,11 @@
           "children": [
             {
               "schema_version": "1.1",
-              "tool_version": "1.4.0",
+              "tool_version": "1.4.1",
               "ruleset_version": "1.0.0",
               "registry_version": "1.0.0",
               "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-              "generated_at": "2026-12-23T21:05:20Z",
+              "generated_at": "2026-12-25T22:14:22Z",
               "input": {
                 "path": "carved:carved_44_pdf.bin",
                 "size": 39856,
@@ -4245,7 +4246,7 @@
               "verdict_summary": "unclear",
               "exit_code": 1,
               "errors": [],
-              "elapsed_seconds": 0.134,
+              "elapsed_seconds": 0.288,
               "origin": {
                 "source": "carved:text_blob_128.stgs",
                 "chain": [
@@ -4263,7 +4264,7 @@
           "verdict_summary": "unclear",
           "exit_code": 1,
           "errors": [],
-          "elapsed_seconds": 0.255,
+          "elapsed_seconds": 0.894,
           "origin": {
             "source": "carved:ooxml-customXml_item1.xml",
             "chain": [
@@ -4280,7 +4281,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.306,
+      "elapsed_seconds": 1.079,
       "origin": {
         "source": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
         "chain": [
@@ -4293,11 +4294,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:21Z",
+      "generated_at": "2026-12-25T22:14:23Z",
       "input": {
         "path": "carved:zip_1_Content_Types_.xml",
         "size": 631,
@@ -4496,7 +4497,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.001,
+      "elapsed_seconds": 0.003,
       "origin": {
         "source": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
         "chain": [
@@ -4509,11 +4510,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:21Z",
+      "generated_at": "2026-12-25T22:14:23Z",
       "input": {
         "path": "carved:zip_2_rels_.rels",
         "size": 296,
@@ -4712,7 +4713,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.001,
+      "elapsed_seconds": 0.003,
       "origin": {
         "source": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
         "chain": [
@@ -4725,11 +4726,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:21Z",
+      "generated_at": "2026-12-25T22:14:23Z",
       "input": {
         "path": "carved:zip_3_xl_workbook.xml",
         "size": 284,
@@ -4918,7 +4919,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.001,
+      "elapsed_seconds": 0.002,
       "origin": {
         "source": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
         "chain": [
@@ -4931,11 +4932,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:21Z",
+      "generated_at": "2026-12-25T22:14:23Z",
       "input": {
         "path": "carved:zip_4_xl__rels_workbook.xml.rels",
         "size": 437,
@@ -5124,7 +5125,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.001,
+      "elapsed_seconds": 0.002,
       "origin": {
         "source": "/home/david/projects/stego/xlsx-customxml-0.1.xlsx",
         "chain": [
@@ -5137,11 +5138,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:21Z",
+      "generated_at": "2026-12-25T22:14:23Z",
       "input": {
         "path": "carved:zip_5_xl_worksheets_sheet1.xml",
         "size": 207,
@@ -5346,5 +5347,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 0.653
+  "elapsed_seconds": 2.171
 }

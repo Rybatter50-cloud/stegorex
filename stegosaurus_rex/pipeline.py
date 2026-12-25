@@ -609,6 +609,16 @@ class Analyzer:
 
         verdict = compute_verdict(all_findings, mandatory_gaps, optional_gaps,
                                   self.options.strict_coverage, operational_error=operational_error)
+        if getattr(ctx, "_dropped_findings", 0):
+            reason = (f"max_findings cap ({ctx.options.max_findings}) reached; "
+                      f"{ctx._dropped_findings} finding(s) dropped")
+            optional_gaps.append({"check_id": "FINDINGS-CAP", "carrier": "any", "reason": reason})
+            if not any(c.get("check_id") == "FINDINGS-CAP" for c in coverage_all):
+                coverage_all.append({"check_id": "FINDINGS-CAP", "carrier": "any",
+                                     "status": "ran", "partial": True, "reason": reason,
+                                     "details": None, "mandatory": False})
+            verdict = compute_verdict(all_findings, mandatory_gaps, optional_gaps,
+                                      self.options.strict_coverage, operational_error=operational_error)
         exit_code = compute_exit_code(verdict, all_findings, operational_error=operational_error)
         report = {
             "schema_version": SCHEMA_VERSION,

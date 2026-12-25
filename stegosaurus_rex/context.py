@@ -127,6 +127,8 @@ class AnalysisContext:
         self._ai_recorded: dict = {}
         self._artifact_bytes = 0
         self._seen_finding_keys = set()
+        self._dropped_findings = 0
+        self._cap_notes = set()
         # Tensor-data regions of a structurally valid model carrier, stashed
         # by the aiartifacts module for carve adjudication (plan §7):
         # {"carrier", "valid", "base", "regions": [(start, end, name), ...]}
@@ -148,8 +150,27 @@ class AnalysisContext:
             raise BudgetExceeded("per-file time budget exhausted")
 
     # -- findings / coverage ---------------------------------------------
+    def note_cap(self, kind: str, dropped: int, check_id: str = "COVERAGE-CAP",
+                 carrier: str = "any", reason: str = ""):
+        key = (kind, check_id)
+        if key in self._cap_notes:
+            return
+        self._cap_notes.add(key)
+        self.optional_gaps.append({
+            "check_id": check_id, "carrier": carrier,
+            "reason": reason or f"{kind} cap reached; {dropped} item(s) dropped or limited",
+        })
+
+    def mark_partial(self, check_id: str, reason: str):
+        for c in reversed(self.coverage):
+            if c.check_id == check_id:
+                c.partial = True
+                c.reason = (c.reason + "; " if c.reason else "") + reason
+                return
+
     def add_finding(self, finding: Finding) -> Finding:
         if len(self.findings) >= self.options.max_findings:
+            self._dropped_findings += 1
             return finding
         key = (finding.rule_id, finding.title, str(finding.evidence.get("offsets", "")))
         if key in self._seen_finding_keys:
@@ -346,8 +367,12 @@ class AnalysisContext:
     def save_artifact(self, name: str, data: bytes, kind: str, description: str = "",
                       source_offset: Optional[int] = None) -> Optional[str]:
         if len(self.artifacts) >= self.options.max_artifacts:
+            self.note_cap("artifacts", 1, "ARTIFACTS-CAP",
+                          reason=f"max_artifacts cap ({self.options.max_artifacts}) reached")
             return None
         if self._artifact_bytes + len(data) > self.options.max_carved_bytes:
+            self.note_cap("carved_bytes", len(data), "CARVED-BYTES-CAP",
+                          reason=f"max_carved_bytes cap ({self.options.max_carved_bytes}) reached")
             return None
         dest = safe_join(self.artifacts_dir, name)
         write_private(dest, data)

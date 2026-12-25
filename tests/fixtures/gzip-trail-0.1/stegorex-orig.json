@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T05:26:54Z",
+  "generated_at": "2026-12-25T22:14:03Z",
   "input": {
     "path": "/home/david/projects/stego/cheese-gz-0.1.gz",
     "size": 149229,
@@ -370,11 +370,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 8058.771,
-        "df": 107,
+        "chi2": 16117.543,
+        "df": 108,
         "p": 0.0,
-        "p_block_mean": 0.278069,
-        "score": 0.2781
+        "p_block_mean": 0.023576,
+        "score": 0.0236
       },
       "scope": "carved:gzip_decompressed.bin"
     },
@@ -482,11 +482,11 @@
             "fusion_score": 0.062,
             "estimated_rate": 0.0703,
             "chi_square": {
-              "chi2": 8058.771,
-              "df": 107,
+              "chi2": 16117.543,
+              "df": 108,
               "p": 0.0,
-              "p_block_mean": 0.278069,
-              "score": 0.2781
+              "p_block_mean": 0.023576,
+              "score": 0.0236
             },
             "rs": {
               "regular": 16008,
@@ -536,11 +536,11 @@
             "fusion_score": 0.0065,
             "estimated_rate": 0.0047,
             "chi_square": {
-              "chi2": 5875.724,
-              "df": 127,
+              "chi2": 11751.449,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.5044,
-              "score": 0.5044
+              "p_block_mean": 0.06096,
+              "score": 0.061
             },
             "rs": {
               "regular": 15331,
@@ -590,11 +590,11 @@
             "fusion_score": 0.0357,
             "estimated_rate": 0.0395,
             "chi_square": {
-              "chi2": 7830.756,
-              "df": 127,
+              "chi2": 15661.512,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.262777,
-              "score": 0.2628
+              "p_block_mean": 3.4e-05,
+              "score": 0.0
             },
             "rs": {
               "regular": 14868,
@@ -772,11 +772,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T05:26:54Z",
+      "generated_at": "2026-12-25T22:14:03Z",
       "input": {
         "path": "carved:gzip_decompressed.bin",
         "size": 149182,
@@ -1028,11 +1028,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 8058.771,
-            "df": 107,
+            "chi2": 16117.543,
+            "df": 108,
             "p": 0.0,
-            "p_block_mean": 0.278069,
-            "score": 0.2781
+            "p_block_mean": 0.023576,
+            "score": 0.0236
           }
         },
         {
@@ -1134,11 +1134,11 @@
                 "fusion_score": 0.062,
                 "estimated_rate": 0.0703,
                 "chi_square": {
-                  "chi2": 8058.771,
-                  "df": 107,
+                  "chi2": 16117.543,
+                  "df": 108,
                   "p": 0.0,
-                  "p_block_mean": 0.278069,
-                  "score": 0.2781
+                  "p_block_mean": 0.023576,
+                  "score": 0.0236
                 },
                 "rs": {
                   "regular": 16008,
@@ -1188,11 +1188,11 @@
                 "fusion_score": 0.0065,
                 "estimated_rate": 0.0047,
                 "chi_square": {
-                  "chi2": 5875.724,
-                  "df": 127,
+                  "chi2": 11751.449,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.5044,
-                  "score": 0.5044
+                  "p_block_mean": 0.06096,
+                  "score": 0.061
                 },
                 "rs": {
                   "regular": 15331,
@@ -1242,11 +1242,11 @@
                 "fusion_score": 0.0357,
                 "estimated_rate": 0.0395,
                 "chi_square": {
-                  "chi2": 7830.756,
-                  "df": 127,
+                  "chi2": 15661.512,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.262777,
-                  "score": 0.2628
+                  "p_block_mean": 3.4e-05,
+                  "score": 0.0
                 },
                 "rs": {
                   "regular": 14868,
@@ -1409,7 +1409,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 1.606,
+      "elapsed_seconds": 3.758,
       "origin": {
         "source": "/home/david/projects/stego/cheese-gz-0.1.gz",
         "chain": [
@@ -1425,5 +1425,5 @@
   "verdict_summary": "unclear",
   "exit_code": 1,
   "errors": [],
-  "elapsed_seconds": 1.641
+  "elapsed_seconds": 3.813
 }

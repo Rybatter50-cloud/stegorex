@@ -424,6 +424,100 @@ def analyze_svg(ctx, data: bytes):
 # PDF
 # ---------------------------------------------------------------------------
 
+_PDF_JS_PATTERNS = (b"/JavaScript", b"/JS", b"/OpenAction", b"/AA", b"/Launch",
+                    b"/RichMedia", b"/XFA")
+
+
+def _pdf_filters_from_head(head: bytes) -> list:
+    m = re.search(rb"/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+)", head)
+    if not m:
+        return []
+    return [name.decode("latin-1") for name in re.findall(rb"/([A-Za-z0-9]+)", m.group(1))]
+
+
+def _pdf_lzw_decode(data: bytes, max_out: int = 16 << 20) -> bytes:
+    """Minimal PDF LZW decoder (9–12 bit codes, early change)."""
+    out = bytearray()
+    table = {i: bytes([i]) for i in range(256)}
+    next_code = 258
+    code_size = 9
+    bitpos = 0
+    total_bits = len(data) * 8
+    prev = None
+
+    def read_code() -> Optional[int]:
+        nonlocal bitpos
+        if bitpos + code_size > total_bits:
+            return None
+        val = 0
+        for _ in range(code_size):
+            byte = data[bitpos >> 3]
+            val = (val << 1) | ((byte >> (7 - (bitpos & 7))) & 1)
+            bitpos += 1
+        return val
+
+    while len(out) < max_out:
+        code = read_code()
+        if code is None or code == 257:
+            break
+        if code == 256:
+            table = {i: bytes([i]) for i in range(256)}
+            next_code = 258
+            code_size = 9
+            prev = None
+            continue
+        if code in table:
+            entry = table[code]
+        elif prev is not None and code == next_code:
+            entry = prev + prev[:1]
+        else:
+            break
+        out.extend(entry)
+        if prev is not None and next_code < 4096:
+            table[next_code] = prev + entry[:1]
+            next_code += 1
+            if next_code == (1 << code_size) - 1 and code_size < 12:
+                code_size += 1
+        prev = entry
+    return bytes(out[:max_out])
+
+
+def _pdf_decode_stream(raw: bytes, filters: list):
+    """Decode a PDF stream through its /Filter chain.
+
+    Returns (decoded_bytes, unsupported_filter_name_or_None).  A missing or
+    failing filter yields (None, reason) so callers do not pretend the raw
+    bytes were decoded.
+    """
+    out = raw
+    cap = 16 << 20
+    for fname in filters:
+        if fname in ("FlateDecode", "Fl"):
+            out = utils.bounded_zlib_decompress(out, cap)
+        elif fname in ("ASCII85Decode", "A85"):
+            try:
+                out = base64.a85decode(out, adobe=True)
+            except Exception:
+                out = None
+        elif fname in ("ASCIIHexDecode", "AHx"):
+            try:
+                clean = re.sub(rb"\s+", b"", out).split(b">", 1)[0]
+                if len(clean) % 2:
+                    clean += b"0"
+                out = bytes.fromhex(clean.decode("ascii"))
+            except Exception:
+                out = None
+        elif fname in ("LZWDecode", "LZW"):
+            out = _pdf_lzw_decode(out, cap)
+        else:
+            return None, f"unsupported PDF filter {fname}"
+        if out is None:
+            return None, f"PDF filter {fname} failed"
+        if len(out) > cap:
+            out = out[:cap]
+    return out, None
+
+
 def analyze_pdf(ctx, data: bytes):
     with ctx.check("PDF-STRUCT", "pdf") as ck:
         n = len(data)
@@ -488,14 +582,31 @@ def analyze_pdf(ctx, data: bytes):
     decoded_streams = 0
     js_hits = []
     embedded_hits = []
+    filter_notes = []
+    js_seen = set()
     with ctx.check("PDF-STREAMS", "pdf") as ck:
-        for m in re.finditer(rb"stream\r?\n", data[: min(len(data), 32 << 20)]):
+        limit = min(len(data), 32 << 20)
+        # Dictionary-level JS/active-content indicators, including objects
+        # that have no stream body.
+        for pat in _PDF_JS_PATTERNS:
+            for mm in re.finditer(re.escape(pat), data[:limit]):
+                key = (mm.start(), pat.decode("latin-1"))
+                if key not in js_seen:
+                    js_seen.add(key)
+                    js_hits.append(key)
+        stream_re = re.compile(rb"(?<![A-Za-z])stream(?:\r\n|\n|\r)")
+        search_pos = 0
+        while stream_count < 96:
+            m = stream_re.search(data, search_pos, limit)
+            if not m:
+                break
             if stream_count >= 96:
                 break
             start = m.end()
-            end = data.find(b"endstream", start)
+            end = data.find(b"endstream", start, limit)
             if end < 0:
                 break
+            search_pos = end + len(b"endstream")
             raw = data[start:end]
             if raw.endswith(b"\r\n"):
                 raw = raw[:-2]
@@ -504,12 +615,15 @@ def analyze_pdf(ctx, data: bytes):
             if len(raw) > 32 << 20:
                 continue
             stream_count += 1
-            head = data[max(0, m.start() - 400):m.start()]
-            out = None
-            if b"FlateDecode" in head:
-                out = utils.bounded_zlib_decompress(raw, 16 << 20)
-            elif b"/Filter" not in head or b"FlateDecode" in head:
-                out = raw
+            head = data[max(0, m.start() - 1024):m.start()]
+            filters = _pdf_filters_from_head(head)
+            if filters:
+                out, filter_err = _pdf_decode_stream(raw, filters)
+            else:
+                out, filter_err = raw, None
+            if filter_err:
+                filter_notes.append((m.start(), filter_err))
+                continue
             if out is None:
                 continue
             decoded_streams += 1
@@ -527,9 +641,12 @@ def analyze_pdf(ctx, data: bytes):
                     ctx.recurse(out, label=os.path.basename(art), edge=f"pdf:stream@{m.start()}",
                                 source_offset=m.start())
             text = out[: min(len(out), 4 << 20)].decode("latin-1", "replace")
-            for pat in ("/JavaScript", "/JS", "/OpenAction", "/AA", "/Launch", "/RichMedia", "/XFA"):
-                if pat in text:
-                    js_hits.append((m.start(), pat))
+            for pat in _PDF_JS_PATTERNS:
+                if pat.decode("latin-1") in text:
+                    key = (m.start(), pat.decode("latin-1"))
+                    if key not in js_seen:
+                        js_seen.add(key)
+                        js_hits.append(key)
             if "/EmbeddedFile" in text or "/Filespec" in text:
                 embedded_hits.append((m.start(), "EmbeddedFile", len(out)))
             ctx.scan_user_markers(text[:200000], origin=f"pdf:stream@{m.start()}", offset=m.start())
@@ -544,7 +661,11 @@ def analyze_pdf(ctx, data: bytes):
                                     edge=f"pdf:stream-b64@{m.start()}")
                         break
         ck.details = {"streams_seen": stream_count, "streams_decoded": decoded_streams,
+                      "filter_notes": filter_notes[:16],
                       "js_indicators": js_hits[:16], "embedded_indicators": embedded_hits[:16]}
+        if filter_notes:
+            ck.partial = True
+            ck.reason = f"{len(filter_notes)} PDF stream(s) not decoded by the filter chain"
     with ctx.check("PDF-JS", "pdf") as ck:
         ck.details = {"js_indicators": js_hits[:16]}
         if js_hits:
@@ -584,6 +705,9 @@ def analyze_ooxml(ctx, data: bytes):
         names = [e["name"] for e in entries]
         details = {"entries": len(entries), "names": names[:32]}
         ck.details = details
+        if len(entries) >= 64:
+            ck.partial = True
+            ck.reason = "OOXML/EPUB ZIP entry list capped at 64 entries"
         for e in entries:
             nm = e["name"]
             body = e["data"]
@@ -930,6 +1054,9 @@ def _analyze_email_part(ctx, part: dict, carrier: str, prefix: str = ""):
             decoded = quopri.decodestring(body)
         except Exception:
             decoded = None
+    else:
+        # binary / 8bit / absent CTE: the body is already the raw attachment.
+        decoded = body
     blob = decoded if decoded is not None else body
     if ctype.lower().startswith("text/"):
         text = _decode_text(blob) or ""

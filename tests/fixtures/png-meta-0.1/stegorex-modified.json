@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-22T20:57:22Z",
+  "generated_at": "2026-12-25T22:14:32Z",
   "input": {
     "path": "/home/david/projects/stego/cheese-meta-0.1.png",
     "size": 186302,
@@ -44,6 +44,26 @@
   "findings": [
     {
       "rule_id": "IMG-PNG-005",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "title": "sha256-verified STGS stego container in PNG text chunk 'zTXt' (39857 payload bytes)",
+      "category": "stego",
+      "evidence": {
+        "offsets": [
+          33
+        ],
+        "payload_bytes": 39857,
+        "payload_sha256": "f3dd328b44878c637bd3e403c011a4acf65f077c70d937ff8e67f38c096278ed",
+        "header_hex": "5354475301000000b19b0000f3dd328b44878c637bd3e403c011a4acf65f077c70d937ff8e67f38c096278ed"
+      },
+      "carrier": "png",
+      "details": {
+        "tier": "verified-container",
+        "note": "8B marker + u32 len + 32B sha256; digest matches payload"
+      }
+    },
+    {
+      "rule_id": "IMG-PNG-005",
       "severity": "LOW",
       "confidence": "LOW",
       "title": "Large PNG text chunk 'zTXt' (39901 chars)",
@@ -56,6 +76,27 @@
         "preview": "STGS\u0001\u0000\u0000\u0000±\u0000\u0000óÝ2Dc{Óä\u0003À\u0011¤¬ö_\u0007|pÙ7ÿgó\tbxí%PDF-1.3\n%Çì¢\n5 0 obj\n<</Length 6 0"
       },
       "carrier": "png"
+    },
+    {
+      "rule_id": "TRIAGE-001",
+      "severity": "LOW",
+      "confidence": "HIGH",
+      "title": "Extension claim mismatch: '.bin' but content is pdf",
+      "category": "structure",
+      "evidence": {
+        "claimed_extension": ".bin",
+        "expected_families": [
+          "pickle",
+          "unknown"
+        ],
+        "identified": [
+          "pdf"
+        ]
+      },
+      "carrier": "any",
+      "source_chain": [
+        "png:text-chunk"
+      ]
     }
   ],
   "coverage": [
@@ -220,17 +261,47 @@
       }
     },
     {
+      "check_id": "IMG-PNG-LSB-PLANE",
+      "carrier": "png",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "plane_bytes": 54600,
+        "pixel_bytes": 436800,
+        "rows_carved": 273,
+        "declared_height": 273,
+        "findings": 0,
+        "recursed": 0,
+        "tiers": [
+          "verified-container(sha256)",
+          "strong-magic+context",
+          "printable-runs->user-markers"
+        ]
+      }
+    },
+    {
+      "check_id": "IMG-PNG-009",
+      "carrier": "png",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "idat_bytes": 148869,
+        "stream_complete": true,
+        "trailing_bytes": 0
+      }
+    },
+    {
       "check_id": "STAT-CHISQUARE",
       "carrier": "image/audio",
       "status": "ran",
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 8058.771,
-        "df": 107,
+        "chi2": 16117.543,
+        "df": 108,
         "p": 0.0,
-        "p_block_mean": 0.278069,
-        "score": 0.2781
+        "p_block_mean": 0.023576,
+        "score": 0.0236
       }
     },
     {
@@ -332,11 +403,11 @@
             "fusion_score": 0.062,
             "estimated_rate": 0.0703,
             "chi_square": {
-              "chi2": 8058.771,
-              "df": 107,
+              "chi2": 16117.543,
+              "df": 108,
               "p": 0.0,
-              "p_block_mean": 0.278069,
-              "score": 0.2781
+              "p_block_mean": 0.023576,
+              "score": 0.0236
             },
             "rs": {
               "regular": 16008,
@@ -386,11 +457,11 @@
             "fusion_score": 0.0065,
             "estimated_rate": 0.0047,
             "chi_square": {
-              "chi2": 5875.724,
-              "df": 127,
+              "chi2": 11751.449,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.5044,
-              "score": 0.5044
+              "p_block_mean": 0.06096,
+              "score": 0.061
             },
             "rs": {
               "regular": 15331,
@@ -440,11 +511,11 @@
             "fusion_score": 0.0357,
             "estimated_rate": 0.0395,
             "chi_square": {
-              "chi2": 7830.756,
-              "df": 127,
+              "chi2": 15661.512,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.262777,
-              "score": 0.2628
+              "p_block_mean": 3.4e-05,
+              "score": 0.0
             },
             "rs": {
               "regular": 14868,
@@ -599,13 +670,571 @@
         },
         "learned_probe_score": null
       }
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": ".bin",
+        "identified": [
+          "pdf"
+        ]
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 7.9437,
+        "chi_square": 4023.5,
+        "serial_correlation": 0.1017,
+        "windows": 10,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": 39857,
+        "structural_format": "pdf"
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 148,
+        "blob_candidates": 12,
+        "hash_shaped_strings": 0,
+        "decoded": [
+          {
+            "offset": 18423,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 18,
+            "preview": ""
+          },
+          {
+            "offset": 18423,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 19,
+            "preview": ""
+          },
+          {
+            "offset": 18812,
+            "chain": [
+              "base85"
+            ],
+            "magic": null,
+            "size": 31,
+            "preview": ""
+          },
+          {
+            "offset": 19297,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 39,
+            "preview": ""
+          },
+          {
+            "offset": 19402,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 27,
+            "preview": ""
+          },
+          {
+            "offset": 19458,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 33,
+            "preview": ""
+          },
+          {
+            "offset": 39757,
+            "chain": [
+              "base64"
+            ],
+            "magic": null,
+            "size": 24,
+            "preview": ""
+          },
+          {
+            "offset": 39757,
+            "chain": [
+              "hex"
+            ],
+            "magic": null,
+            "size": 16,
+            "preview": ""
+          }
+        ]
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tag_count": 21,
+        "long_or_blob_tags": {},
+        "decoded_blobs": 0,
+        "tag_names": [
+          "ExifTool:ExifToolVersion",
+          "File:FileType",
+          "File:FileTypeExtension",
+          "File:MIMEType",
+          "PDF:Author",
+          "PDF:CreateDate",
+          "PDF:Creator",
+          "PDF:Linearized",
+          "PDF:ModifyDate",
+          "PDF:PDFVersion",
+          "PDF:PageCount",
+          "PDF:Producer",
+          "PDF:Title",
+          "SourceFile",
+          "System:Directory",
+          "System:FileAccessDate",
+          "System:FileInodeChangeDate",
+          "System:FileModifyDate",
+          "System:FileName",
+          "System:FilePermissions",
+          "System:FileSize"
+        ]
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "PDF-STRUCT",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "version": "1.3",
+        "eof_markers": 1,
+        "objects": 27,
+        "size": 39857
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "PDF-STREAMS",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "streams_seen": 9,
+        "streams_decoded": 9,
+        "js_indicators": [],
+        "embedded_indicators": []
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "PDF-JS",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "js_indicators": []
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "PDF-EMBED",
+      "carrier": "pdf",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "embedded_indicators": 0
+      },
+      "scope": "carved:png_text_stgs_33.bin"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:png_text_stgs_33.bin"
     }
   ],
-  "artifacts": [],
-  "children": [],
-  "verdict": "ANOMALOUS",
-  "verdict_summary": "unclear",
-  "exit_code": 1,
+  "artifacts": [
+    {
+      "path": "artifacts/png_text_stgs_33.bin",
+      "kind": "stego-payload",
+      "size": 39857,
+      "sha256": "f3dd328b44878c637bd3e403c011a4acf65f077c70d937ff8e67f38c096278ed",
+      "description": "STGS payload from PNG text chunk",
+      "source_offset": 33
+    }
+  ],
+  "children": [
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.4.1",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-25T22:14:33Z",
+      "input": {
+        "path": "carved:png_text_stgs_33.bin",
+        "size": 39857,
+        "hashes": {
+          "sha256": "f3dd328b44878c637bd3e403c011a4acf65f077c70d937ff8e67f38c096278ed",
+          "md5": "09da03f121c49259ea280f1fc4b13dce",
+          "sha1": "797976b016fa86dd8d025251e8283a3bf511e37c"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "pdf",
+          "description": "PDF document",
+          "confidence": "HIGH",
+          "offsets": [
+            0
+          ]
+        }
+      ],
+      "findings": [
+        {
+          "rule_id": "TRIAGE-001",
+          "severity": "LOW",
+          "confidence": "HIGH",
+          "title": "Extension claim mismatch: '.bin' but content is pdf",
+          "category": "structure",
+          "evidence": {
+            "claimed_extension": ".bin",
+            "expected_families": [
+              "pickle",
+              "unknown"
+            ],
+            "identified": [
+              "pdf"
+            ]
+          },
+          "carrier": "any"
+        }
+      ],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": ".bin",
+            "identified": [
+              "pdf"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 7.9437,
+            "chi_square": 4023.5,
+            "serial_correlation": 0.1017,
+            "windows": 10,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": 39857,
+            "structural_format": "pdf"
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 148,
+            "blob_candidates": 12,
+            "hash_shaped_strings": 0,
+            "decoded": [
+              {
+                "offset": 18423,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 18,
+                "preview": ""
+              },
+              {
+                "offset": 18423,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 19,
+                "preview": ""
+              },
+              {
+                "offset": 18812,
+                "chain": [
+                  "base85"
+                ],
+                "magic": null,
+                "size": 31,
+                "preview": ""
+              },
+              {
+                "offset": 19297,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 39,
+                "preview": ""
+              },
+              {
+                "offset": 19402,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 27,
+                "preview": ""
+              },
+              {
+                "offset": 19458,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 33,
+                "preview": ""
+              },
+              {
+                "offset": 39757,
+                "chain": [
+                  "base64"
+                ],
+                "magic": null,
+                "size": 24,
+                "preview": ""
+              },
+              {
+                "offset": 39757,
+                "chain": [
+                  "hex"
+                ],
+                "magic": null,
+                "size": 16,
+                "preview": ""
+              }
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "tag_count": 21,
+            "long_or_blob_tags": {},
+            "decoded_blobs": 0,
+            "tag_names": [
+              "ExifTool:ExifToolVersion",
+              "File:FileType",
+              "File:FileTypeExtension",
+              "File:MIMEType",
+              "PDF:Author",
+              "PDF:CreateDate",
+              "PDF:Creator",
+              "PDF:Linearized",
+              "PDF:ModifyDate",
+              "PDF:PDFVersion",
+              "PDF:PageCount",
+              "PDF:Producer",
+              "PDF:Title",
+              "SourceFile",
+              "System:Directory",
+              "System:FileAccessDate",
+              "System:FileInodeChangeDate",
+              "System:FileModifyDate",
+              "System:FileName",
+              "System:FilePermissions",
+              "System:FileSize"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "PDF-STRUCT",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "version": "1.3",
+            "eof_markers": 1,
+            "objects": 27,
+            "size": 39857
+          }
+        },
+        {
+          "check_id": "PDF-STREAMS",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "streams_seen": 9,
+            "streams_decoded": 9,
+            "js_indicators": [],
+            "embedded_indicators": []
+          }
+        },
+        {
+          "check_id": "PDF-JS",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "js_indicators": []
+          }
+        },
+        {
+          "check_id": "PDF-EMBED",
+          "carrier": "pdf",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "embedded_indicators": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "ANOMALOUS",
+      "verdict_summary": "unclear",
+      "exit_code": 1,
+      "errors": [],
+      "elapsed_seconds": 0.268,
+      "origin": {
+        "source": "/home/david/projects/stego/cheese-meta-0.1.png",
+        "chain": [
+          "png:text-chunk"
+        ],
+        "offset": null,
+        "depth": 1,
+        "label": "png_text_stgs_33.bin"
+      }
+    }
+  ],
+  "verdict": "SUSPECTED-STEGO",
+  "verdict_summary": "found",
+  "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 1.56
+  "elapsed_seconds": 3.126
 }

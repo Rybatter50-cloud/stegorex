@@ -1,5 +1,7 @@
 # Tar trailing-data stego fixture family — 0.1
 
+> **1.4.1 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
+
 Red-team family `tar-trail-01` (stegorex-red PLAN-detection-coverage.md,
 Wave 1): the commodity trailing-data channel — the STGS container is
 appended AFTER the tar end-of-archive marker (two 512-byte zero blocks).

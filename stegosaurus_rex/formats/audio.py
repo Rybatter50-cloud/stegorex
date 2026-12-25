@@ -30,29 +30,36 @@ except Exception:  # pragma: no cover
 # PCM reading / WAV parsing
 # ---------------------------------------------------------------------------
 
-def _decode_pcm_bytes(raw: bytes, bits: int, fmt_tag: int, channels: int):
+def _decode_pcm_bytes(raw: bytes, bits: int, fmt_tag: int, channels: int,
+                      *, endian: str = "<", signed8: bool = False):
     """Return (float_mono, float_stereo_or_None, low_byte_channels, native_int_rails)."""
     if bits == 8 and fmt_tag == 1:
-        a = np.frombuffer(raw, dtype=np.uint8).astype(np.int32) - 128
+        if signed8:
+            a = np.frombuffer(raw, dtype=np.int8).astype(np.int32)
+        else:
+            a = np.frombuffer(raw, dtype=np.uint8).astype(np.int32) - 128
         ints = a
         scale = 128.0
         int16_like = None
     elif bits == 16 and fmt_tag == 1:
-        ints = np.frombuffer(raw[: len(raw) // 2 * 2], dtype="<i2").astype(np.int32)
+        ints = np.frombuffer(raw[: len(raw) // 2 * 2], dtype=endian + "i2").astype(np.int32)
         scale = 32768.0
         int16_like = ints
     elif bits == 24 and fmt_tag == 1:
         b = np.frombuffer(raw[: len(raw) // 3 * 3], dtype=np.uint8).reshape(-1, 3).astype(np.int32)
-        ints = b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)
+        if endian == ">":
+            ints = (b[:, 0] << 16) | (b[:, 1] << 8) | b[:, 2]
+        else:
+            ints = b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)
         ints = np.where(ints & 0x800000, ints - 0x1000000, ints)
         scale = 8388608.0
         int16_like = None
     elif bits == 32 and fmt_tag == 1:
-        ints = np.frombuffer(raw[: len(raw) // 4 * 4], dtype="<i4").astype(np.int64)
+        ints = np.frombuffer(raw[: len(raw) // 4 * 4], dtype=endian + "i4").astype(np.int64)
         scale = 2147483648.0
         int16_like = None
     elif bits == 32 and fmt_tag == 3:
-        f = np.frombuffer(raw[: len(raw) // 4 * 4], dtype="<f4").astype(np.float64)
+        f = np.frombuffer(raw[: len(raw) // 4 * 4], dtype=endian + "f4").astype(np.float64)
         ints = None
         scale = 1.0
         int16_like = None
@@ -67,7 +74,7 @@ def _decode_pcm_bytes(raw: bytes, bits: int, fmt_tag: int, channels: int):
                 low_ch[f"ch{ci}"] = np.clip(np.round(fb[:, ci] * 127.0) + 128, 0, 255).astype(np.uint8)
             return mono, stereo, low_ch, {"n_pos": 0, "n_neg": 0, "n": len(f)}
     elif bits == 64 and fmt_tag == 3:
-        f = np.frombuffer(raw[: len(raw) // 8 * 8], dtype="<f8").astype(np.float64)
+        f = np.frombuffer(raw[: len(raw) // 8 * 8], dtype=endian + "f8").astype(np.float64)
         frames = len(f) // max(channels, 1)
         f = f[: frames * max(channels, 1)]
         stereo = f.reshape(-1, channels)[:, :2] if channels >= 2 else None
@@ -129,7 +136,7 @@ def _parse_wav(data: bytes):
             break
     return {"riff_size": riff_size, "chunks": chunks, "fmt": fmt,
             "pcm": b"".join(data_chunks), "parsed_end": off,
-            "declared_end": min(n, 8 + riff_size + (riff_size & 1))}
+            "declared_end": 8 + riff_size + (riff_size & 1)}
 
 
 def _wav_info_from_file(path: str) -> Optional[dict]:
@@ -159,7 +166,7 @@ def analyze_wav(ctx, data: bytes) -> Optional[dict]:
                         confidence="MEDIUM", category="structure", carrier="wav",
                         evidence={"offsets": [0]})
         # chunk size vs file
-        if w["declared_end"] < len(data) - 1 and w["declared_end"] > 0:
+        if w["declared_end"] < len(data) and w["declared_end"] > 0:
             trail = data[w["declared_end"]:]
             if any(trail):
                 ctx.finding("AUD-WAV-002", "LOW",
@@ -192,7 +199,7 @@ def analyze_wav(ctx, data: bytes) -> Optional[dict]:
                                  c["offset"], "wav", "AUD-WAV-003")
             if c["id"] == "JUNK" and c["size"] >= 1024:
                 body = bytes(data[c["body_offset"]:min(len(data), c["body_offset"] + c["size"])])
-                if body.count(0) / len(body) < 0.95:
+                if body and body.count(0) / len(body) < 0.95:
                     ctx.finding("AUD-WAV-003", "LOW",
                                 f"Non-zero JUNK chunk ({c['size']} bytes) in WAV",
                                 confidence="MEDIUM", category="structure", carrier="wav",
@@ -219,11 +226,15 @@ def _frame_rms_db(x: np.ndarray, sr: int, win_s: float = 0.05) -> np.ndarray:
 
 def _logmel_spec(x: np.ndarray, sr: int, n_fft: int = 2048, hop: int = 512,
                  n_mels: int = 40, fmin: float = 50, fmax: Optional[float] = None):
+    if len(x) < 64 or sr <= 0:
+        return None
+    nperseg = min(n_fft, len(x))
+    hop_eff = max(1, min(hop, nperseg // 4))
     fmax = fmax or sr / 2.0
-    f, _t, Z = _signal.stft(x, fs=sr, nperseg=n_fft, noverlap=n_fft - hop,
+    f, _t, Z = _signal.stft(x, fs=sr, nperseg=nperseg, noverlap=nperseg - hop_eff,
                             boundary=None, padded=False)
     P = np.abs(Z) ** 2
-    freqs = np.fft.rfftfreq(n_fft, 1.0 / sr)
+    freqs = np.fft.rfftfreq(nperseg, 1.0 / sr)
 
     def hz2mel(v):
         return 2595.0 * np.log10(1.0 + v / 700.0)
@@ -244,6 +255,17 @@ def _logmel_spec(x: np.ndarray, sr: int, n_fft: int = 2048, hop: int = 512,
     mel_e = fb @ P
     log_mel = np.log1p(mel_e / 1e-6)
     return log_mel, freqs, P
+
+
+def _mel_centers(sr: int, n_mels: int = 40, fmin: float = 50,
+                 fmax: Optional[float] = None) -> np.ndarray:
+    fmax = fmax or sr / 2.0
+    def hz2mel(v):
+        return 2595.0 * np.log10(1.0 + v / 700.0)
+    def mel2hz(v):
+        return 700.0 * (10.0 ** (v / 2595.0) - 1.0)
+    edges = np.linspace(hz2mel(fmin), hz2mel(min(fmax, sr / 2.0)), n_mels + 2)
+    return mel2hz(edges[1:-1])
 
 
 def _mfcc(log_mel: np.ndarray, n_ceps: int = 13) -> np.ndarray:
@@ -377,9 +399,10 @@ def _spectral_checks(ctx, x: np.ndarray, sr: int, stereo, rails: dict) -> list:
     clipped = float(np.mean(np.abs(x) >= 0.999))
     if clipped > 0.001:
         flags.append(f"{clipped:.2%} samples clipped at ±full scale")
-    if rails.get("n_pos", 0) + rails.get("n_neg", 0) > 0:
-        total = max(rails.get("n", 1), 1)
-        frac = (rails["n_pos"] + rails["n_neg"]) / total
+    rail_count = rails.get("n_pos", 0) + rails.get("n_neg", 0)
+    total = max(rails.get("n", 1), 1)
+    frac = rail_count / total
+    if rail_count >= 32 and frac > 0.001:
         flags.append(f"{rails['n_pos'] + rails['n_neg']:,} samples sit exactly at the int rails ({frac:.3%})")
         ctx.finding("AUD-GEN-001", "MEDIUM",
                     f"{rails['n_pos'] + rails['n_neg']:,} samples sit exactly at the int16 rails "
@@ -406,7 +429,7 @@ def _spectral_checks(ctx, x: np.ndarray, sr: int, stereo, rails: dict) -> list:
         above = np.where(db > peak - 60)[0]
         bw_hz = float(f[above[-1]]) if len(above) else 0.0
         for edge in (8000, 11025, 16000, 20000, 22050, 24000):
-            if abs(bw_hz - edge) < max(200, edge * 0.02):
+            if bw_hz < 0.98 * (sr / 2.0) and abs(bw_hz - edge) < max(200, edge * 0.02):
                 flags.append(f"hard spectral edge at ~{edge} Hz (bandwidth {bw_hz:.0f} Hz)")
                 ctx.finding("AUD-GEN-003", "MEDIUM",
                             f"Hard spectral edge at ~{edge} Hz (sample-rate signature; possible synthesis/resample)",
@@ -421,20 +444,26 @@ def _spectral_checks(ctx, x: np.ndarray, sr: int, stereo, rails: dict) -> list:
         if L.std() > 1e-6 and R.std() > 1e-6:
             corr = float(np.corrcoef(L, R)[0, 1])
             maxdiff = float(np.max(np.abs(L - R)))
-            if maxdiff < 1e-6 or abs(corr) > 0.999999:
+            if maxdiff < 1e-6 and corr > 0.999999:
                 flags.append("stereo channels bit-identical (dual-mono)")
                 ctx.finding("AUD-GEN-004", "MEDIUM",
                             "Stereo channels are bit-identical (dual-mono) — typical of synthesized/upscaled audio",
                             confidence="LOW", category="stego", carrier="audio",
                             evidence={"lr_correlation": round(corr, 7), "max_abs_diff": maxdiff})
-            elif abs(corr) > 0.999:
+            elif abs(corr) > 0.999999:
                 ctx.finding("AUD-GEN-004", "LOW", f"Stereo channels nearly identical (corr={corr:.6f})",
+                            confidence="LOW", category="structure", carrier="audio",
+                            evidence={"lr_correlation": round(corr, 7)})
+            elif corr < -0.999999:
+                ctx.finding("AUD-GEN-004", "INFO",
+                            f"Stereo channels are anti-phase (corr={corr:.6f})",
                             confidence="LOW", category="structure", carrier="audio",
                             evidence={"lr_correlation": round(corr, 7)})
     # onset regularity (BirdsSong fingerprint)
     try:
-        log_mel, freqs, P = _logmel_spec(x, sr)
-        ioi = _onset_intervals(log_mel.mean(axis=0), sr, 512)
+        mel = _logmel_spec(x, sr)
+        log_mel = mel[0] if mel is not None else None
+        ioi = _onset_intervals(log_mel.mean(axis=0), sr, 512) if log_mel is not None else None
         if ioi is not None and len(ioi) >= 8:
             cv = float(ioi.std() / (ioi.mean() + 1e-9))
             if cv < 0.15:
@@ -456,12 +485,16 @@ def _spectral_checks(ctx, x: np.ndarray, sr: int, stereo, rails: dict) -> list:
     return flags
 
 
-def _lsb_audio_analysis(ctx, low_ch: dict, threshold: float):
+def _lsb_audio_analysis(ctx, low_ch: dict, threshold: float,
+                        partial_reason: Optional[str] = None):
     """LSB statistics + bias + decode attempts on PCM low bytes."""
     with ctx.check("AUD-LSB-STATS", "audio") as ck:
         if not low_ch:
             ck.skip("no PCM low-byte channels available")
             return
+        if partial_reason:
+            ck.partial = True
+            ck.reason = partial_reason
         res = stats.analyze_channels(low_ch, threshold=threshold)
         _emit_stat_coverage(ctx, res)
         # LSB bias (informational)
@@ -492,6 +525,9 @@ def _lsb_audio_analysis(ctx, low_ch: dict, threshold: float):
                         method_attribution=res.get("method_attribution") or
                         {"scheme": "LSB-class audio embedding", "confidence": "LOW"})
     with ctx.check("AUD-LSB-DECODE", "audio") as ck:
+        if partial_reason:
+            ck.partial = True
+            ck.reason = partial_reason
         found = False
         for name, arr in low_ch.items():
             bits_all = (arr & 1).astype(np.uint8)
@@ -631,7 +667,10 @@ def _reference_audio_matching(ctx, x: np.ndarray, sr: int, log_mel, flags: list)
             continue
         yx, ysr = y[0], y[1]
         try:
-            ref_mel, _f, _P = _logmel_spec(yx, ysr, fmax=sr / 2.0)
+            mel = _logmel_spec(yx, ysr, fmax=sr / 2.0)
+            if mel is None:
+                continue
+            ref_mel, _f, _P = mel
         except Exception:
             continue
         ref_mfcc = _mfcc(ref_mel)
@@ -644,8 +683,12 @@ def _reference_audio_matching(ctx, x: np.ndarray, sr: int, log_mel, flags: list)
             r_std = ref_mfcc[i].std() + 1e-9
             divs.append(abs(sus_mfcc[i].mean() - ref_mfcc[i].mean()) / r_std)
         mean_div = float(np.mean(divs))
-        centroid_s = (log_mel * np.linspace(0, sr / 2, log_mel.shape[0])[:, None]).sum(0) / (log_mel.sum(0) + 1e-9)
-        centroid_r = (ref_mel * np.linspace(0, ysr / 2, ref_mel.shape[0])[:, None]).sum(0) / (ref_mel.sum(0) + 1e-9)
+        cs = _mel_centers(sr, log_mel.shape[0])
+        cr = _mel_centers(ysr, ref_mel.shape[0], fmax=sr / 2.0)
+        ws = np.expm1(log_mel)
+        wr = np.expm1(ref_mel)
+        centroid_s = (ws * cs[:, None]).sum(0) / (ws.sum(0) + 1e-9)
+        centroid_r = (wr * cr[:, None]).sum(0) / (wr.sum(0) + 1e-9)
         js = _js_divergence(_histogram(centroid_s), _histogram(centroid_r))
         # nearest-neighbour frame matching (bounded)
         a = sus_mfcc.T
@@ -700,13 +743,17 @@ def analyze_decoded_samples(ctx, x: np.ndarray, sr: int, stereo=None, low_ch=Non
                             rails=None, native_count: int = 0, container: bool = False):
     """Run the common audio battery on decoded samples (mono float32)."""
     rails = rails or {"n_pos": 0, "n_neg": 0, "n": len(x)}
+    derived_low = low_ch is None
     if low_ch is None:
         # derive approximate low bytes for compressed audio (not true native LSB)
         low_ch = {}
-        xc = np.clip(np.round(x * 32767.0), -32768, 32767).astype(np.int32)
+        xc = np.clip(np.round(x * 32768.0), -32768, 32767).astype(np.int32)
         low_ch["mono"] = (xc & 0xFF).astype(np.uint8)
     if len(x) >= int(0.25 * sr):
-        _lsb_audio_analysis(ctx, low_ch, ctx.options.stat_threshold)
+        _lsb_audio_analysis(
+            ctx, low_ch, ctx.options.stat_threshold,
+            partial_reason=("low-byte channels derived from lossy/decoded audio; "
+                            "not native PCM LSB bytes" if derived_low else None))
     else:
         ctx.skip_check("AUD-LSB-STATS", "audio", "audio shorter than 0.25 s")
         ctx.skip_check("AUD-LSB-DECODE", "audio", "audio shorter than 0.25 s")
@@ -731,7 +778,7 @@ def analyze_decoded_samples(ctx, x: np.ndarray, sr: int, stereo=None, low_ch=Non
         else:
             raw_path = os.path.join(ctx.workdir, "multimon.raw")
             try:
-                y16 = np.clip(np.round(x * 32767.0), -32768, 32767).astype("<i2")
+                y16 = np.clip(np.round(x * 32768.0), -32768, 32767).astype("<i2")
                 # resample to 22050 Hz expected by multimon-ng
                 if sr != 22050:
                     y16 = _signal.resample_poly(y16.astype(np.float64), 22050, sr)
@@ -774,9 +821,14 @@ def analyze_decoded_samples(ctx, x: np.ndarray, sr: int, stereo=None, low_ch=Non
         log_mel = None
         if len(x) >= 1024:
             try:
-                log_mel, _f, _P = _logmel_spec(x, sr)
+                mel = _logmel_spec(x, sr)
+                if mel is not None:
+                    log_mel = mel[0]
             except Exception:
                 log_mel = None
+            if log_mel is None:
+                ck.partial = True
+                ck.reason = "log-mel feature unavailable for this input"
         ref_info = None
         if len(x) >= int(0.5 * sr):
             ref_info = _reference_audio_matching(ctx, x, sr, log_mel, flags)
@@ -848,6 +900,7 @@ def _analyze_pcm_payload(ctx, parsed: dict, carrier: str):
     mono, stereo, low_ch, rails = _decode_pcm_bytes(parsed["pcm"], bits, tag, ch)
     if mono is None:
         ctx.skip_check("AUD-LSB-STATS", carrier, f"unsupported PCM format (tag {tag}, {bits}-bit)")
+        ctx.skip_check("AUD-LSB-DECODE", carrier, f"unsupported PCM format (tag {tag}, {bits}-bit)")
         return
     native_count = len(mono)
     analyze_decoded_samples(ctx, mono, sr, stereo=stereo, low_ch=low_ch, rails=rails,
@@ -1032,19 +1085,27 @@ def analyze_mp3(ctx, data: bytes):
                 br_i = (b2 >> 4) & 0xF
                 sr_i = (b2 >> 2) & 3
                 if ver != 1 and layer != 0 and br_i not in (0, 15) and sr_i != 3:
-                    brs = {3: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
-                           2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
-                           1: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]}
+                    bitrate_tables = {
+                        (3, 3): [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+                        (3, 2): [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+                        (3, 1): [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+                        (2, 3): [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+                        (2, 2): [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+                        (2, 1): [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+                        (0, 3): [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+                        (0, 2): [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+                        (0, 1): [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+                    }
                     srs = {3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000]}
-                    bitrate = brs.get(ver, brs[3])[br_i] * 1000
+                    bitrate = bitrate_tables[(ver, layer)][br_i] * 1000
                     sr = srs.get(ver, srs[3])[sr_i]
                     pad = (b2 >> 1) & 1
                     if layer == 3:
-                        flen = 12 * bitrate // sr + pad
-                    elif layer == 1:
+                        flen = (12 * bitrate // sr + pad) * 4
+                    elif layer == 2:
                         flen = 144 * bitrate // sr + pad
                     else:
-                        flen = 72 * bitrate // sr + pad
+                        flen = (144 if ver == 3 else 72) * bitrate // sr + pad
                     if 4 <= flen <= n - p:
                         if first is None:
                             first = {"offset": p, "bitrate": bitrate, "sample_rate": sr}
@@ -1144,18 +1205,21 @@ def analyze_aiff(ctx, data: bytes):
             body_off = off + 8
             end = body_off + ln + (ln & 1)
             chunks.append({"id": cid.decode("latin-1", "replace"), "offset": off, "size": ln})
-            if cid == b"COMM" and ln >= 18:
-                ch = struct.unpack_from(">h", data, body_off)[0]
-                frames = struct.unpack_from(">I", data, body_off + 2)[0]
-                bits = struct.unpack_from(">h", data, body_off + 6)[0]
-                sr80 = data[body_off + 8:body_off + 18]
-                try:
-                    exp = struct.unpack_from(">H", sr80, 0)[0] & 0x7FFF
-                    mant = struct.unpack_from(">Q", sr80, 2)[0]
-                    sr = int(mant * (2.0 ** (exp - 16383 - 63))) if mant else 0
-                except Exception:
-                    sr = 0
-                fmt = {"channels": ch, "frames": frames, "bits": bits, "sample_rate": sr}
+            if cid == b"COMM":
+                if ln < 18 or body_off + 18 > n:
+                    ck.unavailable("AIFF COMM chunk truncated")
+                else:
+                    try:
+                        ch = struct.unpack_from(">h", data, body_off)[0]
+                        frames = struct.unpack_from(">I", data, body_off + 2)[0]
+                        bits = struct.unpack_from(">h", data, body_off + 6)[0]
+                        sr80 = data[body_off + 8:body_off + 18]
+                        exp = struct.unpack_from(">H", sr80, 0)[0] & 0x7FFF
+                        mant = struct.unpack_from(">Q", sr80, 2)[0]
+                        sr = int(mant * (2.0 ** (exp - 16383 - 63))) if mant else 0
+                        fmt = {"channels": ch, "frames": frames, "bits": bits, "sample_rate": sr}
+                    except Exception:
+                        ck.unavailable("AIFF COMM chunk malformed")
             elif cid == b"SSND" and ln >= 8:
                 ssnd = bytes(data[body_off + 8:min(n, body_off + ln)])
             elif cid in (b"NAME", b"AUTH", b"ANNO", b"COMT"):
@@ -1163,7 +1227,7 @@ def analyze_aiff(ctx, data: bytes):
                                  f"aiff-{cid.decode().lower()}-{off}", off, "aiff", "AUD-AIFF-002")
             off = end
         ck.details = {"chunks": chunks[:32], "fmt": fmt, "declared_end": 8 + size}
-        if 8 + size < n - 1:
+        if 8 + size < n:
             trail = data[8 + size:]
             if any(trail):
                 ctx.finding("AUD-AIFF-002", "LOW", f"{len(trail)} byte(s) after declared AIFF size",
@@ -1175,14 +1239,9 @@ def analyze_aiff(ctx, data: bytes):
                     ctx.recurse(trail, label=os.path.basename(art), edge="overlay:aiff",
                                 source_offset=8 + size)
         if fmt.get("bits") in (8, 16, 24, 32) and ssnd and fmt.get("channels"):
-            tag = 1
-            # AIFF PCM is big-endian; convert to little-endian for the common decoder
-            raw = bytearray(ssnd)
-            step = fmt["bits"] // 8
-            if step == 2:
-                a = np.frombuffer(ssnd[: len(ssnd) // 2 * 2], dtype=">i2").astype("<i2").tobytes()
-                raw = bytearray(a)
-            mono, stereo, low_ch, rails = _decode_pcm_bytes(bytes(raw), fmt["bits"], tag, fmt["channels"])
+            mono, stereo, low_ch, rails = _decode_pcm_bytes(
+                ssnd, fmt["bits"], 1, fmt["channels"],
+                endian=">", signed8=(fmt["bits"] == 8))
             if mono is not None:
                 analyze_decoded_samples(ctx, mono, int(fmt.get("sample_rate") or 44100),
                                         stereo=stereo, low_ch=low_ch, rails=rails,
@@ -1203,7 +1262,10 @@ def analyze_au(ctx, data: bytes):
         ch = struct.unpack_from(">I", data, 20)[0]
         ck.details = {"data_offset": off, "declared_size": size, "encoding": enc,
                       "sample_rate": sr, "channels": ch}
-        if size != 0xFFFFFFFF and off + size < len(data) - 1:
+        if off < 24 or off > len(data):
+            ck.unavailable("AU data offset out of range")
+            return
+        if size != 0xFFFFFFFF and off + size < len(data):
             trail = data[off + size:]
             if any(trail):
                 ctx.finding("AUD-AIFF-003", "LOW", f"{len(trail)} byte(s) after declared AU data size",
@@ -1214,9 +1276,13 @@ def analyze_au(ctx, data: bytes):
                 if art:
                     ctx.recurse(trail, label=os.path.basename(art), edge="overlay:au",
                                 source_offset=off + size)
-        pcm = bytes(data[off:])
-        tag = {2: 1, 3: 3}.get(enc)
-        bits = {2: 8, 3: 16, 4: 24, 5: 32, 6: 32, 7: 64}.get(enc)
+        pcm_end = off + size if size != 0xFFFFFFFF else len(data)
+        pcm = bytes(data[off:min(len(data), pcm_end)])
+        # AU encoding: 2=PCM8(signed), 3=PCM16BE, 4=PCM24BE, 5=PCM32BE,
+        # 6=float32BE, 7=float64BE.
+        au_map = {2: (1, 8, True), 3: (1, 16, False), 4: (1, 24, False),
+                  5: (1, 32, False), 6: (3, 32, False), 7: (3, 64, False)}
+        tag, bits, signed8 = au_map.get(enc, (None, None, False))
         mu_law = enc == 1
         if mu_law:
             # decode G.711 mu-law to 16-bit linear
@@ -1230,7 +1296,8 @@ def analyze_au(ctx, data: bytes):
             pcm = val.astype("<i2").tobytes()
             tag, bits = 1, 16
         if tag and bits and ch:
-            mono, stereo, low_ch, rails = _decode_pcm_bytes(pcm, bits, tag, ch)
+            mono, stereo, low_ch, rails = _decode_pcm_bytes(
+                pcm, bits, tag, ch, endian=">" if enc in au_map else "<", signed8=signed8)
             if mono is not None:
                 analyze_decoded_samples(ctx, mono, sr, stereo=stereo, low_ch=low_ch, rails=rails,
                                         native_count=len(mono))

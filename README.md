@@ -103,7 +103,7 @@ stegorex --workdir ./work --json report.json suspect.png
 stegorex --cover original.wav suspect.wav
 stegorex --reference-corpus ./benign_samples suspect.h264
 
-# list every registered check / rule ID
+# list every registered coverage check ID (emitted finding rule IDs are not yet listed)
 stegorex --list-checks
 ```
 
@@ -311,8 +311,9 @@ adjudicate → report**.
   sha256-verified (`MP4-010` ZIP tiers); sha256-verified STGS container
   upgrades in PNG text chunks (`IMG-PNG-005`), PDF streams (`PDF-001`), and
   ZIP comments (`ZIP-008`).  Verified end-to-end against a private
-  red-team encoder fixture library (all 11 registered families detected at
-  or above the MEDIUM gate, or carrying a signed GAP acceptance).
+  red-team encoder fixture library: all 11 registered families' **attacked
+  carriers** are detected at or above the MEDIUM gate, or carry a signed GAP
+  acceptance.
 - **Windows registry artifacts** — offline `regf` base-block/checksum/sequence
   checks, hbin/cell walk, `sk` security-descriptor analysis,
   `SYSTEM_RESOURCE_ATTRIBUTE_ACE` (0x12) payload detection/extraction/recursion,
@@ -327,9 +328,11 @@ adjudicate → report**.
   (`stegosaurus_rex/registry_data/registry_pubkey.pem`), fails closed, and never
   blocks analysis.  `tools/sign_registry.py` creates signed envelopes.
 - **Reporting** — human text, versioned JSON (`schema_version 1.1`),
-  SARIF 2.1.0, normalized golden diffing (`--normalize-golden`), batch aggregate
-  reports, artifacts (decoded blobs, overlays, repaired files, trailing data,
-  extracted attachments) persisted under the workdir.
+  SARIF 2.1.0, golden diffing (`--normalize-golden`; drops volatile fields
+  such as timestamps and elapsed time — absolute path fields are not yet
+  normalised), batch aggregate reports, artifacts (decoded blobs, overlays,
+  repaired files, trailing data, extracted attachments) persisted under the
+  workdir.
 
 ---
 
@@ -355,10 +358,17 @@ kept (reported in `registry_notes`).
 python3 -m pytest tests
 ```
 
-The suite (327 tests) covers: P0 regressions (JPEG overlay/EOI walk, ZIP
-EOCD/ZIP64, decoy-STGS resilience, PNG iTXt raw bytes, `--disable-check`
-rollback, chi-square reference values, AI coverage upgrade); verdict/exit-code
-precedence; report schema and
+The default suite (381 tests; 3 skip when the `HIFI-Stego` samples are not
+present) covers: P0 regressions (JPEG overlay/EOI walk, ZIP EOCD/ZIP64,
+decoy-STGS resilience, PNG iTXt raw bytes, `--disable-check` rollback,
+chi-square reference values, AI coverage upgrade); P1 image regressions
+(DQT/BMP parser guards, PNG height repair decode + recursion); P1 correctness
+regressions (RAR4/5 walker, PDF filter chains/EML binary parts, PE certificate
+offset/ELF NUL, pcap caps/linktype, MP4 FullBox/flags/tkhd, HEVC suffix SEI /
+EPB offsets / PTL, AU/AIFF/MP3 codecs, audio battery bounds, GGUF ranks/bounds,
+safetensors/NPY validation, NPCAP RMT guard, pickle STACK_GLOBAL, ONNX bounds,
+bitplane caps, NTFS MFT location, cap/partial coverage); the fixture snapshot
+version gate; verdict/exit-code precedence; report schema and
 mandatory coverage; read-only target hygiene; registry schema, user extensions,
 demotion/escalation and Ed25519 verification; H.264 real-x264, YouTube-stamp,
 unknown-UUID, payload-bearing, embedded-ZIP, stub-alone, cadence, AVCC, MP4
@@ -375,7 +385,9 @@ truncated / fuzz-style inputs; deep-polyglot recursion bounds; batch mode;
 SARIF; golden normalization; symlink/unreadable paths; and the TUI surface.
 Red-team fixture A/B pairs (stegorex-red families) are archived under
 `tests/fixtures/` and used for acceptance runs (held out — never used
-for tuning).
+for tuning).  Their 1.4.1 snapshot reports are indexed in
+`docs/fixture-index.md`; with the carrier corpus present, replay them via
+`python3 -m pytest tests -q -m corpus` (`test_fixtures_regression.py`).
 
 ---
 
@@ -409,6 +421,21 @@ for tuning).
 - The red-team encoder fixture library is **private**: fixture pairs are
   referenced by SHA-256 (multi-GB carriers stay out-of-repo) and its encoders
   are never bundled with this package.
+- **Known noisy baselines.** Some pristine carriers produce findings and a
+  non-CLEAN verdict even though nothing was embedded; they are documented
+  fixture noise, not detection claims (full table in `docs/fixture-index.md`):
+  - the pristine GGUF cover (`Ornith-1.5-9B-uncensored.Q8_0.gguf.orig`) scans
+    ANOMALOUS with 35 findings (carve/noise hits plus the experimental GGUF
+    checks);
+  - clean `.npy` / `.safetensors` samples trip the experimental
+    `AI-TENSOR-003` probe (ANOMALOUS);
+  - the pristine `zip-comment` fixture (`a20e-originals-0.1.zip.orig`) scans
+    SUSPECTED-STEGO with 22 findings from pre-existing findings inside the
+    archive members;
+  - `gzip-trail`, `pdf-incr`, and `tar-trail` pristine baselines scan
+    ANOMALOUS from `TRIAGE-001` / `TRIAGE-006` findings; the two MP4 pristine
+    baselines scan BENIGN-MARKERS from the H.264 SEI inventory; the ELF
+    pristine baseline is CLEAN with one INFO `TRIAGE-006` zero-run note.
 - Optional external tools (`ffmpeg`, `exiftool`, `multimon-ng`, `stegseek`,
   `mp4ff-nallister`, …) are never required; their absence is recorded as a
   coverage gap.

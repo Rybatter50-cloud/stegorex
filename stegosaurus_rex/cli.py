@@ -141,7 +141,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="file(s), directory(ies), or URL(s) (http/https/file) to analyse")
     p.add_argument("--version", action="version", version=f"{TOOL_NAME} {TOOL_VERSION}")
     p.add_argument("--list-checks", action="store_true",
-                   help="list all registered checks/rules and exit")
+                   help="list all registered coverage check IDs and exit")
     out = p.add_argument_group("output")
     out.add_argument("--json", metavar="PATH", help="write machine JSON report (use '-' for stdout)")
     out.add_argument("--sarif", metavar="PATH", help="write SARIF 2.1.0 report")
@@ -155,7 +155,8 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--no-progress", action="store_true",
                      help="disable the live progress line (shown by default on a terminal)")
     out.add_argument("--normalize-golden", action="store_true",
-                     help="normalise volatile fields (timestamps/paths) in JSON output")
+                     help="normalise volatile fields (timestamps/elapsed time) in "
+                          "JSON output; paths are not normalised yet")
     budget = p.add_argument_group("budgets & coverage")
     budget.add_argument("--max-bytes", type=int, default=256 << 20,
                         help="maximum bytes analysed from one file (default 256 MiB)")
@@ -178,7 +179,7 @@ def build_parser() -> argparse.ArgumentParser:
     sel.add_argument("--skip-modules", default="",
                      help="comma-separated list of modules to skip")
     sel.add_argument("--disable-check", action="append", default=[],
-                     help="disable a check ID (repeatable)")
+                     help="disable a coverage check ID (repeatable)")
     sel.add_argument("--marker", action="append", default=[],
                      help="user marker regex to highlight/escalate (repeatable)")
     sel.add_argument("--cover", default=None,

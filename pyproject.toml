@@ -17,7 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 crypto = ["cryptography>=41"]
-test = ["pytest>=7"]
+test = ["pytest>=7", "cryptography>=41"]
 tui = ["textual>=0.65", "psutil>=5.9"]
 
 [project.scripts]
@@ -31,4 +31,16 @@ stegosaurus_rex = ["registry_data/*.json", "registry_data/*.pem"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not corpus'"
+markers = [
+    "corpus: optional regression tests that need the out-of-repo red-team corpus",
+]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+# Focused correctness baseline: pycodestyle error classes + pyflakes.
+# Pre-existing unused imports/variables are ignored until a dedicated cleanup.
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E741", "F401", "F541", "F811", "F841"]

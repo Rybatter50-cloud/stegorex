@@ -284,6 +284,7 @@ def _parse_regf(ctx, data: bytes):
 # ---------------------------------------------------------------------------
 
 def _parse_ntfs(ctx, data: bytes):
+    mft_offset = 0
     with ctx.check("NTFS-STRUCT", "ntfs") as ck:
         n = len(data)
         if n < 512 or data[3:11] != b"NTFS    ":
@@ -295,13 +296,14 @@ def _parse_ntfs(ctx, data: bytes):
             total_sectors = struct.unpack_from("<Q", data, 0x28)[0]
             mft_lcn = struct.unpack_from("<Q", data, 0x30)[0]
             cluster_size = max(512, bytes_per_sector * max(1, sectors_per_cluster))
+            mft_offset = mft_lcn * cluster_size
         except Exception as exc:  # noqa: BLE001
             ck.unavailable(f"NTFS boot sector parse failed: {exc}")
             return
         ck.details = {"bytes_per_sector": bytes_per_sector,
                       "sectors_per_cluster": sectors_per_cluster,
                       "cluster_size": cluster_size, "total_sectors": total_sectors,
-                      "mft_lcn": mft_lcn}
+                      "mft_lcn": mft_lcn, "mft_offset": mft_offset}
         if total_sectors * bytes_per_sector > n + bytes_per_sector:
             ctx.finding("NTFS-001", "LOW",
                         f"NTFS boot sector declares a larger volume than the image ({total_sectors * bytes_per_sector} > {n})",
@@ -309,13 +311,19 @@ def _parse_ntfs(ctx, data: bytes):
                         evidence={"declared": total_sectors * bytes_per_sector, "actual": n})
 
     with ctx.check("NTFS-ADS", "ntfs") as ck:
-        # Scan MFT records (aligned 1024) for named $DATA attributes.
+        # Scan MFT records (aligned 1024) starting at the boot-sector MFT
+        # location for named $DATA attributes.
         # (A full MFT data-run walk is out of scope; this bounded heuristic
         # sees resident and in-record attribute headers.)
         records_scanned = 0
         ads = []
-        limit = min(len(data), 128 << 20)
-        for off in range(0, limit - 1024, 1024):
+        scan_start = mft_offset
+        fallback = False
+        if scan_start < 0 or scan_start >= len(data):
+            scan_start = 0
+            fallback = True
+        limit = min(len(data), scan_start + (128 << 20))
+        for off in range(scan_start, limit - 1023, 1024):
             rec = data[off:off + 1024]
             if rec[:4] != b"FILE":
                 continue
@@ -352,7 +360,13 @@ def _parse_ntfs(ctx, data: bytes):
                 pos += alen
         ck.details = {"mft_records_scanned": records_scanned, "named_data_attributes": len(ads),
                       "ads": ads[:32],
+                      "mft_offset": mft_offset, "scan_start": scan_start,
+                      "scan_end": limit, "fallback_scan_from_zero": fallback,
                       "slack_space": "not parsed (requires full filesystem parser); coverage gap"}
+        if fallback:
+            ck.partial = True
+            ck.reason = (f"boot-sector MFT offset {mft_offset} is outside the image; "
+                         "scanned 1024-byte records from offset 0 instead")
         for a in ads[:32]:
             ctx.finding("NTFS-ADS-001", "LOW",
                         f"NTFS alternate data stream ':{a['name']}' on MFT record at 0x{a['record_offset']:x}"

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T15:20:29Z",
+  "generated_at": "2026-12-25T22:14:27Z",
   "input": {
     "path": "/home/david/projects/stego/pickle-sample-0.1.pkl",
     "size": 66,
@@ -178,5 +178,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 0.003
+  "elapsed_seconds": 0.012
 }

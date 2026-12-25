@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-22T21:04:37Z",
+  "generated_at": "2026-12-25T22:14:39Z",
   "input": {
     "path": "/home/david/projects/stego/ori-2-0.1.wav.orig",
     "size": 97234,
@@ -204,11 +204,11 @@
       "partial": false,
       "details": {
         "channel": "ch0",
-        "chi2": 56.84,
-        "df": 127,
-        "p": 1.0,
-        "p_block_mean": 0.999974,
-        "score": 1.0
+        "chi2": 113.679,
+        "df": 128,
+        "p": 0.812921,
+        "p_block_mean": 0.510709,
+        "score": 0.5107
       }
     },
     {
@@ -381,6 +381,35 @@
         "partial": true,
         "note": "fingerprint/statistical battery"
       }
+    },
+    {
+      "check_id": "AUD-LSB-PLANE",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "samples": 48595,
+        "sample_bits": 16,
+        "plane_bytes": 6075,
+        "findings": 0,
+        "recursed": 0,
+        "tiers": [
+          "verified-container(sha256)",
+          "strong-magic+context",
+          "printable-runs->user-markers"
+        ]
+      }
+    },
+    {
+      "check_id": "AUD-STEGHIDE",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.07% (2960000 seeds)           \r[i] Progress: 0.21% (8865000 seeds)           \r[i] Progress: 0.39% (16915000 seeds)           \r[i] Progress: 0.64% (27470000 seeds)           \r[i] Progress: 0.88% (37985000 seeds)           \r[i] Progress: 1.13% (48550000 seeds)           \r[i] Progress: 1.38% (59290000 seeds)           \r[i] Progre"
+      }
     }
   ],
   "artifacts": [],
@@ -389,5 +418,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 0.747
+  "elapsed_seconds": 17.159
 }

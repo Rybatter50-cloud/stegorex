@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-22T21:33:53Z",
+  "generated_at": "2026-12-25T22:14:40Z",
   "input": {
     "path": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
     "size": 9603506,
@@ -163,7 +163,7 @@
       "rule_id": "TRIAGE-001",
       "severity": "LOW",
       "confidence": "HIGH",
-      "title": "Extension claim mismatch: '.bin' but content is jpeg",
+      "title": "Extension claim mismatch: '.bin' but content is h264-annexb, jpeg",
       "category": "structure",
       "evidence": {
         "claimed_extension": ".bin",
@@ -172,6 +172,7 @@
           "unknown"
         ],
         "identified": [
+          "h264-annexb",
           "jpeg"
         ]
       },
@@ -181,80 +182,25 @@
       ]
     },
     {
-      "rule_id": "TRIAGE-002",
-      "severity": "LOW",
-      "confidence": "LOW",
-      "title": "9 near-zero entropy window(s) inside an otherwise high-entropy file",
-      "category": "structure",
-      "evidence": {
-        "windows": [
-          {
-            "offset": 24576,
-            "entropy": -0.0
-          },
-          {
-            "offset": 28672,
-            "entropy": -0.0
-          },
-          {
-            "offset": 32768,
-            "entropy": -0.0
-          },
-          {
-            "offset": 36864,
-            "entropy": -0.0
-          },
-          {
-            "offset": 40960,
-            "entropy": -0.0
-          },
-          {
-            "offset": 45056,
-            "entropy": -0.0
-          },
-          {
-            "offset": 49152,
-            "entropy": -0.0
-          },
-          {
-            "offset": 53248,
-            "entropy": -0.0
-          }
-        ],
-        "global_entropy": 7.863
-      },
-      "carrier": "any",
-      "source_chain": [
-        "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172944.jpg"
-      ]
-    },
-    {
-      "rule_id": "TRIAGE-006",
+      "rule_id": "H264-NAL-INVENTORY",
       "severity": "INFO",
-      "confidence": "LOW",
-      "title": "4 long zero run(s) detected (possible padding or hidden gap)",
+      "confidence": "HIGH",
+      "title": "H264 stream inventory: 4 NAL units, 0 SEI NAL(s)",
       "category": "structure",
       "evidence": {
-        "runs": [
-          {
-            "offset": 23280,
-            "length": 41291
-          },
-          {
-            "offset": 67207,
-            "length": 4504
-          },
-          {
-            "offset": 76536,
-            "length": 951
-          },
-          {
-            "offset": 77489,
-            "length": 1740
-          }
-        ]
+        "offsets": [
+          9
+        ],
+        "nal_type_histogram": {
+          "2": 2,
+          "5": 1,
+          "29": 1
+        }
       },
-      "carrier": "any",
+      "carrier": "h264",
+      "details": {
+        "sps": []
+      },
       "source_chain": [
         "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172944.jpg"
       ]
@@ -481,7 +427,7 @@
       "rule_id": "TRIAGE-001",
       "severity": "LOW",
       "confidence": "HIGH",
-      "title": "Extension claim mismatch: '.bin' but content is jpeg",
+      "title": "Extension claim mismatch: '.bin' but content is h264-annexb, jpeg",
       "category": "structure",
       "evidence": {
         "claimed_extension": ".bin",
@@ -490,6 +436,7 @@
           "unknown"
         ],
         "identified": [
+          "h264-annexb",
           "jpeg"
         ]
       },
@@ -499,80 +446,25 @@
       ]
     },
     {
-      "rule_id": "TRIAGE-002",
-      "severity": "LOW",
-      "confidence": "LOW",
-      "title": "9 near-zero entropy window(s) inside an otherwise high-entropy file",
-      "category": "structure",
-      "evidence": {
-        "windows": [
-          {
-            "offset": 24576,
-            "entropy": -0.0
-          },
-          {
-            "offset": 28672,
-            "entropy": -0.0
-          },
-          {
-            "offset": 32768,
-            "entropy": -0.0
-          },
-          {
-            "offset": 36864,
-            "entropy": -0.0
-          },
-          {
-            "offset": 40960,
-            "entropy": -0.0
-          },
-          {
-            "offset": 45056,
-            "entropy": -0.0
-          },
-          {
-            "offset": 49152,
-            "entropy": -0.0
-          },
-          {
-            "offset": 53248,
-            "entropy": -0.0
-          }
-        ],
-        "global_entropy": 7.877
-      },
-      "carrier": "any",
-      "source_chain": [
-        "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172950.jpg"
-      ]
-    },
-    {
-      "rule_id": "TRIAGE-006",
+      "rule_id": "H264-NAL-INVENTORY",
       "severity": "INFO",
-      "confidence": "LOW",
-      "title": "4 long zero run(s) detected (possible padding or hidden gap)",
+      "confidence": "HIGH",
+      "title": "H264 stream inventory: 4 NAL units, 0 SEI NAL(s)",
       "category": "structure",
       "evidence": {
-        "runs": [
-          {
-            "offset": 21086,
-            "length": 43485
-          },
-          {
-            "offset": 67207,
-            "length": 4504
-          },
-          {
-            "offset": 76536,
-            "length": 951
-          },
-          {
-            "offset": 77489,
-            "length": 1740
-          }
-        ]
+        "offsets": [
+          9
+        ],
+        "nal_type_histogram": {
+          "2": 2,
+          "5": 1,
+          "29": 1
+        }
       },
-      "carrier": "any",
+      "carrier": "h264",
+      "details": {
+        "sps": []
+      },
       "source_chain": [
         "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172950.jpg"
       ]
@@ -1050,11 +942,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 319.945,
-        "df": 101,
+        "chi2": 639.89,
+        "df": 102,
         "p": 0.0,
-        "p_block_mean": 0.92355,
-        "score": 0.9236
+        "p_block_mean": 0.14176,
+        "score": 0.1418
       },
       "scope": "carved:zip_1_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_113014.jpg"
     },
@@ -1162,11 +1054,11 @@
             "fusion_score": 0.0023,
             "estimated_rate": 0.0171,
             "chi_square": {
-              "chi2": 319.945,
-              "df": 101,
+              "chi2": 639.89,
+              "df": 102,
               "p": 0.0,
-              "p_block_mean": 0.92355,
-              "score": 0.9236
+              "p_block_mean": 0.14176,
+              "score": 0.1418
             },
             "rs": {
               "regular": 36991,
@@ -1216,11 +1108,11 @@
             "fusion_score": 0.0021,
             "estimated_rate": 0.0057,
             "chi_square": {
-              "chi2": 346.495,
-              "df": 98,
+              "chi2": 692.99,
+              "df": 99,
               "p": 0.0,
-              "p_block_mean": 0.941581,
-              "score": 0.9416
+              "p_block_mean": 0.102862,
+              "score": 0.1029
             },
             "rs": {
               "regular": 37411,
@@ -1270,11 +1162,11 @@
             "fusion_score": 0.001,
             "estimated_rate": 0.0049,
             "chi_square": {
-              "chi2": 369.21,
-              "df": 112,
+              "chi2": 738.42,
+              "df": 113,
               "p": 0.0,
-              "p_block_mean": 0.964419,
-              "score": 0.9644
+              "p_block_mean": 0.111029,
+              "score": 0.111
             },
             "rs": {
               "regular": 37149,
@@ -1404,9 +1296,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.07% (3060000 seeds)           \r[i] Progress: 0.22% (9255000 seeds)           \r[i] Progress: 0.39% (16925000 seeds)           \r[i] Progress: 0.59% (25150000 seeds)           \r[i] Progress: 0.79% (33750000 seeds)           \r[i] Progress: 0.97% (41865000 seeds)           \r[i] Progress: 1.18% (50765000 seeds)           \r[i] Progre"
+      },
       "scope": "carved:zip_1_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_113014.jpg"
     },
     {
@@ -1641,11 +1537,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 11268.884,
-        "df": 90,
+        "chi2": 22537.769,
+        "df": 91,
         "p": 0.0,
-        "p_block_mean": 0.020803,
-        "score": 0.0208
+        "p_block_mean": 1e-06,
+        "score": 0.0
       },
       "scope": "carved:zip_2_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203030.jpg"
     },
@@ -1753,11 +1649,11 @@
             "fusion_score": 0.0006,
             "estimated_rate": 0.0017,
             "chi_square": {
-              "chi2": 5145.281,
-              "df": 93,
+              "chi2": 10290.561,
+              "df": 94,
               "p": 0.0,
-              "p_block_mean": 0.066941,
-              "score": 0.0669
+              "p_block_mean": 0.000468,
+              "score": 0.0005
             },
             "rs": {
               "regular": 58485,
@@ -1807,11 +1703,11 @@
             "fusion_score": 0.0037,
             "estimated_rate": 0.0043,
             "chi_square": {
-              "chi2": 11268.884,
-              "df": 90,
+              "chi2": 22537.769,
+              "df": 91,
               "p": 0.0,
-              "p_block_mean": 0.020803,
-              "score": 0.0208
+              "p_block_mean": 1e-06,
+              "score": 0.0
             },
             "rs": {
               "regular": 58309,
@@ -1861,11 +1757,11 @@
             "fusion_score": 0.0019,
             "estimated_rate": 0.0026,
             "chi_square": {
-              "chi2": 5553.697,
-              "df": 91,
+              "chi2": 11107.394,
+              "df": 92,
               "p": 0.0,
-              "p_block_mean": 0.059089,
-              "score": 0.0591
+              "p_block_mean": 5.6e-05,
+              "score": 0.0001
             },
             "rs": {
               "regular": 58707,
@@ -1981,9 +1877,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.05% (2335000 seeds)           \r[i] Progress: 0.20% (8475000 seeds)           \r[i] Progress: 0.37% (15750000 seeds)           \r[i] Progress: 0.56% (24040000 seeds)           \r[i] Progress: 0.76% (32650000 seeds)           \r[i] Progress: 0.96% (41250000 seeds)           \r[i] Progress: 1.16% (49865000 seeds)           \r[i] Progre"
+      },
       "scope": "carved:zip_2_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203030.jpg"
     },
     {
@@ -2063,8 +1963,8 @@
           {
             "offset": 968,
             "format": "jpeg",
-            "size": 1355987,
-            "sha256": "d98c03c0557954cb"
+            "size": 23280,
+            "sha256": "ec919314feb244e4"
           }
         ]
       },
@@ -2234,11 +2134,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 528.795,
-        "df": 127,
+        "chi2": 1057.591,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.99098,
-        "score": 0.991
+        "p_block_mean": 0.242439,
+        "score": 0.2424
       },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
@@ -2346,11 +2246,11 @@
             "fusion_score": 0.0061,
             "estimated_rate": 0.0213,
             "chi_square": {
-              "chi2": 528.795,
-              "df": 127,
+              "chi2": 1057.591,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.99098,
-              "score": 0.991
+              "p_block_mean": 0.242439,
+              "score": 0.2424
             },
             "rs": {
               "regular": 32730,
@@ -2400,11 +2300,11 @@
             "fusion_score": 0.002,
             "estimated_rate": 0.0017,
             "chi_square": {
-              "chi2": 534.032,
-              "df": 127,
+              "chi2": 1068.065,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.990562,
-              "score": 0.9906
+              "p_block_mean": 0.256807,
+              "score": 0.2568
             },
             "rs": {
               "regular": 33001,
@@ -2454,11 +2354,11 @@
             "fusion_score": 0.0012,
             "estimated_rate": 0.0164,
             "chi_square": {
-              "chi2": 595.433,
-              "df": 127,
+              "chi2": 1190.866,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.99143,
-              "score": 0.9914
+              "p_block_mean": 0.227967,
+              "score": 0.228
             },
             "rs": {
               "regular": 32540,
@@ -2588,9 +2488,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.16% (6780000 seeds)           \r[i] Progress: 0.30% (13085000 seeds)           \r[i] Progress: 0.45% (19225000 seeds)           \r[i] Progress: 0.60% (25900000 seeds)           \r[i] Progress: 0.75% (32245000 seeds)           \r[i] Progress: 0.91% (39150000 seeds)           \r[i] Progress: 1.08% (46295000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
     {
@@ -2732,6 +2636,7 @@
       "details": {
         "claimed_extension": ".bin",
         "identified": [
+          "h264-annexb",
           "jpeg"
         ]
       },
@@ -2743,12 +2648,12 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "global_entropy": 7.863,
-        "chi_square": 736478.4,
-        "serial_correlation": 0.0893,
-        "windows": 331,
+        "global_entropy": 7.9244,
+        "chi_square": 2781.5,
+        "serial_correlation": 0.0288,
+        "windows": 6,
         "high_entropy_spike_windows": 0,
-        "valley_windows": 9
+        "valley_windows": 0
       },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
@@ -2758,7 +2663,7 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "structural_end": 1355987,
+        "structural_end": 23280,
         "structural_format": "jpeg"
       },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
@@ -2780,7 +2685,7 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "strings": 215,
+        "strings": 10,
         "blob_candidates": 3,
         "hash_shaped_strings": 0,
         "decoded": [
@@ -2856,6 +2761,89 @@
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
     {
+      "check_id": "H264-NAL-INVENTORY",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "codec": "H264",
+        "nal_count": 4,
+        "type_histogram": {
+          "2": 2,
+          "5": 1,
+          "29": 1
+        },
+        "sei_nal_count": 0,
+        "sps_count": 0,
+        "pps_count": 0,
+        "sps": []
+      },
+      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
+    },
+    {
+      "check_id": "H264-SEI-PARSE",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "sei_nal_count": 0,
+        "sei_message_count": 0,
+        "payload_type_histogram": {}
+      },
+      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
+    },
+    {
+      "check_id": "H264-SEI-CADENCE",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "pictures": 1,
+        "idr_pictures": 1,
+        "groups": {},
+        "sample_timing_available": false
+      },
+      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
+    },
+    {
+      "check_id": "H264-SEI-HEURISTICS",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "user_data_unregistered_groups": 0,
+        "unknown_groups": 0,
+        "known_benign_groups": 0,
+        "structured_prefix_families": {},
+        "baseline": null,
+        "platform_evidence": ""
+      },
+      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
+    },
+    {
+      "check_id": "H264-SEI-PAYLOAD",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "non_encoder_type5_payloads": 0
+      },
+      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
+    },
+    {
+      "check_id": "AI-VIDEO-PROBE",
+      "carrier": "video",
+      "status": "attempted",
+      "partial": true,
+      "reason": "container-less H.264 Annex-B stream; no decoded frames",
+      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
+    },
+    {
       "check_id": "IMG-JPEG-STRUCT",
       "carrier": "jpeg",
       "status": "ran",
@@ -2914,11 +2902,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 892.716,
-        "df": 127,
+        "chi2": 1785.431,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.933579,
-        "score": 0.9336
+        "p_block_mean": 0.16902,
+        "score": 0.169
       },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
@@ -3026,11 +3014,11 @@
             "fusion_score": 0.0231,
             "estimated_rate": 0.0287,
             "chi_square": {
-              "chi2": 452.264,
-              "df": 127,
+              "chi2": 904.529,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.927892,
-              "score": 0.9279
+              "p_block_mean": 0.205843,
+              "score": 0.2058
             },
             "rs": {
               "regular": 18431,
@@ -3080,11 +3068,11 @@
             "fusion_score": 0.0287,
             "estimated_rate": 0.0396,
             "chi_square": {
-              "chi2": 892.716,
-              "df": 127,
+              "chi2": 1785.431,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.933579,
-              "score": 0.9336
+              "p_block_mean": 0.16902,
+              "score": 0.169
             },
             "rs": {
               "regular": 18793,
@@ -3134,11 +3122,11 @@
             "fusion_score": 0.0129,
             "estimated_rate": 0.0209,
             "chi_square": {
-              "chi2": 865.34,
-              "df": 127,
+              "chi2": 1730.68,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.919697,
-              "score": 0.9197
+              "p_block_mean": 0.18702,
+              "score": 0.187
             },
             "rs": {
               "regular": 18370,
@@ -3268,9 +3256,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4330000 seeds)           \r[i] Progress: 0.35% (15045000 seeds)           \r[i] Progress: 0.54% (23340000 seeds)           \r[i] Progress: 0.74% (31745000 seeds)           \r[i] Progress: 0.93% (39780000 seeds)           \r[i] Progress: 1.14% (48805000 seeds)           \r[i] Progress: 1.33% (57255000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
     {
@@ -3574,11 +3566,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 892.716,
-        "df": 127,
+        "chi2": 1785.431,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.933579,
-        "score": 0.9336
+        "p_block_mean": 0.16902,
+        "score": 0.169
       },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
@@ -3686,11 +3678,11 @@
             "fusion_score": 0.0231,
             "estimated_rate": 0.0287,
             "chi_square": {
-              "chi2": 452.264,
-              "df": 127,
+              "chi2": 904.529,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.927892,
-              "score": 0.9279
+              "p_block_mean": 0.205843,
+              "score": 0.2058
             },
             "rs": {
               "regular": 18431,
@@ -3740,11 +3732,11 @@
             "fusion_score": 0.0287,
             "estimated_rate": 0.0396,
             "chi_square": {
-              "chi2": 892.716,
-              "df": 127,
+              "chi2": 1785.431,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.933579,
-              "score": 0.9336
+              "p_block_mean": 0.16902,
+              "score": 0.169
             },
             "rs": {
               "regular": 18793,
@@ -3794,11 +3786,11 @@
             "fusion_score": 0.0129,
             "estimated_rate": 0.0209,
             "chi_square": {
-              "chi2": 865.34,
-              "df": 127,
+              "chi2": 1730.68,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.919697,
-              "score": 0.9197
+              "p_block_mean": 0.18702,
+              "score": 0.187
             },
             "rs": {
               "regular": 18370,
@@ -3928,9 +3920,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3485000 seeds)           \r[i] Progress: 0.24% (10420000 seeds)           \r[i] Progress: 0.42% (18185000 seeds)           \r[i] Progress: 0.61% (26090000 seeds)           \r[i] Progress: 0.80% (34260000 seeds)           \r[i] Progress: 0.98% (42185000 seeds)           \r[i] Progress: 1.17% (50135000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
     {
@@ -4269,11 +4265,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 714.994,
-        "df": 105,
+        "chi2": 1429.988,
+        "df": 106,
         "p": 0.0,
-        "p_block_mean": 0.756021,
-        "score": 0.756
+        "p_block_mean": 0.020895,
+        "score": 0.0209
       },
       "scope": "carved:zip_4_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203525.jpg"
     },
@@ -4381,11 +4377,11 @@
             "fusion_score": 0.0054,
             "estimated_rate": 0.0123,
             "chi_square": {
-              "chi2": 714.994,
-              "df": 105,
+              "chi2": 1429.988,
+              "df": 106,
               "p": 0.0,
-              "p_block_mean": 0.756021,
-              "score": 0.756
+              "p_block_mean": 0.020895,
+              "score": 0.0209
             },
             "rs": {
               "regular": 40483,
@@ -4435,11 +4431,11 @@
             "fusion_score": 0.0008,
             "estimated_rate": 0.0073,
             "chi_square": {
-              "chi2": 687.194,
-              "df": 101,
+              "chi2": 1374.388,
+              "df": 102,
               "p": 0.0,
-              "p_block_mean": 0.690072,
-              "score": 0.6901
+              "p_block_mean": 0.015205,
+              "score": 0.0152
             },
             "rs": {
               "regular": 41391,
@@ -4489,11 +4485,11 @@
             "fusion_score": 0.0006,
             "estimated_rate": 0.0103,
             "chi_square": {
-              "chi2": 570.496,
-              "df": 104,
+              "chi2": 1140.992,
+              "df": 105,
               "p": 0.0,
-              "p_block_mean": 0.728207,
-              "score": 0.7282
+              "p_block_mean": 0.012541,
+              "score": 0.0125
             },
             "rs": {
               "regular": 41401,
@@ -4623,9 +4619,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4085000 seeds)           \r[i] Progress: 0.27% (11680000 seeds)           \r[i] Progress: 0.46% (19705000 seeds)           \r[i] Progress: 0.64% (27665000 seeds)           \r[i] Progress: 0.83% (35685000 seeds)           \r[i] Progress: 1.02% (43835000 seeds)           \r[i] Progress: 1.21% (52160000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_4_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203525.jpg"
     },
     {
@@ -4842,11 +4842,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 6245.415,
-        "df": 114,
+        "chi2": 12490.83,
+        "df": 115,
         "p": 0.0,
-        "p_block_mean": 0.793369,
-        "score": 0.7934
+        "p_block_mean": 0.201272,
+        "score": 0.2013
       },
       "scope": "carved:zip_5_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_MOD_Samsung_galaxy_"
     },
@@ -4954,11 +4954,11 @@
             "fusion_score": 0.0118,
             "estimated_rate": 0.0937,
             "chi_square": {
-              "chi2": 6245.415,
-              "df": 114,
+              "chi2": 12490.83,
+              "df": 115,
               "p": 0.0,
-              "p_block_mean": 0.793369,
-              "score": 0.7934
+              "p_block_mean": 0.201272,
+              "score": 0.2013
             },
             "rs": {
               "regular": 33977,
@@ -5008,11 +5008,11 @@
             "fusion_score": 0.0031,
             "estimated_rate": 0.0678,
             "chi_square": {
-              "chi2": 2641.991,
-              "df": 115,
+              "chi2": 5283.983,
+              "df": 116,
               "p": 0.0,
-              "p_block_mean": 0.910215,
-              "score": 0.9102
+              "p_block_mean": 0.255368,
+              "score": 0.2554
             },
             "rs": {
               "regular": 33953,
@@ -5062,11 +5062,11 @@
             "fusion_score": 0.0016,
             "estimated_rate": 0.0673,
             "chi_square": {
-              "chi2": 5005.101,
-              "df": 117,
+              "chi2": 10010.202,
+              "df": 118,
               "p": 0.0,
-              "p_block_mean": 0.882405,
-              "score": 0.8824
+              "p_block_mean": 0.230417,
+              "score": 0.2304
             },
             "rs": {
               "regular": 34111,
@@ -5196,9 +5196,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.12% (5130000 seeds)           \r[i] Progress: 0.26% (11090000 seeds)           \r[i] Progress: 0.40% (17190000 seeds)           \r[i] Progress: 0.54% (23385000 seeds)           \r[i] Progress: 0.69% (29570000 seeds)           \r[i] Progress: 0.85% (36510000 seeds)           \r[i] Progress: 1.00% (42975000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_5_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_MOD_Samsung_galaxy_"
     },
     {
@@ -5433,11 +5437,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 492.712,
-        "df": 121,
+        "chi2": 985.425,
+        "df": 122,
         "p": 0.0,
-        "p_block_mean": 0.989051,
-        "score": 0.9891
+        "p_block_mean": 0.285664,
+        "score": 0.2857
       },
       "scope": "carved:zip_6_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203023.jpg"
     },
@@ -5545,11 +5549,11 @@
             "fusion_score": 0.0044,
             "estimated_rate": 0.005,
             "chi_square": {
-              "chi2": 464.924,
-              "df": 124,
+              "chi2": 929.848,
+              "df": 125,
               "p": 0.0,
-              "p_block_mean": 0.991768,
-              "score": 0.9918
+              "p_block_mean": 0.297798,
+              "score": 0.2978
             },
             "rs": {
               "regular": 35081,
@@ -5599,11 +5603,11 @@
             "fusion_score": 0.0061,
             "estimated_rate": 0.0206,
             "chi_square": {
-              "chi2": 492.712,
-              "df": 121,
+              "chi2": 985.425,
+              "df": 122,
               "p": 0.0,
-              "p_block_mean": 0.989051,
-              "score": 0.9891
+              "p_block_mean": 0.285664,
+              "score": 0.2857
             },
             "rs": {
               "regular": 35385,
@@ -5653,11 +5657,11 @@
             "fusion_score": 0.0017,
             "estimated_rate": 0.0022,
             "chi_square": {
-              "chi2": 529.664,
-              "df": 126,
+              "chi2": 1059.327,
+              "df": 127,
               "p": 0.0,
-              "p_block_mean": 0.990668,
-              "score": 0.9907
+              "p_block_mean": 0.285147,
+              "score": 0.2851
             },
             "rs": {
               "regular": 35064,
@@ -5787,9 +5791,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.12% (5205000 seeds)           \r[i] Progress: 0.48% (20460000 seeds)           \r[i] Progress: 0.64% (27640000 seeds)           \r[i] Progress: 0.81% (34835000 seeds)           \r[i] Progress: 0.98% (42220000 seeds)           \r[i] Progress: 1.17% (50090000 seeds)           \r[i] Progress: 1.36% (58350000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_6_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203023.jpg"
     },
     {
@@ -6024,11 +6032,11 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 822.163,
-        "df": 85,
+        "chi2": 1644.326,
+        "df": 86,
         "p": 0.0,
-        "p_block_mean": 0.797014,
-        "score": 0.797
+        "p_block_mean": 0.080546,
+        "score": 0.0805
       },
       "scope": "carved:zip_7_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112659.jpg"
     },
@@ -6136,11 +6144,11 @@
             "fusion_score": 0.0001,
             "estimated_rate": 0.0083,
             "chi_square": {
-              "chi2": 1329.124,
-              "df": 68,
+              "chi2": 2658.248,
+              "df": 69,
               "p": 0.0,
-              "p_block_mean": 0.698453,
-              "score": 0.6985
+              "p_block_mean": 0.072812,
+              "score": 0.0728
             },
             "rs": {
               "regular": 38402,
@@ -6190,11 +6198,11 @@
             "fusion_score": 0.0008,
             "estimated_rate": 0.002,
             "chi_square": {
-              "chi2": 1082.434,
-              "df": 79,
+              "chi2": 2164.869,
+              "df": 80,
               "p": 0.0,
-              "p_block_mean": 0.742342,
-              "score": 0.7423
+              "p_block_mean": 0.076719,
+              "score": 0.0767
             },
             "rs": {
               "regular": 37936,
@@ -6244,11 +6252,11 @@
             "fusion_score": 0.001,
             "estimated_rate": 0.0044,
             "chi_square": {
-              "chi2": 822.163,
-              "df": 85,
+              "chi2": 1644.326,
+              "df": 86,
               "p": 0.0,
-              "p_block_mean": 0.797014,
-              "score": 0.797
+              "p_block_mean": 0.080546,
+              "score": 0.0805
             },
             "rs": {
               "regular": 37666,
@@ -6378,9 +6386,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.11% (4640000 seeds)           \r[i] Progress: 0.28% (11900000 seeds)           \r[i] Progress: 0.45% (19335000 seeds)           \r[i] Progress: 0.65% (27760000 seeds)           \r[i] Progress: 0.83% (35795000 seeds)           \r[i] Progress: 1.02% (43830000 seeds)           \r[i] Progress: 1.21% (51935000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_7_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112659.jpg"
     },
     {
@@ -6615,11 +6627,11 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 367.321,
-        "df": 114,
+        "chi2": 734.642,
+        "df": 115,
         "p": 0.0,
-        "p_block_mean": 0.989029,
-        "score": 0.989
+        "p_block_mean": 0.206299,
+        "score": 0.2063
       },
       "scope": "carved:zip_8_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_111843_0_."
     },
@@ -6727,11 +6739,11 @@
             "fusion_score": 0.0027,
             "estimated_rate": 0.0106,
             "chi_square": {
-              "chi2": 359.077,
-              "df": 109,
+              "chi2": 718.154,
+              "df": 110,
               "p": 0.0,
-              "p_block_mean": 0.992082,
-              "score": 0.9921
+              "p_block_mean": 0.218841,
+              "score": 0.2188
             },
             "rs": {
               "regular": 34276,
@@ -6781,11 +6793,11 @@
             "fusion_score": 0.0022,
             "estimated_rate": 0.013,
             "chi_square": {
-              "chi2": 275.602,
-              "df": 105,
+              "chi2": 551.204,
+              "df": 106,
               "p": 0.0,
-              "p_block_mean": 0.991099,
-              "score": 0.9911
+              "p_block_mean": 0.231458,
+              "score": 0.2315
             },
             "rs": {
               "regular": 34308,
@@ -6835,11 +6847,11 @@
             "fusion_score": 0.0029,
             "estimated_rate": 0.0099,
             "chi_square": {
-              "chi2": 367.321,
-              "df": 114,
+              "chi2": 734.642,
+              "df": 115,
               "p": 0.0,
-              "p_block_mean": 0.989029,
-              "score": 0.989
+              "p_block_mean": 0.206299,
+              "score": 0.2063
             },
             "rs": {
               "regular": 34675,
@@ -6969,9 +6981,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.11% (4540000 seeds)           \r[i] Progress: 0.27% (11510000 seeds)           \r[i] Progress: 0.45% (19130000 seeds)           \r[i] Progress: 0.62% (26655000 seeds)           \r[i] Progress: 0.81% (34685000 seeds)           \r[i] Progress: 0.99% (42380000 seeds)           \r[i] Progress: 1.17% (50295000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_8_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_111843_0_."
     },
     {
@@ -7206,11 +7222,11 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 560.601,
-        "df": 124,
+        "chi2": 1121.201,
+        "df": 125,
         "p": 0.0,
-        "p_block_mean": 0.981205,
-        "score": 0.9812
+        "p_block_mean": 0.138114,
+        "score": 0.1381
       },
       "scope": "carved:zip_9_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112348.jpg"
     },
@@ -7318,11 +7334,11 @@
             "fusion_score": 0.0023,
             "estimated_rate": 0.0067,
             "chi_square": {
-              "chi2": 711.64,
-              "df": 92,
+              "chi2": 1423.279,
+              "df": 93,
               "p": 0.0,
-              "p_block_mean": 0.939735,
-              "score": 0.9397
+              "p_block_mean": 0.141416,
+              "score": 0.1414
             },
             "rs": {
               "regular": 35926,
@@ -7372,11 +7388,11 @@
             "fusion_score": 0.0014,
             "estimated_rate": 0.0026,
             "chi_square": {
-              "chi2": 448.815,
-              "df": 106,
+              "chi2": 897.63,
+              "df": 107,
               "p": 0.0,
-              "p_block_mean": 0.972747,
-              "score": 0.9727
+              "p_block_mean": 0.154677,
+              "score": 0.1547
             },
             "rs": {
               "regular": 35157,
@@ -7426,11 +7442,11 @@
             "fusion_score": 0.0041,
             "estimated_rate": 0.0083,
             "chi_square": {
-              "chi2": 560.601,
-              "df": 124,
+              "chi2": 1121.201,
+              "df": 125,
               "p": 0.0,
-              "p_block_mean": 0.981205,
-              "score": 0.9812
+              "p_block_mean": 0.138114,
+              "score": 0.1381
             },
             "rs": {
               "regular": 34693,
@@ -7560,9 +7576,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.13% (5475000 seeds)           \r[i] Progress: 0.35% (15100000 seeds)           \r[i] Progress: 0.54% (23205000 seeds)           \r[i] Progress: 0.72% (31070000 seeds)           \r[i] Progress: 0.91% (38955000 seeds)           \r[i] Progress: 1.11% (47810000 seeds)           \r[i] Progress: 1.32% (56865000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_9_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112348.jpg"
     },
     {
@@ -7797,11 +7817,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 402.393,
-        "df": 111,
+        "chi2": 804.786,
+        "df": 112,
         "p": 0.0,
-        "p_block_mean": 0.805826,
-        "score": 0.8058
+        "p_block_mean": 0.078795,
+        "score": 0.0788
       },
       "scope": "carved:zip_10_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112201.jp"
     },
@@ -7909,11 +7929,11 @@
             "fusion_score": 0.0051,
             "estimated_rate": 0.0096,
             "chi_square": {
-              "chi2": 402.393,
-              "df": 111,
+              "chi2": 804.786,
+              "df": 112,
               "p": 0.0,
-              "p_block_mean": 0.805826,
-              "score": 0.8058
+              "p_block_mean": 0.078795,
+              "score": 0.0788
             },
             "rs": {
               "regular": 37487,
@@ -7963,11 +7983,11 @@
             "fusion_score": 0.0023,
             "estimated_rate": 0.0022,
             "chi_square": {
-              "chi2": 487.131,
-              "df": 107,
+              "chi2": 974.262,
+              "df": 108,
               "p": 0.0,
-              "p_block_mean": 0.759472,
-              "score": 0.7595
+              "p_block_mean": 0.068961,
+              "score": 0.069
             },
             "rs": {
               "regular": 38185,
@@ -8017,11 +8037,11 @@
             "fusion_score": 0.0014,
             "estimated_rate": 0.0022,
             "chi_square": {
-              "chi2": 354.823,
-              "df": 117,
+              "chi2": 709.646,
+              "df": 118,
               "p": 0.0,
-              "p_block_mean": 0.76605,
-              "score": 0.766
+              "p_block_mean": 0.089334,
+              "score": 0.0893
             },
             "rs": {
               "regular": 38477,
@@ -8151,9 +8171,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4090000 seeds)           \r[i] Progress: 0.23% (9765000 seeds)           \r[i] Progress: 0.36% (15655000 seeds)           \r[i] Progress: 0.52% (22540000 seeds)           \r[i] Progress: 0.69% (29475000 seeds)           \r[i] Progress: 0.89% (38050000 seeds)           \r[i] Progress: 1.06% (45600000 seeds)           \r[i] Progre"
+      },
       "scope": "carved:zip_10_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112201.jp"
     },
     {
@@ -8233,8 +8257,8 @@
           {
             "offset": 968,
             "format": "jpeg",
-            "size": 1515192,
-            "sha256": "a39c1cedb05eee9d"
+            "size": 21086,
+            "sha256": "5d56b83cc81b24a8"
           }
         ]
       },
@@ -8404,11 +8428,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 493.094,
-        "df": 127,
+        "chi2": 986.188,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.995538,
-        "score": 0.9955
+        "p_block_mean": 0.335707,
+        "score": 0.3357
       },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
@@ -8516,11 +8540,11 @@
             "fusion_score": 0.0027,
             "estimated_rate": 0.0053,
             "chi_square": {
-              "chi2": 640.053,
-              "df": 127,
+              "chi2": 1280.106,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.991441,
-              "score": 0.9914
+              "p_block_mean": 0.329338,
+              "score": 0.3293
             },
             "rs": {
               "regular": 32352,
@@ -8570,11 +8594,11 @@
             "fusion_score": 0.0062,
             "estimated_rate": 0.0173,
             "chi_square": {
-              "chi2": 493.094,
-              "df": 127,
+              "chi2": 986.188,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.995538,
-              "score": 0.9955
+              "p_block_mean": 0.335707,
+              "score": 0.3357
             },
             "rs": {
               "regular": 32122,
@@ -8624,11 +8648,11 @@
             "fusion_score": 0.0057,
             "estimated_rate": 0.0129,
             "chi_square": {
-              "chi2": 500.565,
-              "df": 127,
+              "chi2": 1001.131,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.995619,
-              "score": 0.9956
+              "p_block_mean": 0.351358,
+              "score": 0.3514
             },
             "rs": {
               "regular": 32078,
@@ -8758,9 +8782,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.13% (5575000 seeds)           \r[i] Progress: 0.30% (12845000 seeds)           \r[i] Progress: 0.44% (18845000 seeds)           \r[i] Progress: 0.58% (24900000 seeds)           \r[i] Progress: 0.74% (31585000 seeds)           \r[i] Progress: 0.88% (37670000 seeds)           \r[i] Progress: 1.02% (43765000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
     {
@@ -8902,6 +8930,7 @@
       "details": {
         "claimed_extension": ".bin",
         "identified": [
+          "h264-annexb",
           "jpeg"
         ]
       },
@@ -8913,12 +8942,12 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "global_entropy": 7.8769,
-        "chi_square": 714281.0,
-        "serial_correlation": 0.085,
-        "windows": 370,
+        "global_entropy": 7.9036,
+        "chi_square": 3326.9,
+        "serial_correlation": 0.0404,
+        "windows": 5,
         "high_entropy_spike_windows": 0,
-        "valley_windows": 9
+        "valley_windows": 0
       },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
@@ -8928,7 +8957,7 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "structural_end": 1515192,
+        "structural_end": 21086,
         "structural_format": "jpeg"
       },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
@@ -8950,7 +8979,7 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "strings": 257,
+        "strings": 13,
         "blob_candidates": 3,
         "hash_shaped_strings": 0,
         "decoded": [
@@ -9026,6 +9055,89 @@
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
     {
+      "check_id": "H264-NAL-INVENTORY",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "codec": "H264",
+        "nal_count": 4,
+        "type_histogram": {
+          "2": 2,
+          "5": 1,
+          "29": 1
+        },
+        "sei_nal_count": 0,
+        "sps_count": 0,
+        "pps_count": 0,
+        "sps": []
+      },
+      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
+    },
+    {
+      "check_id": "H264-SEI-PARSE",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "sei_nal_count": 0,
+        "sei_message_count": 0,
+        "payload_type_histogram": {}
+      },
+      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
+    },
+    {
+      "check_id": "H264-SEI-CADENCE",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "pictures": 1,
+        "idr_pictures": 1,
+        "groups": {},
+        "sample_timing_available": false
+      },
+      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
+    },
+    {
+      "check_id": "H264-SEI-HEURISTICS",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "user_data_unregistered_groups": 0,
+        "unknown_groups": 0,
+        "known_benign_groups": 0,
+        "structured_prefix_families": {},
+        "baseline": null,
+        "platform_evidence": ""
+      },
+      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
+    },
+    {
+      "check_id": "H264-SEI-PAYLOAD",
+      "carrier": "h264",
+      "status": "ran",
+      "partial": false,
+      "mandatory": true,
+      "details": {
+        "non_encoder_type5_payloads": 0
+      },
+      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
+    },
+    {
+      "check_id": "AI-VIDEO-PROBE",
+      "carrier": "video",
+      "status": "attempted",
+      "partial": true,
+      "reason": "container-less H.264 Annex-B stream; no decoded frames",
+      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
+    },
+    {
       "check_id": "IMG-JPEG-STRUCT",
       "carrier": "jpeg",
       "status": "ran",
@@ -9084,11 +9196,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 1040.1,
-        "df": 127,
+        "chi2": 2080.2,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.902646,
-        "score": 0.9026
+        "p_block_mean": 0.161516,
+        "score": 0.1615
       },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
@@ -9196,11 +9308,11 @@
             "fusion_score": 0.0056,
             "estimated_rate": 0.0084,
             "chi_square": {
-              "chi2": 656.8,
-              "df": 127,
+              "chi2": 1313.599,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.914431,
-              "score": 0.9144
+              "p_block_mean": 0.162745,
+              "score": 0.1627
             },
             "rs": {
               "regular": 19267,
@@ -9250,11 +9362,11 @@
             "fusion_score": 0.0072,
             "estimated_rate": 0.0054,
             "chi_square": {
-              "chi2": 1040.1,
-              "df": 127,
+              "chi2": 2080.2,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.902646,
-              "score": 0.9026
+              "p_block_mean": 0.161516,
+              "score": 0.1615
             },
             "rs": {
               "regular": 19406,
@@ -9304,11 +9416,11 @@
             "fusion_score": 0.0035,
             "estimated_rate": 0.0036,
             "chi_square": {
-              "chi2": 1445.894,
-              "df": 127,
+              "chi2": 2891.789,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.866382,
-              "score": 0.8664
+              "p_block_mean": 0.139871,
+              "score": 0.1399
             },
             "rs": {
               "regular": 19369,
@@ -9438,9 +9550,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3255000 seeds)           \r[i] Progress: 0.45% (19540000 seeds)           \r[i] Progress: 0.63% (27170000 seeds)           \r[i] Progress: 0.82% (35305000 seeds)           \r[i] Progress: 1.04% (44645000 seeds)           \r[i] Progress: 1.25% (53540000 seeds)           \r[i] Progress: 1.45% (62395000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
     {
@@ -9744,11 +9860,11 @@
       "partial": false,
       "details": {
         "channel": "G",
-        "chi2": 1040.1,
-        "df": 127,
+        "chi2": 2080.2,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.902646,
-        "score": 0.9026
+        "p_block_mean": 0.161516,
+        "score": 0.1615
       },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
@@ -9856,11 +9972,11 @@
             "fusion_score": 0.0056,
             "estimated_rate": 0.0084,
             "chi_square": {
-              "chi2": 656.8,
-              "df": 127,
+              "chi2": 1313.599,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.914431,
-              "score": 0.9144
+              "p_block_mean": 0.162745,
+              "score": 0.1627
             },
             "rs": {
               "regular": 19267,
@@ -9910,11 +10026,11 @@
             "fusion_score": 0.0072,
             "estimated_rate": 0.0054,
             "chi_square": {
-              "chi2": 1040.1,
-              "df": 127,
+              "chi2": 2080.2,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.902646,
-              "score": 0.9026
+              "p_block_mean": 0.161516,
+              "score": 0.1615
             },
             "rs": {
               "regular": 19406,
@@ -9964,11 +10080,11 @@
             "fusion_score": 0.0035,
             "estimated_rate": 0.0036,
             "chi_square": {
-              "chi2": 1445.894,
-              "df": 127,
+              "chi2": 2891.789,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.866382,
-              "score": 0.8664
+              "p_block_mean": 0.139871,
+              "score": 0.1399
             },
             "rs": {
               "regular": 19369,
@@ -10098,9 +10214,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.07% (2940000 seeds)           \r[i] Progress: 0.25% (10580000 seeds)           \r[i] Progress: 0.42% (17880000 seeds)           \r[i] Progress: 0.58% (25000000 seeds)           \r[i] Progress: 0.75% (32390000 seeds)           \r[i] Progress: 0.93% (39910000 seeds)           \r[i] Progress: 1.12% (48070000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
     {
@@ -10421,11 +10541,11 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 383.56,
-        "df": 127,
+        "chi2": 767.121,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.997979,
-        "score": 0.998
+        "p_block_mean": 0.390062,
+        "score": 0.3901
       },
       "scope": "carved:zip_12_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_MOD_Samsung_galaxy"
     },
@@ -10533,11 +10653,11 @@
             "fusion_score": 0.0036,
             "estimated_rate": 0.0189,
             "chi_square": {
-              "chi2": 370.077,
-              "df": 127,
+              "chi2": 740.153,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.99833,
-              "score": 0.9983
+              "p_block_mean": 0.398607,
+              "score": 0.3986
             },
             "rs": {
               "regular": 33702,
@@ -10587,11 +10707,11 @@
             "fusion_score": 0.0057,
             "estimated_rate": 0.0247,
             "chi_square": {
-              "chi2": 357.96,
-              "df": 126,
+              "chi2": 715.92,
+              "df": 127,
               "p": 0.0,
-              "p_block_mean": 0.997957,
-              "score": 0.998
+              "p_block_mean": 0.375493,
+              "score": 0.3755
             },
             "rs": {
               "regular": 33687,
@@ -10641,11 +10761,11 @@
             "fusion_score": 0.0059,
             "estimated_rate": 0.0156,
             "chi_square": {
-              "chi2": 383.56,
-              "df": 127,
+              "chi2": 767.121,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.997979,
-              "score": 0.998
+              "p_block_mean": 0.390062,
+              "score": 0.3901
             },
             "rs": {
               "regular": 33724,
@@ -10775,9 +10895,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.12% (5075000 seeds)           \r[i] Progress: 0.26% (11380000 seeds)           \r[i] Progress: 0.40% (17365000 seeds)           \r[i] Progress: 0.55% (23470000 seeds)           \r[i] Progress: 0.70% (30065000 seeds)           \r[i] Progress: 0.84% (36175000 seeds)           \r[i] Progress: 0.99% (42320000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_12_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_MOD_Samsung_galaxy"
     },
     {
@@ -11012,11 +11136,11 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 1058.165,
-        "df": 127,
+        "chi2": 2116.33,
+        "df": 128,
         "p": 0.0,
-        "p_block_mean": 0.999648,
-        "score": 0.9996
+        "p_block_mean": 0.359516,
+        "score": 0.3595
       },
       "scope": "carved:zip_13_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_171930.jp"
     },
@@ -11124,11 +11248,11 @@
             "fusion_score": 0.0239,
             "estimated_rate": 0.2299,
             "chi_square": {
-              "chi2": 1210.81,
-              "df": 127,
+              "chi2": 2421.619,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.999701,
-              "score": 0.9997
+              "p_block_mean": 0.391599,
+              "score": 0.3916
             },
             "rs": {
               "regular": 30618,
@@ -11178,11 +11302,11 @@
             "fusion_score": 0.0264,
             "estimated_rate": 0.2146,
             "chi_square": {
-              "chi2": 720.554,
-              "df": 127,
+              "chi2": 1441.107,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.999894,
-              "score": 0.9999
+              "p_block_mean": 0.41681,
+              "score": 0.4168
             },
             "rs": {
               "regular": 30310,
@@ -11232,11 +11356,11 @@
             "fusion_score": 0.0307,
             "estimated_rate": 0.1856,
             "chi_square": {
-              "chi2": 1058.165,
-              "df": 127,
+              "chi2": 2116.33,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.999648,
-              "score": 0.9996
+              "p_block_mean": 0.359516,
+              "score": 0.3595
             },
             "rs": {
               "regular": 30598,
@@ -11366,9 +11490,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3435000 seeds)           \r[i] Progress: 0.18% (7910000 seeds)           \r[i] Progress: 0.29% (12480000 seeds)           \r[i] Progress: 0.40% (17225000 seeds)           \r[i] Progress: 0.52% (22215000 seeds)           \r[i] Progress: 0.63% (27175000 seeds)           \r[i] Progress: 0.75% (32090000 seeds)           \r[i] Progre"
+      },
       "scope": "carved:zip_13_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_171930.jp"
     },
     {
@@ -11603,11 +11731,11 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 3158.069,
-        "df": 109,
+        "chi2": 6316.138,
+        "df": 110,
         "p": 0.0,
-        "p_block_mean": 0.798993,
-        "score": 0.799
+        "p_block_mean": 0.118822,
+        "score": 0.1188
       },
       "scope": "carved:zip_14_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_111846.jp"
     },
@@ -11715,11 +11843,11 @@
             "fusion_score": 0.0037,
             "estimated_rate": 0.0067,
             "chi_square": {
-              "chi2": 3158.069,
-              "df": 109,
+              "chi2": 6316.138,
+              "df": 110,
               "p": 0.0,
-              "p_block_mean": 0.798993,
-              "score": 0.799
+              "p_block_mean": 0.118822,
+              "score": 0.1188
             },
             "rs": {
               "regular": 38022,
@@ -11769,11 +11897,11 @@
             "fusion_score": 0.002,
             "estimated_rate": 0.0084,
             "chi_square": {
-              "chi2": 3409.249,
-              "df": 106,
+              "chi2": 6818.498,
+              "df": 107,
               "p": 0.0,
-              "p_block_mean": 0.77754,
-              "score": 0.7775
+              "p_block_mean": 0.103428,
+              "score": 0.1034
             },
             "rs": {
               "regular": 38349,
@@ -11823,11 +11951,11 @@
             "fusion_score": 0.0014,
             "estimated_rate": 0.001,
             "chi_square": {
-              "chi2": 1645.794,
-              "df": 108,
+              "chi2": 3291.588,
+              "df": 109,
               "p": 0.0,
-              "p_block_mean": 0.758614,
-              "score": 0.7586
+              "p_block_mean": 0.118007,
+              "score": 0.118
             },
             "rs": {
               "regular": 37825,
@@ -11957,9 +12085,13 @@
     {
       "check_id": "IMG-STEGHIDE",
       "carrier": "image",
-      "status": "skipped",
+      "status": "ran",
       "partial": false,
-      "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.14% (5875000 seeds)           \r[i] Progress: 0.31% (13475000 seeds)           \r[i] Progress: 0.49% (20945000 seeds)           \r[i] Progress: 0.66% (28370000 seeds)           \r[i] Progress: 0.85% (36380000 seeds)           \r[i] Progress: 1.03% (44355000 seeds)           \r[i] Progress: 1.21% (51875000 seeds)           \r[i] Progr"
+      },
       "scope": "carved:zip_14_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_111846.jp"
     },
     {
@@ -12109,18 +12241,10 @@
     {
       "path": "artifacts/carved_968_jpeg.bin",
       "kind": "carved",
-      "size": 1355987,
-      "sha256": "d98c03c0557954cbe8c797c592b400d4e756097a94ca226485274fde5fa2e900",
+      "size": 23280,
+      "sha256": "ec919314feb244e423a4a5bdf0f398b1948269c6b96fd058c4b5d1906ad9555f",
       "description": "Carved jpeg at offset 968",
       "source_offset": 968,
-      "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
-    },
-    {
-      "path": "artifacts/entropy_map.png",
-      "kind": "entropy-map",
-      "size": 238,
-      "sha256": "f72a81a5da781448c5847deac954a66cd28cf842d5cd7b19d3c27a97554d5abb",
-      "description": "Windowed Shannon entropy strip (0-8 bits/byte mapped to black-white)",
       "scope": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg"
     },
     {
@@ -12152,18 +12276,10 @@
     {
       "path": "artifacts/carved_968_jpeg.bin",
       "kind": "carved",
-      "size": 1515192,
-      "sha256": "a39c1cedb05eee9d5fdbf502335cc0084e5e8b1ead4d63a27712085338202f41",
+      "size": 21086,
+      "sha256": "5d56b83cc81b24a8c6e9c83dc4d5f6aa967613d660697ad001e9afd051b77787",
       "description": "Carved jpeg at offset 968",
       "source_offset": 968,
-      "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
-    },
-    {
-      "path": "artifacts/entropy_map.png",
-      "kind": "entropy-map",
-      "size": 385,
-      "sha256": "8a0538652e5de6bf2a232a2b1d7f53237a16e08e2d811726eb9159286e67b89a",
-      "description": "Windowed Shannon entropy strip (0-8 bits/byte mapped to black-white)",
       "scope": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp"
     },
     {
@@ -12179,11 +12295,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:33:55Z",
+      "generated_at": "2026-12-25T22:14:48Z",
       "input": {
         "path": "carved:zip_1_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_113014.jpg",
         "size": 98823,
@@ -12415,11 +12531,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 319.945,
-            "df": 101,
+            "chi2": 639.89,
+            "df": 102,
             "p": 0.0,
-            "p_block_mean": 0.92355,
-            "score": 0.9236
+            "p_block_mean": 0.14176,
+            "score": 0.1418
           }
         },
         {
@@ -12521,11 +12637,11 @@
                 "fusion_score": 0.0023,
                 "estimated_rate": 0.0171,
                 "chi_square": {
-                  "chi2": 319.945,
-                  "df": 101,
+                  "chi2": 639.89,
+                  "df": 102,
                   "p": 0.0,
-                  "p_block_mean": 0.92355,
-                  "score": 0.9236
+                  "p_block_mean": 0.14176,
+                  "score": 0.1418
                 },
                 "rs": {
                   "regular": 36991,
@@ -12575,11 +12691,11 @@
                 "fusion_score": 0.0021,
                 "estimated_rate": 0.0057,
                 "chi_square": {
-                  "chi2": 346.495,
-                  "df": 98,
+                  "chi2": 692.99,
+                  "df": 99,
                   "p": 0.0,
-                  "p_block_mean": 0.941581,
-                  "score": 0.9416
+                  "p_block_mean": 0.102862,
+                  "score": 0.1029
                 },
                 "rs": {
                   "regular": 37411,
@@ -12629,11 +12745,11 @@
                 "fusion_score": 0.001,
                 "estimated_rate": 0.0049,
                 "chi_square": {
-                  "chi2": 369.21,
-                  "df": 112,
+                  "chi2": 738.42,
+                  "df": 113,
                   "p": 0.0,
-                  "p_block_mean": 0.964419,
-                  "score": 0.9644
+                  "p_block_mean": 0.111029,
+                  "score": 0.111
                 },
                 "rs": {
                   "regular": 37149,
@@ -12756,9 +12872,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.07% (3060000 seeds)           \r[i] Progress: 0.22% (9255000 seeds)           \r[i] Progress: 0.39% (16925000 seeds)           \r[i] Progress: 0.59% (25150000 seeds)           \r[i] Progress: 0.79% (33750000 seeds)           \r[i] Progress: 0.97% (41865000 seeds)           \r[i] Progress: 1.18% (50765000 seeds)           \r[i] Progre"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -12793,7 +12913,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 1.364,
+      "elapsed_seconds": 17.596,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -12806,11 +12926,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:33:56Z",
+      "generated_at": "2026-12-25T22:15:05Z",
       "input": {
         "path": "carved:zip_2_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203030.jpg",
         "size": 22985,
@@ -13042,11 +13162,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 11268.884,
-            "df": 90,
+            "chi2": 22537.769,
+            "df": 91,
             "p": 0.0,
-            "p_block_mean": 0.020803,
-            "score": 0.0208
+            "p_block_mean": 1e-06,
+            "score": 0.0
           }
         },
         {
@@ -13148,11 +13268,11 @@
                 "fusion_score": 0.0006,
                 "estimated_rate": 0.0017,
                 "chi_square": {
-                  "chi2": 5145.281,
-                  "df": 93,
+                  "chi2": 10290.561,
+                  "df": 94,
                   "p": 0.0,
-                  "p_block_mean": 0.066941,
-                  "score": 0.0669
+                  "p_block_mean": 0.000468,
+                  "score": 0.0005
                 },
                 "rs": {
                   "regular": 58485,
@@ -13202,11 +13322,11 @@
                 "fusion_score": 0.0037,
                 "estimated_rate": 0.0043,
                 "chi_square": {
-                  "chi2": 11268.884,
-                  "df": 90,
+                  "chi2": 22537.769,
+                  "df": 91,
                   "p": 0.0,
-                  "p_block_mean": 0.020803,
-                  "score": 0.0208
+                  "p_block_mean": 1e-06,
+                  "score": 0.0
                 },
                 "rs": {
                   "regular": 58309,
@@ -13256,11 +13376,11 @@
                 "fusion_score": 0.0019,
                 "estimated_rate": 0.0026,
                 "chi_square": {
-                  "chi2": 5553.697,
-                  "df": 91,
+                  "chi2": 11107.394,
+                  "df": 92,
                   "p": 0.0,
-                  "p_block_mean": 0.059089,
-                  "score": 0.0591
+                  "p_block_mean": 5.6e-05,
+                  "score": 0.0001
                 },
                 "rs": {
                   "regular": 58707,
@@ -13369,9 +13489,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.05% (2335000 seeds)           \r[i] Progress: 0.20% (8475000 seeds)           \r[i] Progress: 0.37% (15750000 seeds)           \r[i] Progress: 0.56% (24040000 seeds)           \r[i] Progress: 0.76% (32650000 seeds)           \r[i] Progress: 0.96% (41250000 seeds)           \r[i] Progress: 1.16% (49865000 seeds)           \r[i] Progre"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -13406,7 +13530,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.821,
+      "elapsed_seconds": 16.303,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -13419,11 +13543,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:33:57Z",
+      "generated_at": "2026-12-25T22:15:22Z",
       "input": {
         "path": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg",
         "size": 1357081,
@@ -13569,7 +13693,7 @@
           "rule_id": "TRIAGE-001",
           "severity": "LOW",
           "confidence": "HIGH",
-          "title": "Extension claim mismatch: '.bin' but content is jpeg",
+          "title": "Extension claim mismatch: '.bin' but content is h264-annexb, jpeg",
           "category": "structure",
           "evidence": {
             "claimed_extension": ".bin",
@@ -13578,6 +13702,7 @@
               "unknown"
             ],
             "identified": [
+              "h264-annexb",
               "jpeg"
             ]
           },
@@ -13588,81 +13713,25 @@
           ]
         },
         {
-          "rule_id": "TRIAGE-002",
-          "severity": "LOW",
-          "confidence": "LOW",
-          "title": "9 near-zero entropy window(s) inside an otherwise high-entropy file",
-          "category": "structure",
-          "evidence": {
-            "windows": [
-              {
-                "offset": 24576,
-                "entropy": -0.0
-              },
-              {
-                "offset": 28672,
-                "entropy": -0.0
-              },
-              {
-                "offset": 32768,
-                "entropy": -0.0
-              },
-              {
-                "offset": 36864,
-                "entropy": -0.0
-              },
-              {
-                "offset": 40960,
-                "entropy": -0.0
-              },
-              {
-                "offset": 45056,
-                "entropy": -0.0
-              },
-              {
-                "offset": 49152,
-                "entropy": -0.0
-              },
-              {
-                "offset": 53248,
-                "entropy": -0.0
-              }
-            ],
-            "global_entropy": 7.863
-          },
-          "carrier": "any",
-          "source_chain": [
-            "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172944.jpg",
-            "carve:jpeg@968"
-          ]
-        },
-        {
-          "rule_id": "TRIAGE-006",
+          "rule_id": "H264-NAL-INVENTORY",
           "severity": "INFO",
-          "confidence": "LOW",
-          "title": "4 long zero run(s) detected (possible padding or hidden gap)",
+          "confidence": "HIGH",
+          "title": "H264 stream inventory: 4 NAL units, 0 SEI NAL(s)",
           "category": "structure",
           "evidence": {
-            "runs": [
-              {
-                "offset": 23280,
-                "length": 41291
-              },
-              {
-                "offset": 67207,
-                "length": 4504
-              },
-              {
-                "offset": 76536,
-                "length": 951
-              },
-              {
-                "offset": 77489,
-                "length": 1740
-              }
-            ]
+            "offsets": [
+              9
+            ],
+            "nal_type_histogram": {
+              "2": 2,
+              "5": 1,
+              "29": 1
+            }
           },
-          "carrier": "any",
+          "carrier": "h264",
+          "details": {
+            "sps": []
+          },
           "source_chain": [
             "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172944.jpg",
             "carve:jpeg@968"
@@ -13823,8 +13892,8 @@
               {
                 "offset": 968,
                 "format": "jpeg",
-                "size": 1355987,
-                "sha256": "d98c03c0557954cb"
+                "size": 23280,
+                "sha256": "ec919314feb244e4"
               }
             ]
           }
@@ -13986,11 +14055,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 528.795,
-            "df": 127,
+            "chi2": 1057.591,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.99098,
-            "score": 0.991
+            "p_block_mean": 0.242439,
+            "score": 0.2424
           }
         },
         {
@@ -14092,11 +14161,11 @@
                 "fusion_score": 0.0061,
                 "estimated_rate": 0.0213,
                 "chi_square": {
-                  "chi2": 528.795,
-                  "df": 127,
+                  "chi2": 1057.591,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.99098,
-                  "score": 0.991
+                  "p_block_mean": 0.242439,
+                  "score": 0.2424
                 },
                 "rs": {
                   "regular": 32730,
@@ -14146,11 +14215,11 @@
                 "fusion_score": 0.002,
                 "estimated_rate": 0.0017,
                 "chi_square": {
-                  "chi2": 534.032,
-                  "df": 127,
+                  "chi2": 1068.065,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.990562,
-                  "score": 0.9906
+                  "p_block_mean": 0.256807,
+                  "score": 0.2568
                 },
                 "rs": {
                   "regular": 33001,
@@ -14200,11 +14269,11 @@
                 "fusion_score": 0.0012,
                 "estimated_rate": 0.0164,
                 "chi_square": {
-                  "chi2": 595.433,
-                  "df": 127,
+                  "chi2": 1190.866,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.99143,
-                  "score": 0.9914
+                  "p_block_mean": 0.227967,
+                  "score": 0.228
                 },
                 "rs": {
                   "regular": 32540,
@@ -14327,9 +14396,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.16% (6780000 seeds)           \r[i] Progress: 0.30% (13085000 seeds)           \r[i] Progress: 0.45% (19225000 seeds)           \r[i] Progress: 0.60% (25900000 seeds)           \r[i] Progress: 0.75% (32245000 seeds)           \r[i] Progress: 0.91% (39150000 seeds)           \r[i] Progress: 1.08% (46295000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -14469,6 +14542,7 @@
           "details": {
             "claimed_extension": ".bin",
             "identified": [
+              "h264-annexb",
               "jpeg"
             ]
           },
@@ -14480,12 +14554,12 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "global_entropy": 7.863,
-            "chi_square": 736478.4,
-            "serial_correlation": 0.0893,
-            "windows": 331,
+            "global_entropy": 7.9244,
+            "chi_square": 2781.5,
+            "serial_correlation": 0.0288,
+            "windows": 6,
             "high_entropy_spike_windows": 0,
-            "valley_windows": 9
+            "valley_windows": 0
           },
           "scope": "carved:carved_968_jpeg.bin"
         },
@@ -14495,7 +14569,7 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "structural_end": 1355987,
+            "structural_end": 23280,
             "structural_format": "jpeg"
           },
           "scope": "carved:carved_968_jpeg.bin"
@@ -14517,7 +14591,7 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "strings": 215,
+            "strings": 10,
             "blob_candidates": 3,
             "hash_shaped_strings": 0,
             "decoded": [
@@ -14593,6 +14667,89 @@
           "scope": "carved:carved_968_jpeg.bin"
         },
         {
+          "check_id": "H264-NAL-INVENTORY",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "codec": "H264",
+            "nal_count": 4,
+            "type_histogram": {
+              "2": 2,
+              "5": 1,
+              "29": 1
+            },
+            "sei_nal_count": 0,
+            "sps_count": 0,
+            "pps_count": 0,
+            "sps": []
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-PARSE",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "sei_nal_count": 0,
+            "sei_message_count": 0,
+            "payload_type_histogram": {}
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-CADENCE",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "pictures": 1,
+            "idr_pictures": 1,
+            "groups": {},
+            "sample_timing_available": false
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-HEURISTICS",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "user_data_unregistered_groups": 0,
+            "unknown_groups": 0,
+            "known_benign_groups": 0,
+            "structured_prefix_families": {},
+            "baseline": null,
+            "platform_evidence": ""
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-PAYLOAD",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "non_encoder_type5_payloads": 0
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "AI-VIDEO-PROBE",
+          "carrier": "video",
+          "status": "attempted",
+          "partial": true,
+          "reason": "container-less H.264 Annex-B stream; no decoded frames",
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
           "check_id": "IMG-JPEG-STRUCT",
           "carrier": "jpeg",
           "status": "ran",
@@ -14651,11 +14808,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 892.716,
-            "df": 127,
+            "chi2": 1785.431,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.933579,
-            "score": 0.9336
+            "p_block_mean": 0.16902,
+            "score": 0.169
           },
           "scope": "carved:carved_968_jpeg.bin"
         },
@@ -14763,11 +14920,11 @@
                 "fusion_score": 0.0231,
                 "estimated_rate": 0.0287,
                 "chi_square": {
-                  "chi2": 452.264,
-                  "df": 127,
+                  "chi2": 904.529,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.927892,
-                  "score": 0.9279
+                  "p_block_mean": 0.205843,
+                  "score": 0.2058
                 },
                 "rs": {
                   "regular": 18431,
@@ -14817,11 +14974,11 @@
                 "fusion_score": 0.0287,
                 "estimated_rate": 0.0396,
                 "chi_square": {
-                  "chi2": 892.716,
-                  "df": 127,
+                  "chi2": 1785.431,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.933579,
-                  "score": 0.9336
+                  "p_block_mean": 0.16902,
+                  "score": 0.169
                 },
                 "rs": {
                   "regular": 18793,
@@ -14871,11 +15028,11 @@
                 "fusion_score": 0.0129,
                 "estimated_rate": 0.0209,
                 "chi_square": {
-                  "chi2": 865.34,
-                  "df": 127,
+                  "chi2": 1730.68,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.919697,
-                  "score": 0.9197
+                  "p_block_mean": 0.18702,
+                  "score": 0.187
                 },
                 "rs": {
                   "regular": 18370,
@@ -15005,9 +15162,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4330000 seeds)           \r[i] Progress: 0.35% (15045000 seeds)           \r[i] Progress: 0.54% (23340000 seeds)           \r[i] Progress: 0.74% (31745000 seeds)           \r[i] Progress: 0.93% (39780000 seeds)           \r[i] Progress: 1.14% (48805000 seeds)           \r[i] Progress: 1.33% (57255000 seeds)           \r[i] Progr"
+          },
           "scope": "carved:carved_968_jpeg.bin"
         },
         {
@@ -15311,11 +15472,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 892.716,
-            "df": 127,
+            "chi2": 1785.431,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.933579,
-            "score": 0.9336
+            "p_block_mean": 0.16902,
+            "score": 0.169
           },
           "scope": "carved:jpeg-exif-thumb-2"
         },
@@ -15423,11 +15584,11 @@
                 "fusion_score": 0.0231,
                 "estimated_rate": 0.0287,
                 "chi_square": {
-                  "chi2": 452.264,
-                  "df": 127,
+                  "chi2": 904.529,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.927892,
-                  "score": 0.9279
+                  "p_block_mean": 0.205843,
+                  "score": 0.2058
                 },
                 "rs": {
                   "regular": 18431,
@@ -15477,11 +15638,11 @@
                 "fusion_score": 0.0287,
                 "estimated_rate": 0.0396,
                 "chi_square": {
-                  "chi2": 892.716,
-                  "df": 127,
+                  "chi2": 1785.431,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.933579,
-                  "score": 0.9336
+                  "p_block_mean": 0.16902,
+                  "score": 0.169
                 },
                 "rs": {
                   "regular": 18793,
@@ -15531,11 +15692,11 @@
                 "fusion_score": 0.0129,
                 "estimated_rate": 0.0209,
                 "chi_square": {
-                  "chi2": 865.34,
-                  "df": 127,
+                  "chi2": 1730.68,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.919697,
-                  "score": 0.9197
+                  "p_block_mean": 0.18702,
+                  "score": 0.187
                 },
                 "rs": {
                   "regular": 18370,
@@ -15665,9 +15826,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3485000 seeds)           \r[i] Progress: 0.24% (10420000 seeds)           \r[i] Progress: 0.42% (18185000 seeds)           \r[i] Progress: 0.61% (26090000 seeds)           \r[i] Progress: 0.80% (34260000 seeds)           \r[i] Progress: 0.98% (42185000 seeds)           \r[i] Progress: 1.17% (50135000 seeds)           \r[i] Progr"
+          },
           "scope": "carved:jpeg-exif-thumb-2"
         },
         {
@@ -15821,18 +15986,10 @@
         {
           "path": "artifacts/carved_968_jpeg.bin",
           "kind": "carved",
-          "size": 1355987,
-          "sha256": "d98c03c0557954cbe8c797c592b400d4e756097a94ca226485274fde5fa2e900",
+          "size": 23280,
+          "sha256": "ec919314feb244e423a4a5bdf0f398b1948269c6b96fd058c4b5d1906ad9555f",
           "description": "Carved jpeg at offset 968",
           "source_offset": 968
-        },
-        {
-          "path": "artifacts/entropy_map.png",
-          "kind": "entropy-map",
-          "size": 238,
-          "sha256": "f72a81a5da781448c5847deac954a66cd28cf842d5cd7b19d3c27a97554d5abb",
-          "description": "Windowed Shannon entropy strip (0-8 bits/byte mapped to black-white)",
-          "scope": "carved:carved_968_jpeg.bin"
         },
         {
           "path": "artifacts/overlay_jpeg_23280.bin",
@@ -15847,11 +16004,11 @@
       "children": [
         {
           "schema_version": "1.1",
-          "tool_version": "1.1.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-22T21:33:57Z",
+          "generated_at": "2026-12-25T22:15:22Z",
           "input": {
             "path": "carved:overlay_jpeg_1356955.bin",
             "size": 126,
@@ -15990,7 +16147,7 @@
           "verdict_summary": "not-found",
           "exit_code": 0,
           "errors": [],
-          "elapsed_seconds": 0.004,
+          "elapsed_seconds": 0.01,
           "origin": {
             "source": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg",
             "chain": [
@@ -16004,18 +16161,18 @@
         },
         {
           "schema_version": "1.1",
-          "tool_version": "1.1.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-22T21:33:57Z",
+          "generated_at": "2026-12-25T22:15:22Z",
           "input": {
             "path": "carved:carved_968_jpeg.bin",
-            "size": 1355987,
+            "size": 23280,
             "hashes": {
-              "sha256": "d98c03c0557954cbe8c797c592b400d4e756097a94ca226485274fde5fa2e900",
-              "md5": "ed0dfc5fb5109911547f2ae7db5f12f7",
-              "sha1": "84c6070514555a61038a85bf26a2ea40cd93dd43"
+              "sha256": "ec919314feb244e423a4a5bdf0f398b1948269c6b96fd058c4b5d1906ad9555f",
+              "md5": "4f552645480d3d1ae1180aa8d25241a5",
+              "sha1": "b85daf23a8f151cc345d8166bba9039a9513e081"
             }
           },
           "options": {
@@ -16036,6 +16193,17 @@
           },
           "identifications": [
             {
+              "format_id": "h264-annexb",
+              "description": "H.264 Annex-B elementary stream (4 NAL units sampled)",
+              "confidence": "HIGH",
+              "offsets": [
+                0
+              ],
+              "details": {
+                "nal_sample_count": 4
+              }
+            },
+            {
               "format_id": "jpeg",
               "description": "JPEG image",
               "confidence": "HIGH",
@@ -16049,7 +16217,7 @@
               "rule_id": "TRIAGE-001",
               "severity": "LOW",
               "confidence": "HIGH",
-              "title": "Extension claim mismatch: '.bin' but content is jpeg",
+              "title": "Extension claim mismatch: '.bin' but content is h264-annexb, jpeg",
               "category": "structure",
               "evidence": {
                 "claimed_extension": ".bin",
@@ -16058,83 +16226,32 @@
                   "unknown"
                 ],
                 "identified": [
+                  "h264-annexb",
                   "jpeg"
                 ]
               },
               "carrier": "any"
             },
             {
-              "rule_id": "TRIAGE-002",
-              "severity": "LOW",
-              "confidence": "LOW",
-              "title": "9 near-zero entropy window(s) inside an otherwise high-entropy file",
-              "category": "structure",
-              "evidence": {
-                "windows": [
-                  {
-                    "offset": 24576,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 28672,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 32768,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 36864,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 40960,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 45056,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 49152,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 53248,
-                    "entropy": -0.0
-                  }
-                ],
-                "global_entropy": 7.863
-              },
-              "carrier": "any"
-            },
-            {
-              "rule_id": "TRIAGE-006",
+              "rule_id": "H264-NAL-INVENTORY",
               "severity": "INFO",
-              "confidence": "LOW",
-              "title": "4 long zero run(s) detected (possible padding or hidden gap)",
+              "confidence": "HIGH",
+              "title": "H264 stream inventory: 4 NAL units, 0 SEI NAL(s)",
               "category": "structure",
               "evidence": {
-                "runs": [
-                  {
-                    "offset": 23280,
-                    "length": 41291
-                  },
-                  {
-                    "offset": 67207,
-                    "length": 4504
-                  },
-                  {
-                    "offset": 76536,
-                    "length": 951
-                  },
-                  {
-                    "offset": 77489,
-                    "length": 1740
-                  }
-                ]
+                "offsets": [
+                  9
+                ],
+                "nal_type_histogram": {
+                  "2": 2,
+                  "5": 1,
+                  "29": 1
+                }
               },
-              "carrier": "any"
+              "carrier": "h264",
+              "details": {
+                "sps": []
+              }
             }
           ],
           "coverage": [
@@ -16146,6 +16263,7 @@
               "details": {
                 "claimed_extension": ".bin",
                 "identified": [
+                  "h264-annexb",
                   "jpeg"
                 ]
               }
@@ -16156,12 +16274,12 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "global_entropy": 7.863,
-                "chi_square": 736478.4,
-                "serial_correlation": 0.0893,
-                "windows": 331,
+                "global_entropy": 7.9244,
+                "chi_square": 2781.5,
+                "serial_correlation": 0.0288,
+                "windows": 6,
                 "high_entropy_spike_windows": 0,
-                "valley_windows": 9
+                "valley_windows": 0
               }
             },
             {
@@ -16170,7 +16288,7 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "structural_end": 1355987,
+                "structural_end": 23280,
                 "structural_format": "jpeg"
               }
             },
@@ -16190,7 +16308,7 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "strings": 215,
+                "strings": 10,
                 "blob_candidates": 3,
                 "hash_shaped_strings": 0,
                 "decoded": [
@@ -16262,6 +16380,83 @@
               "partial": false
             },
             {
+              "check_id": "H264-NAL-INVENTORY",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "codec": "H264",
+                "nal_count": 4,
+                "type_histogram": {
+                  "2": 2,
+                  "5": 1,
+                  "29": 1
+                },
+                "sei_nal_count": 0,
+                "sps_count": 0,
+                "pps_count": 0,
+                "sps": []
+              }
+            },
+            {
+              "check_id": "H264-SEI-PARSE",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "sei_nal_count": 0,
+                "sei_message_count": 0,
+                "payload_type_histogram": {}
+              }
+            },
+            {
+              "check_id": "H264-SEI-CADENCE",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "pictures": 1,
+                "idr_pictures": 1,
+                "groups": {},
+                "sample_timing_available": false
+              }
+            },
+            {
+              "check_id": "H264-SEI-HEURISTICS",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "user_data_unregistered_groups": 0,
+                "unknown_groups": 0,
+                "known_benign_groups": 0,
+                "structured_prefix_families": {},
+                "baseline": null,
+                "platform_evidence": ""
+              }
+            },
+            {
+              "check_id": "H264-SEI-PAYLOAD",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "non_encoder_type5_payloads": 0
+              }
+            },
+            {
+              "check_id": "AI-VIDEO-PROBE",
+              "carrier": "video",
+              "status": "attempted",
+              "partial": true,
+              "reason": "container-less H.264 Annex-B stream; no decoded frames"
+            },
+            {
               "check_id": "IMG-JPEG-STRUCT",
               "carrier": "jpeg",
               "status": "ran",
@@ -16317,11 +16512,11 @@
               "partial": false,
               "details": {
                 "channel": "G",
-                "chi2": 892.716,
-                "df": 127,
+                "chi2": 1785.431,
+                "df": 128,
                 "p": 0.0,
-                "p_block_mean": 0.933579,
-                "score": 0.9336
+                "p_block_mean": 0.16902,
+                "score": 0.169
               }
             },
             {
@@ -16423,11 +16618,11 @@
                     "fusion_score": 0.0231,
                     "estimated_rate": 0.0287,
                     "chi_square": {
-                      "chi2": 452.264,
-                      "df": 127,
+                      "chi2": 904.529,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.927892,
-                      "score": 0.9279
+                      "p_block_mean": 0.205843,
+                      "score": 0.2058
                     },
                     "rs": {
                       "regular": 18431,
@@ -16477,11 +16672,11 @@
                     "fusion_score": 0.0287,
                     "estimated_rate": 0.0396,
                     "chi_square": {
-                      "chi2": 892.716,
-                      "df": 127,
+                      "chi2": 1785.431,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.933579,
-                      "score": 0.9336
+                      "p_block_mean": 0.16902,
+                      "score": 0.169
                     },
                     "rs": {
                       "regular": 18793,
@@ -16531,11 +16726,11 @@
                     "fusion_score": 0.0129,
                     "estimated_rate": 0.0209,
                     "chi_square": {
-                      "chi2": 865.34,
-                      "df": 127,
+                      "chi2": 1730.68,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.919697,
-                      "score": 0.9197
+                      "p_block_mean": 0.18702,
+                      "score": 0.187
                     },
                     "rs": {
                       "regular": 18370,
@@ -16658,9 +16853,13 @@
             {
               "check_id": "IMG-STEGHIDE",
               "carrier": "image",
-              "status": "skipped",
+              "status": "ran",
               "partial": false,
-              "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+              "details": {
+                "tool": "stegseek --seed",
+                "returncode": 1,
+                "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4330000 seeds)           \r[i] Progress: 0.35% (15045000 seeds)           \r[i] Progress: 0.54% (23340000 seeds)           \r[i] Progress: 0.74% (31745000 seeds)           \r[i] Progress: 0.93% (39780000 seeds)           \r[i] Progress: 1.14% (48805000 seeds)           \r[i] Progress: 1.33% (57255000 seeds)           \r[i] Progr"
+              }
             },
             {
               "check_id": "AI-IMAGE-PROBE",
@@ -16689,21 +16888,13 @@
               }
             }
           ],
-          "artifacts": [
-            {
-              "path": "artifacts/entropy_map.png",
-              "kind": "entropy-map",
-              "size": 238,
-              "sha256": "f72a81a5da781448c5847deac954a66cd28cf842d5cd7b19d3c27a97554d5abb",
-              "description": "Windowed Shannon entropy strip (0-8 bits/byte mapped to black-white)"
-            }
-          ],
+          "artifacts": [],
           "children": [],
           "verdict": "ANOMALOUS",
           "verdict_summary": "unclear",
           "exit_code": 1,
           "errors": [],
-          "elapsed_seconds": 0.726,
+          "elapsed_seconds": 14.155,
           "origin": {
             "source": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg",
             "chain": [
@@ -16717,11 +16908,11 @@
         },
         {
           "schema_version": "1.1",
-          "tool_version": "1.1.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-22T21:33:58Z",
+          "generated_at": "2026-12-25T22:15:37Z",
           "input": {
             "path": "carved:jpeg-exif-thumb-2",
             "size": 64571,
@@ -17124,11 +17315,11 @@
               "partial": false,
               "details": {
                 "channel": "G",
-                "chi2": 892.716,
-                "df": 127,
+                "chi2": 1785.431,
+                "df": 128,
                 "p": 0.0,
-                "p_block_mean": 0.933579,
-                "score": 0.9336
+                "p_block_mean": 0.16902,
+                "score": 0.169
               }
             },
             {
@@ -17230,11 +17421,11 @@
                     "fusion_score": 0.0231,
                     "estimated_rate": 0.0287,
                     "chi_square": {
-                      "chi2": 452.264,
-                      "df": 127,
+                      "chi2": 904.529,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.927892,
-                      "score": 0.9279
+                      "p_block_mean": 0.205843,
+                      "score": 0.2058
                     },
                     "rs": {
                       "regular": 18431,
@@ -17284,11 +17475,11 @@
                     "fusion_score": 0.0287,
                     "estimated_rate": 0.0396,
                     "chi_square": {
-                      "chi2": 892.716,
-                      "df": 127,
+                      "chi2": 1785.431,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.933579,
-                      "score": 0.9336
+                      "p_block_mean": 0.16902,
+                      "score": 0.169
                     },
                     "rs": {
                       "regular": 18793,
@@ -17338,11 +17529,11 @@
                     "fusion_score": 0.0129,
                     "estimated_rate": 0.0209,
                     "chi_square": {
-                      "chi2": 865.34,
-                      "df": 127,
+                      "chi2": 1730.68,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.919697,
-                      "score": 0.9197
+                      "p_block_mean": 0.18702,
+                      "score": 0.187
                     },
                     "rs": {
                       "regular": 18370,
@@ -17465,9 +17656,13 @@
             {
               "check_id": "IMG-STEGHIDE",
               "carrier": "image",
-              "status": "skipped",
+              "status": "ran",
               "partial": false,
-              "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+              "details": {
+                "tool": "stegseek --seed",
+                "returncode": 1,
+                "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3485000 seeds)           \r[i] Progress: 0.24% (10420000 seeds)           \r[i] Progress: 0.42% (18185000 seeds)           \r[i] Progress: 0.61% (26090000 seeds)           \r[i] Progress: 0.80% (34260000 seeds)           \r[i] Progress: 0.98% (42185000 seeds)           \r[i] Progress: 1.17% (50135000 seeds)           \r[i] Progr"
+              }
             },
             {
               "check_id": "AI-IMAGE-PROBE",
@@ -17613,11 +17808,11 @@
           "children": [
             {
               "schema_version": "1.1",
-              "tool_version": "1.1.0",
+              "tool_version": "1.4.1",
               "ruleset_version": "1.0.0",
               "registry_version": "1.0.0",
               "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-              "generated_at": "2026-12-22T21:33:58Z",
+              "generated_at": "2026-12-25T22:15:37Z",
               "input": {
                 "path": "carved:overlay_jpeg_23280.bin",
                 "size": 41291,
@@ -17788,7 +17983,7 @@
               "verdict_summary": "unclear",
               "exit_code": 1,
               "errors": [],
-              "elapsed_seconds": 0.135,
+              "elapsed_seconds": 0.289,
               "origin": {
                 "source": "carved:jpeg-exif-thumb-2",
                 "chain": [
@@ -17806,7 +18001,7 @@
           "verdict_summary": "found",
           "exit_code": 2,
           "errors": [],
-          "elapsed_seconds": 0.692,
+          "elapsed_seconds": 15.816,
           "origin": {
             "source": "carved:zip_3_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172944.jpg",
             "chain": [
@@ -17823,7 +18018,7 @@
       "verdict_summary": "found",
       "exit_code": 2,
       "errors": [],
-      "elapsed_seconds": 3.531,
+      "elapsed_seconds": 49.245,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -17836,11 +18031,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:01Z",
+      "generated_at": "2026-12-25T22:16:11Z",
       "input": {
         "path": "carved:zip_4_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203525.jpg",
         "size": 86098,
@@ -18072,11 +18267,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 714.994,
-            "df": 105,
+            "chi2": 1429.988,
+            "df": 106,
             "p": 0.0,
-            "p_block_mean": 0.756021,
-            "score": 0.756
+            "p_block_mean": 0.020895,
+            "score": 0.0209
           }
         },
         {
@@ -18178,11 +18373,11 @@
                 "fusion_score": 0.0054,
                 "estimated_rate": 0.0123,
                 "chi_square": {
-                  "chi2": 714.994,
-                  "df": 105,
+                  "chi2": 1429.988,
+                  "df": 106,
                   "p": 0.0,
-                  "p_block_mean": 0.756021,
-                  "score": 0.756
+                  "p_block_mean": 0.020895,
+                  "score": 0.0209
                 },
                 "rs": {
                   "regular": 40483,
@@ -18232,11 +18427,11 @@
                 "fusion_score": 0.0008,
                 "estimated_rate": 0.0073,
                 "chi_square": {
-                  "chi2": 687.194,
-                  "df": 101,
+                  "chi2": 1374.388,
+                  "df": 102,
                   "p": 0.0,
-                  "p_block_mean": 0.690072,
-                  "score": 0.6901
+                  "p_block_mean": 0.015205,
+                  "score": 0.0152
                 },
                 "rs": {
                   "regular": 41391,
@@ -18286,11 +18481,11 @@
                 "fusion_score": 0.0006,
                 "estimated_rate": 0.0103,
                 "chi_square": {
-                  "chi2": 570.496,
-                  "df": 104,
+                  "chi2": 1140.992,
+                  "df": 105,
                   "p": 0.0,
-                  "p_block_mean": 0.728207,
-                  "score": 0.7282
+                  "p_block_mean": 0.012541,
+                  "score": 0.0125
                 },
                 "rs": {
                   "regular": 41401,
@@ -18413,9 +18608,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4085000 seeds)           \r[i] Progress: 0.27% (11680000 seeds)           \r[i] Progress: 0.46% (19705000 seeds)           \r[i] Progress: 0.64% (27665000 seeds)           \r[i] Progress: 0.83% (35685000 seeds)           \r[i] Progress: 1.02% (43835000 seeds)           \r[i] Progress: 1.21% (52160000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -18450,7 +18649,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.982,
+      "elapsed_seconds": 15.343,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -18463,11 +18662,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:02Z",
+      "generated_at": "2026-12-25T22:16:26Z",
       "input": {
         "path": "carved:zip_5_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_MOD_Samsung_galaxy_",
         "size": 1607995,
@@ -18681,11 +18880,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 6245.415,
-            "df": 114,
+            "chi2": 12490.83,
+            "df": 115,
             "p": 0.0,
-            "p_block_mean": 0.793369,
-            "score": 0.7934
+            "p_block_mean": 0.201272,
+            "score": 0.2013
           }
         },
         {
@@ -18787,11 +18986,11 @@
                 "fusion_score": 0.0118,
                 "estimated_rate": 0.0937,
                 "chi_square": {
-                  "chi2": 6245.415,
-                  "df": 114,
+                  "chi2": 12490.83,
+                  "df": 115,
                   "p": 0.0,
-                  "p_block_mean": 0.793369,
-                  "score": 0.7934
+                  "p_block_mean": 0.201272,
+                  "score": 0.2013
                 },
                 "rs": {
                   "regular": 33977,
@@ -18841,11 +19040,11 @@
                 "fusion_score": 0.0031,
                 "estimated_rate": 0.0678,
                 "chi_square": {
-                  "chi2": 2641.991,
-                  "df": 115,
+                  "chi2": 5283.983,
+                  "df": 116,
                   "p": 0.0,
-                  "p_block_mean": 0.910215,
-                  "score": 0.9102
+                  "p_block_mean": 0.255368,
+                  "score": 0.2554
                 },
                 "rs": {
                   "regular": 33953,
@@ -18895,11 +19094,11 @@
                 "fusion_score": 0.0016,
                 "estimated_rate": 0.0673,
                 "chi_square": {
-                  "chi2": 5005.101,
-                  "df": 117,
+                  "chi2": 10010.202,
+                  "df": 118,
                   "p": 0.0,
-                  "p_block_mean": 0.882405,
-                  "score": 0.8824
+                  "p_block_mean": 0.230417,
+                  "score": 0.2304
                 },
                 "rs": {
                   "regular": 34111,
@@ -19022,9 +19221,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.12% (5130000 seeds)           \r[i] Progress: 0.26% (11090000 seeds)           \r[i] Progress: 0.40% (17190000 seeds)           \r[i] Progress: 0.54% (23385000 seeds)           \r[i] Progress: 0.69% (29570000 seeds)           \r[i] Progress: 0.85% (36510000 seeds)           \r[i] Progress: 1.00% (42975000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -19059,7 +19262,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 4.923,
+      "elapsed_seconds": 21.941,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -19072,11 +19275,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:07Z",
+      "generated_at": "2026-12-25T22:16:48Z",
       "input": {
         "path": "carved:zip_6_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220731_203023.jpg",
         "size": 389984,
@@ -19308,11 +19511,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 492.712,
-            "df": 121,
+            "chi2": 985.425,
+            "df": 122,
             "p": 0.0,
-            "p_block_mean": 0.989051,
-            "score": 0.9891
+            "p_block_mean": 0.285664,
+            "score": 0.2857
           }
         },
         {
@@ -19414,11 +19617,11 @@
                 "fusion_score": 0.0044,
                 "estimated_rate": 0.005,
                 "chi_square": {
-                  "chi2": 464.924,
-                  "df": 124,
+                  "chi2": 929.848,
+                  "df": 125,
                   "p": 0.0,
-                  "p_block_mean": 0.991768,
-                  "score": 0.9918
+                  "p_block_mean": 0.297798,
+                  "score": 0.2978
                 },
                 "rs": {
                   "regular": 35081,
@@ -19468,11 +19671,11 @@
                 "fusion_score": 0.0061,
                 "estimated_rate": 0.0206,
                 "chi_square": {
-                  "chi2": 492.712,
-                  "df": 121,
+                  "chi2": 985.425,
+                  "df": 122,
                   "p": 0.0,
-                  "p_block_mean": 0.989051,
-                  "score": 0.9891
+                  "p_block_mean": 0.285664,
+                  "score": 0.2857
                 },
                 "rs": {
                   "regular": 35385,
@@ -19522,11 +19725,11 @@
                 "fusion_score": 0.0017,
                 "estimated_rate": 0.0022,
                 "chi_square": {
-                  "chi2": 529.664,
-                  "df": 126,
+                  "chi2": 1059.327,
+                  "df": 127,
                   "p": 0.0,
-                  "p_block_mean": 0.990668,
-                  "score": 0.9907
+                  "p_block_mean": 0.285147,
+                  "score": 0.2851
                 },
                 "rs": {
                   "regular": 35064,
@@ -19649,9 +19852,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.12% (5205000 seeds)           \r[i] Progress: 0.48% (20460000 seeds)           \r[i] Progress: 0.64% (27640000 seeds)           \r[i] Progress: 0.81% (34835000 seeds)           \r[i] Progress: 0.98% (42220000 seeds)           \r[i] Progress: 1.17% (50090000 seeds)           \r[i] Progress: 1.36% (58350000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -19686,7 +19893,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 1.897,
+      "elapsed_seconds": 15.82,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -19699,11 +19906,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:09Z",
+      "generated_at": "2026-12-25T22:17:04Z",
       "input": {
         "path": "carved:zip_7_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112659.jpg",
         "size": 211957,
@@ -19935,11 +20142,11 @@
           "partial": false,
           "details": {
             "channel": "B",
-            "chi2": 822.163,
-            "df": 85,
+            "chi2": 1644.326,
+            "df": 86,
             "p": 0.0,
-            "p_block_mean": 0.797014,
-            "score": 0.797
+            "p_block_mean": 0.080546,
+            "score": 0.0805
           }
         },
         {
@@ -20041,11 +20248,11 @@
                 "fusion_score": 0.0001,
                 "estimated_rate": 0.0083,
                 "chi_square": {
-                  "chi2": 1329.124,
-                  "df": 68,
+                  "chi2": 2658.248,
+                  "df": 69,
                   "p": 0.0,
-                  "p_block_mean": 0.698453,
-                  "score": 0.6985
+                  "p_block_mean": 0.072812,
+                  "score": 0.0728
                 },
                 "rs": {
                   "regular": 38402,
@@ -20095,11 +20302,11 @@
                 "fusion_score": 0.0008,
                 "estimated_rate": 0.002,
                 "chi_square": {
-                  "chi2": 1082.434,
-                  "df": 79,
+                  "chi2": 2164.869,
+                  "df": 80,
                   "p": 0.0,
-                  "p_block_mean": 0.742342,
-                  "score": 0.7423
+                  "p_block_mean": 0.076719,
+                  "score": 0.0767
                 },
                 "rs": {
                   "regular": 37936,
@@ -20149,11 +20356,11 @@
                 "fusion_score": 0.001,
                 "estimated_rate": 0.0044,
                 "chi_square": {
-                  "chi2": 822.163,
-                  "df": 85,
+                  "chi2": 1644.326,
+                  "df": 86,
                   "p": 0.0,
-                  "p_block_mean": 0.797014,
-                  "score": 0.797
+                  "p_block_mean": 0.080546,
+                  "score": 0.0805
                 },
                 "rs": {
                   "regular": 37666,
@@ -20276,9 +20483,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.11% (4640000 seeds)           \r[i] Progress: 0.28% (11900000 seeds)           \r[i] Progress: 0.45% (19335000 seeds)           \r[i] Progress: 0.65% (27760000 seeds)           \r[i] Progress: 0.83% (35795000 seeds)           \r[i] Progress: 1.02% (43830000 seeds)           \r[i] Progress: 1.21% (51935000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -20313,7 +20524,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 1.888,
+      "elapsed_seconds": 15.043,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -20326,11 +20537,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:10Z",
+      "generated_at": "2026-12-25T22:17:19Z",
       "input": {
         "path": "carved:zip_8_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_111843_0_.",
         "size": 298553,
@@ -20562,11 +20773,11 @@
           "partial": false,
           "details": {
             "channel": "B",
-            "chi2": 367.321,
-            "df": 114,
+            "chi2": 734.642,
+            "df": 115,
             "p": 0.0,
-            "p_block_mean": 0.989029,
-            "score": 0.989
+            "p_block_mean": 0.206299,
+            "score": 0.2063
           }
         },
         {
@@ -20668,11 +20879,11 @@
                 "fusion_score": 0.0027,
                 "estimated_rate": 0.0106,
                 "chi_square": {
-                  "chi2": 359.077,
-                  "df": 109,
+                  "chi2": 718.154,
+                  "df": 110,
                   "p": 0.0,
-                  "p_block_mean": 0.992082,
-                  "score": 0.9921
+                  "p_block_mean": 0.218841,
+                  "score": 0.2188
                 },
                 "rs": {
                   "regular": 34276,
@@ -20722,11 +20933,11 @@
                 "fusion_score": 0.0022,
                 "estimated_rate": 0.013,
                 "chi_square": {
-                  "chi2": 275.602,
-                  "df": 105,
+                  "chi2": 551.204,
+                  "df": 106,
                   "p": 0.0,
-                  "p_block_mean": 0.991099,
-                  "score": 0.9911
+                  "p_block_mean": 0.231458,
+                  "score": 0.2315
                 },
                 "rs": {
                   "regular": 34308,
@@ -20776,11 +20987,11 @@
                 "fusion_score": 0.0029,
                 "estimated_rate": 0.0099,
                 "chi_square": {
-                  "chi2": 367.321,
-                  "df": 114,
+                  "chi2": 734.642,
+                  "df": 115,
                   "p": 0.0,
-                  "p_block_mean": 0.989029,
-                  "score": 0.989
+                  "p_block_mean": 0.206299,
+                  "score": 0.2063
                 },
                 "rs": {
                   "regular": 34675,
@@ -20903,9 +21114,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.11% (4540000 seeds)           \r[i] Progress: 0.27% (11510000 seeds)           \r[i] Progress: 0.45% (19130000 seeds)           \r[i] Progress: 0.62% (26655000 seeds)           \r[i] Progress: 0.81% (34685000 seeds)           \r[i] Progress: 0.99% (42380000 seeds)           \r[i] Progress: 1.17% (50295000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -20940,7 +21155,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 1.9,
+      "elapsed_seconds": 15.682,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -20953,11 +21168,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:12Z",
+      "generated_at": "2026-12-25T22:17:35Z",
       "input": {
         "path": "carved:zip_9_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112348.jpg",
         "size": 287786,
@@ -21189,11 +21404,11 @@
           "partial": false,
           "details": {
             "channel": "B",
-            "chi2": 560.601,
-            "df": 124,
+            "chi2": 1121.201,
+            "df": 125,
             "p": 0.0,
-            "p_block_mean": 0.981205,
-            "score": 0.9812
+            "p_block_mean": 0.138114,
+            "score": 0.1381
           }
         },
         {
@@ -21295,11 +21510,11 @@
                 "fusion_score": 0.0023,
                 "estimated_rate": 0.0067,
                 "chi_square": {
-                  "chi2": 711.64,
-                  "df": 92,
+                  "chi2": 1423.279,
+                  "df": 93,
                   "p": 0.0,
-                  "p_block_mean": 0.939735,
-                  "score": 0.9397
+                  "p_block_mean": 0.141416,
+                  "score": 0.1414
                 },
                 "rs": {
                   "regular": 35926,
@@ -21349,11 +21564,11 @@
                 "fusion_score": 0.0014,
                 "estimated_rate": 0.0026,
                 "chi_square": {
-                  "chi2": 448.815,
-                  "df": 106,
+                  "chi2": 897.63,
+                  "df": 107,
                   "p": 0.0,
-                  "p_block_mean": 0.972747,
-                  "score": 0.9727
+                  "p_block_mean": 0.154677,
+                  "score": 0.1547
                 },
                 "rs": {
                   "regular": 35157,
@@ -21403,11 +21618,11 @@
                 "fusion_score": 0.0041,
                 "estimated_rate": 0.0083,
                 "chi_square": {
-                  "chi2": 560.601,
-                  "df": 124,
+                  "chi2": 1121.201,
+                  "df": 125,
                   "p": 0.0,
-                  "p_block_mean": 0.981205,
-                  "score": 0.9812
+                  "p_block_mean": 0.138114,
+                  "score": 0.1381
                 },
                 "rs": {
                   "regular": 34693,
@@ -21530,9 +21745,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.13% (5475000 seeds)           \r[i] Progress: 0.35% (15100000 seeds)           \r[i] Progress: 0.54% (23205000 seeds)           \r[i] Progress: 0.72% (31070000 seeds)           \r[i] Progress: 0.91% (38955000 seeds)           \r[i] Progress: 1.11% (47810000 seeds)           \r[i] Progress: 1.32% (56865000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -21567,7 +21786,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 1.891,
+      "elapsed_seconds": 17.723,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -21580,11 +21799,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:14Z",
+      "generated_at": "2026-12-25T22:17:53Z",
       "input": {
         "path": "carved:zip_10_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_112201.jp",
         "size": 43001,
@@ -21816,11 +22035,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 402.393,
-            "df": 111,
+            "chi2": 804.786,
+            "df": 112,
             "p": 0.0,
-            "p_block_mean": 0.805826,
-            "score": 0.8058
+            "p_block_mean": 0.078795,
+            "score": 0.0788
           }
         },
         {
@@ -21922,11 +22141,11 @@
                 "fusion_score": 0.0051,
                 "estimated_rate": 0.0096,
                 "chi_square": {
-                  "chi2": 402.393,
-                  "df": 111,
+                  "chi2": 804.786,
+                  "df": 112,
                   "p": 0.0,
-                  "p_block_mean": 0.805826,
-                  "score": 0.8058
+                  "p_block_mean": 0.078795,
+                  "score": 0.0788
                 },
                 "rs": {
                   "regular": 37487,
@@ -21976,11 +22195,11 @@
                 "fusion_score": 0.0023,
                 "estimated_rate": 0.0022,
                 "chi_square": {
-                  "chi2": 487.131,
-                  "df": 107,
+                  "chi2": 974.262,
+                  "df": 108,
                   "p": 0.0,
-                  "p_block_mean": 0.759472,
-                  "score": 0.7595
+                  "p_block_mean": 0.068961,
+                  "score": 0.069
                 },
                 "rs": {
                   "regular": 38185,
@@ -22030,11 +22249,11 @@
                 "fusion_score": 0.0014,
                 "estimated_rate": 0.0022,
                 "chi_square": {
-                  "chi2": 354.823,
-                  "df": 117,
+                  "chi2": 709.646,
+                  "df": 118,
                   "p": 0.0,
-                  "p_block_mean": 0.76605,
-                  "score": 0.766
+                  "p_block_mean": 0.089334,
+                  "score": 0.0893
                 },
                 "rs": {
                   "regular": 38477,
@@ -22157,9 +22376,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.10% (4090000 seeds)           \r[i] Progress: 0.23% (9765000 seeds)           \r[i] Progress: 0.36% (15655000 seeds)           \r[i] Progress: 0.52% (22540000 seeds)           \r[i] Progress: 0.69% (29475000 seeds)           \r[i] Progress: 0.89% (38050000 seeds)           \r[i] Progress: 1.06% (45600000 seeds)           \r[i] Progre"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -22194,7 +22417,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 0.8,
+      "elapsed_seconds": 14.835,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -22207,11 +22430,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:15Z",
+      "generated_at": "2026-12-25T22:18:07Z",
       "input": {
         "path": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp",
         "size": 1516286,
@@ -22357,7 +22580,7 @@
           "rule_id": "TRIAGE-001",
           "severity": "LOW",
           "confidence": "HIGH",
-          "title": "Extension claim mismatch: '.bin' but content is jpeg",
+          "title": "Extension claim mismatch: '.bin' but content is h264-annexb, jpeg",
           "category": "structure",
           "evidence": {
             "claimed_extension": ".bin",
@@ -22366,6 +22589,7 @@
               "unknown"
             ],
             "identified": [
+              "h264-annexb",
               "jpeg"
             ]
           },
@@ -22376,81 +22600,25 @@
           ]
         },
         {
-          "rule_id": "TRIAGE-002",
-          "severity": "LOW",
-          "confidence": "LOW",
-          "title": "9 near-zero entropy window(s) inside an otherwise high-entropy file",
-          "category": "structure",
-          "evidence": {
-            "windows": [
-              {
-                "offset": 24576,
-                "entropy": -0.0
-              },
-              {
-                "offset": 28672,
-                "entropy": -0.0
-              },
-              {
-                "offset": 32768,
-                "entropy": -0.0
-              },
-              {
-                "offset": 36864,
-                "entropy": -0.0
-              },
-              {
-                "offset": 40960,
-                "entropy": -0.0
-              },
-              {
-                "offset": 45056,
-                "entropy": -0.0
-              },
-              {
-                "offset": 49152,
-                "entropy": -0.0
-              },
-              {
-                "offset": 53248,
-                "entropy": -0.0
-              }
-            ],
-            "global_entropy": 7.877
-          },
-          "carrier": "any",
-          "source_chain": [
-            "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172950.jpg",
-            "carve:jpeg@968"
-          ]
-        },
-        {
-          "rule_id": "TRIAGE-006",
+          "rule_id": "H264-NAL-INVENTORY",
           "severity": "INFO",
-          "confidence": "LOW",
-          "title": "4 long zero run(s) detected (possible padding or hidden gap)",
+          "confidence": "HIGH",
+          "title": "H264 stream inventory: 4 NAL units, 0 SEI NAL(s)",
           "category": "structure",
           "evidence": {
-            "runs": [
-              {
-                "offset": 21086,
-                "length": 43485
-              },
-              {
-                "offset": 67207,
-                "length": 4504
-              },
-              {
-                "offset": 76536,
-                "length": 951
-              },
-              {
-                "offset": 77489,
-                "length": 1740
-              }
-            ]
+            "offsets": [
+              9
+            ],
+            "nal_type_histogram": {
+              "2": 2,
+              "5": 1,
+              "29": 1
+            }
           },
-          "carrier": "any",
+          "carrier": "h264",
+          "details": {
+            "sps": []
+          },
           "source_chain": [
             "zip:entry:Public_Set_Original_Pictures/Samsung Galaxy A20e_front/20220725_172950.jpg",
             "carve:jpeg@968"
@@ -22611,8 +22779,8 @@
               {
                 "offset": 968,
                 "format": "jpeg",
-                "size": 1515192,
-                "sha256": "a39c1cedb05eee9d"
+                "size": 21086,
+                "sha256": "5d56b83cc81b24a8"
               }
             ]
           }
@@ -22774,11 +22942,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 493.094,
-            "df": 127,
+            "chi2": 986.188,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.995538,
-            "score": 0.9955
+            "p_block_mean": 0.335707,
+            "score": 0.3357
           }
         },
         {
@@ -22880,11 +23048,11 @@
                 "fusion_score": 0.0027,
                 "estimated_rate": 0.0053,
                 "chi_square": {
-                  "chi2": 640.053,
-                  "df": 127,
+                  "chi2": 1280.106,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.991441,
-                  "score": 0.9914
+                  "p_block_mean": 0.329338,
+                  "score": 0.3293
                 },
                 "rs": {
                   "regular": 32352,
@@ -22934,11 +23102,11 @@
                 "fusion_score": 0.0062,
                 "estimated_rate": 0.0173,
                 "chi_square": {
-                  "chi2": 493.094,
-                  "df": 127,
+                  "chi2": 986.188,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.995538,
-                  "score": 0.9955
+                  "p_block_mean": 0.335707,
+                  "score": 0.3357
                 },
                 "rs": {
                   "regular": 32122,
@@ -22988,11 +23156,11 @@
                 "fusion_score": 0.0057,
                 "estimated_rate": 0.0129,
                 "chi_square": {
-                  "chi2": 500.565,
-                  "df": 127,
+                  "chi2": 1001.131,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.995619,
-                  "score": 0.9956
+                  "p_block_mean": 0.351358,
+                  "score": 0.3514
                 },
                 "rs": {
                   "regular": 32078,
@@ -23115,9 +23283,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.13% (5575000 seeds)           \r[i] Progress: 0.30% (12845000 seeds)           \r[i] Progress: 0.44% (18845000 seeds)           \r[i] Progress: 0.58% (24900000 seeds)           \r[i] Progress: 0.74% (31585000 seeds)           \r[i] Progress: 0.88% (37670000 seeds)           \r[i] Progress: 1.02% (43765000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -23257,6 +23429,7 @@
           "details": {
             "claimed_extension": ".bin",
             "identified": [
+              "h264-annexb",
               "jpeg"
             ]
           },
@@ -23268,12 +23441,12 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "global_entropy": 7.8769,
-            "chi_square": 714281.0,
-            "serial_correlation": 0.085,
-            "windows": 370,
+            "global_entropy": 7.9036,
+            "chi_square": 3326.9,
+            "serial_correlation": 0.0404,
+            "windows": 5,
             "high_entropy_spike_windows": 0,
-            "valley_windows": 9
+            "valley_windows": 0
           },
           "scope": "carved:carved_968_jpeg.bin"
         },
@@ -23283,7 +23456,7 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "structural_end": 1515192,
+            "structural_end": 21086,
             "structural_format": "jpeg"
           },
           "scope": "carved:carved_968_jpeg.bin"
@@ -23305,7 +23478,7 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "strings": 257,
+            "strings": 13,
             "blob_candidates": 3,
             "hash_shaped_strings": 0,
             "decoded": [
@@ -23381,6 +23554,89 @@
           "scope": "carved:carved_968_jpeg.bin"
         },
         {
+          "check_id": "H264-NAL-INVENTORY",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "codec": "H264",
+            "nal_count": 4,
+            "type_histogram": {
+              "2": 2,
+              "5": 1,
+              "29": 1
+            },
+            "sei_nal_count": 0,
+            "sps_count": 0,
+            "pps_count": 0,
+            "sps": []
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-PARSE",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "sei_nal_count": 0,
+            "sei_message_count": 0,
+            "payload_type_histogram": {}
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-CADENCE",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "pictures": 1,
+            "idr_pictures": 1,
+            "groups": {},
+            "sample_timing_available": false
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-HEURISTICS",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "user_data_unregistered_groups": 0,
+            "unknown_groups": 0,
+            "known_benign_groups": 0,
+            "structured_prefix_families": {},
+            "baseline": null,
+            "platform_evidence": ""
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "H264-SEI-PAYLOAD",
+          "carrier": "h264",
+          "status": "ran",
+          "partial": false,
+          "mandatory": true,
+          "details": {
+            "non_encoder_type5_payloads": 0
+          },
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
+          "check_id": "AI-VIDEO-PROBE",
+          "carrier": "video",
+          "status": "attempted",
+          "partial": true,
+          "reason": "container-less H.264 Annex-B stream; no decoded frames",
+          "scope": "carved:carved_968_jpeg.bin"
+        },
+        {
           "check_id": "IMG-JPEG-STRUCT",
           "carrier": "jpeg",
           "status": "ran",
@@ -23439,11 +23695,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 1040.1,
-            "df": 127,
+            "chi2": 2080.2,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.902646,
-            "score": 0.9026
+            "p_block_mean": 0.161516,
+            "score": 0.1615
           },
           "scope": "carved:carved_968_jpeg.bin"
         },
@@ -23551,11 +23807,11 @@
                 "fusion_score": 0.0056,
                 "estimated_rate": 0.0084,
                 "chi_square": {
-                  "chi2": 656.8,
-                  "df": 127,
+                  "chi2": 1313.599,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.914431,
-                  "score": 0.9144
+                  "p_block_mean": 0.162745,
+                  "score": 0.1627
                 },
                 "rs": {
                   "regular": 19267,
@@ -23605,11 +23861,11 @@
                 "fusion_score": 0.0072,
                 "estimated_rate": 0.0054,
                 "chi_square": {
-                  "chi2": 1040.1,
-                  "df": 127,
+                  "chi2": 2080.2,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.902646,
-                  "score": 0.9026
+                  "p_block_mean": 0.161516,
+                  "score": 0.1615
                 },
                 "rs": {
                   "regular": 19406,
@@ -23659,11 +23915,11 @@
                 "fusion_score": 0.0035,
                 "estimated_rate": 0.0036,
                 "chi_square": {
-                  "chi2": 1445.894,
-                  "df": 127,
+                  "chi2": 2891.789,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.866382,
-                  "score": 0.8664
+                  "p_block_mean": 0.139871,
+                  "score": 0.1399
                 },
                 "rs": {
                   "regular": 19369,
@@ -23793,9 +24049,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3255000 seeds)           \r[i] Progress: 0.45% (19540000 seeds)           \r[i] Progress: 0.63% (27170000 seeds)           \r[i] Progress: 0.82% (35305000 seeds)           \r[i] Progress: 1.04% (44645000 seeds)           \r[i] Progress: 1.25% (53540000 seeds)           \r[i] Progress: 1.45% (62395000 seeds)           \r[i] Progr"
+          },
           "scope": "carved:carved_968_jpeg.bin"
         },
         {
@@ -24099,11 +24359,11 @@
           "partial": false,
           "details": {
             "channel": "G",
-            "chi2": 1040.1,
-            "df": 127,
+            "chi2": 2080.2,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.902646,
-            "score": 0.9026
+            "p_block_mean": 0.161516,
+            "score": 0.1615
           },
           "scope": "carved:jpeg-exif-thumb-2"
         },
@@ -24211,11 +24471,11 @@
                 "fusion_score": 0.0056,
                 "estimated_rate": 0.0084,
                 "chi_square": {
-                  "chi2": 656.8,
-                  "df": 127,
+                  "chi2": 1313.599,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.914431,
-                  "score": 0.9144
+                  "p_block_mean": 0.162745,
+                  "score": 0.1627
                 },
                 "rs": {
                   "regular": 19267,
@@ -24265,11 +24525,11 @@
                 "fusion_score": 0.0072,
                 "estimated_rate": 0.0054,
                 "chi_square": {
-                  "chi2": 1040.1,
-                  "df": 127,
+                  "chi2": 2080.2,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.902646,
-                  "score": 0.9026
+                  "p_block_mean": 0.161516,
+                  "score": 0.1615
                 },
                 "rs": {
                   "regular": 19406,
@@ -24319,11 +24579,11 @@
                 "fusion_score": 0.0035,
                 "estimated_rate": 0.0036,
                 "chi_square": {
-                  "chi2": 1445.894,
-                  "df": 127,
+                  "chi2": 2891.789,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.866382,
-                  "score": 0.8664
+                  "p_block_mean": 0.139871,
+                  "score": 0.1399
                 },
                 "rs": {
                   "regular": 19369,
@@ -24453,9 +24713,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)",
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.07% (2940000 seeds)           \r[i] Progress: 0.25% (10580000 seeds)           \r[i] Progress: 0.42% (17880000 seeds)           \r[i] Progress: 0.58% (25000000 seeds)           \r[i] Progress: 0.75% (32390000 seeds)           \r[i] Progress: 0.93% (39910000 seeds)           \r[i] Progress: 1.12% (48070000 seeds)           \r[i] Progr"
+          },
           "scope": "carved:jpeg-exif-thumb-2"
         },
         {
@@ -24609,18 +24873,10 @@
         {
           "path": "artifacts/carved_968_jpeg.bin",
           "kind": "carved",
-          "size": 1515192,
-          "sha256": "a39c1cedb05eee9d5fdbf502335cc0084e5e8b1ead4d63a27712085338202f41",
+          "size": 21086,
+          "sha256": "5d56b83cc81b24a8c6e9c83dc4d5f6aa967613d660697ad001e9afd051b77787",
           "description": "Carved jpeg at offset 968",
           "source_offset": 968
-        },
-        {
-          "path": "artifacts/entropy_map.png",
-          "kind": "entropy-map",
-          "size": 385,
-          "sha256": "8a0538652e5de6bf2a232a2b1d7f53237a16e08e2d811726eb9159286e67b89a",
-          "description": "Windowed Shannon entropy strip (0-8 bits/byte mapped to black-white)",
-          "scope": "carved:carved_968_jpeg.bin"
         },
         {
           "path": "artifacts/overlay_jpeg_21086.bin",
@@ -24635,11 +24891,11 @@
       "children": [
         {
           "schema_version": "1.1",
-          "tool_version": "1.1.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-22T21:34:15Z",
+          "generated_at": "2026-12-25T22:18:08Z",
           "input": {
             "path": "carved:overlay_jpeg_1516160.bin",
             "size": 126,
@@ -24778,7 +25034,7 @@
           "verdict_summary": "not-found",
           "exit_code": 0,
           "errors": [],
-          "elapsed_seconds": 0.004,
+          "elapsed_seconds": 0.01,
           "origin": {
             "source": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp",
             "chain": [
@@ -24792,18 +25048,18 @@
         },
         {
           "schema_version": "1.1",
-          "tool_version": "1.1.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-22T21:34:15Z",
+          "generated_at": "2026-12-25T22:18:08Z",
           "input": {
             "path": "carved:carved_968_jpeg.bin",
-            "size": 1515192,
+            "size": 21086,
             "hashes": {
-              "sha256": "a39c1cedb05eee9d5fdbf502335cc0084e5e8b1ead4d63a27712085338202f41",
-              "md5": "a604fbcbaa2e2fe4b052fe2fb7344dd4",
-              "sha1": "de4dc9d8078bc3c138e863bb3f8ff690841ea6ba"
+              "sha256": "5d56b83cc81b24a8c6e9c83dc4d5f6aa967613d660697ad001e9afd051b77787",
+              "md5": "f957572c461abe843e28ef51e45cdfd2",
+              "sha1": "a211406a13645f533756e1313f4c5ab25367dadb"
             }
           },
           "options": {
@@ -24824,6 +25080,17 @@
           },
           "identifications": [
             {
+              "format_id": "h264-annexb",
+              "description": "H.264 Annex-B elementary stream (4 NAL units sampled)",
+              "confidence": "HIGH",
+              "offsets": [
+                0
+              ],
+              "details": {
+                "nal_sample_count": 4
+              }
+            },
+            {
               "format_id": "jpeg",
               "description": "JPEG image",
               "confidence": "HIGH",
@@ -24837,7 +25104,7 @@
               "rule_id": "TRIAGE-001",
               "severity": "LOW",
               "confidence": "HIGH",
-              "title": "Extension claim mismatch: '.bin' but content is jpeg",
+              "title": "Extension claim mismatch: '.bin' but content is h264-annexb, jpeg",
               "category": "structure",
               "evidence": {
                 "claimed_extension": ".bin",
@@ -24846,83 +25113,32 @@
                   "unknown"
                 ],
                 "identified": [
+                  "h264-annexb",
                   "jpeg"
                 ]
               },
               "carrier": "any"
             },
             {
-              "rule_id": "TRIAGE-002",
-              "severity": "LOW",
-              "confidence": "LOW",
-              "title": "9 near-zero entropy window(s) inside an otherwise high-entropy file",
-              "category": "structure",
-              "evidence": {
-                "windows": [
-                  {
-                    "offset": 24576,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 28672,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 32768,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 36864,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 40960,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 45056,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 49152,
-                    "entropy": -0.0
-                  },
-                  {
-                    "offset": 53248,
-                    "entropy": -0.0
-                  }
-                ],
-                "global_entropy": 7.877
-              },
-              "carrier": "any"
-            },
-            {
-              "rule_id": "TRIAGE-006",
+              "rule_id": "H264-NAL-INVENTORY",
               "severity": "INFO",
-              "confidence": "LOW",
-              "title": "4 long zero run(s) detected (possible padding or hidden gap)",
+              "confidence": "HIGH",
+              "title": "H264 stream inventory: 4 NAL units, 0 SEI NAL(s)",
               "category": "structure",
               "evidence": {
-                "runs": [
-                  {
-                    "offset": 21086,
-                    "length": 43485
-                  },
-                  {
-                    "offset": 67207,
-                    "length": 4504
-                  },
-                  {
-                    "offset": 76536,
-                    "length": 951
-                  },
-                  {
-                    "offset": 77489,
-                    "length": 1740
-                  }
-                ]
+                "offsets": [
+                  9
+                ],
+                "nal_type_histogram": {
+                  "2": 2,
+                  "5": 1,
+                  "29": 1
+                }
               },
-              "carrier": "any"
+              "carrier": "h264",
+              "details": {
+                "sps": []
+              }
             }
           ],
           "coverage": [
@@ -24934,6 +25150,7 @@
               "details": {
                 "claimed_extension": ".bin",
                 "identified": [
+                  "h264-annexb",
                   "jpeg"
                 ]
               }
@@ -24944,12 +25161,12 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "global_entropy": 7.8769,
-                "chi_square": 714281.0,
-                "serial_correlation": 0.085,
-                "windows": 370,
+                "global_entropy": 7.9036,
+                "chi_square": 3326.9,
+                "serial_correlation": 0.0404,
+                "windows": 5,
                 "high_entropy_spike_windows": 0,
-                "valley_windows": 9
+                "valley_windows": 0
               }
             },
             {
@@ -24958,7 +25175,7 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "structural_end": 1515192,
+                "structural_end": 21086,
                 "structural_format": "jpeg"
               }
             },
@@ -24978,7 +25195,7 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "strings": 257,
+                "strings": 13,
                 "blob_candidates": 3,
                 "hash_shaped_strings": 0,
                 "decoded": [
@@ -25050,6 +25267,83 @@
               "partial": false
             },
             {
+              "check_id": "H264-NAL-INVENTORY",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "codec": "H264",
+                "nal_count": 4,
+                "type_histogram": {
+                  "2": 2,
+                  "5": 1,
+                  "29": 1
+                },
+                "sei_nal_count": 0,
+                "sps_count": 0,
+                "pps_count": 0,
+                "sps": []
+              }
+            },
+            {
+              "check_id": "H264-SEI-PARSE",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "sei_nal_count": 0,
+                "sei_message_count": 0,
+                "payload_type_histogram": {}
+              }
+            },
+            {
+              "check_id": "H264-SEI-CADENCE",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "pictures": 1,
+                "idr_pictures": 1,
+                "groups": {},
+                "sample_timing_available": false
+              }
+            },
+            {
+              "check_id": "H264-SEI-HEURISTICS",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "user_data_unregistered_groups": 0,
+                "unknown_groups": 0,
+                "known_benign_groups": 0,
+                "structured_prefix_families": {},
+                "baseline": null,
+                "platform_evidence": ""
+              }
+            },
+            {
+              "check_id": "H264-SEI-PAYLOAD",
+              "carrier": "h264",
+              "status": "ran",
+              "partial": false,
+              "mandatory": true,
+              "details": {
+                "non_encoder_type5_payloads": 0
+              }
+            },
+            {
+              "check_id": "AI-VIDEO-PROBE",
+              "carrier": "video",
+              "status": "attempted",
+              "partial": true,
+              "reason": "container-less H.264 Annex-B stream; no decoded frames"
+            },
+            {
               "check_id": "IMG-JPEG-STRUCT",
               "carrier": "jpeg",
               "status": "ran",
@@ -25105,11 +25399,11 @@
               "partial": false,
               "details": {
                 "channel": "G",
-                "chi2": 1040.1,
-                "df": 127,
+                "chi2": 2080.2,
+                "df": 128,
                 "p": 0.0,
-                "p_block_mean": 0.902646,
-                "score": 0.9026
+                "p_block_mean": 0.161516,
+                "score": 0.1615
               }
             },
             {
@@ -25211,11 +25505,11 @@
                     "fusion_score": 0.0056,
                     "estimated_rate": 0.0084,
                     "chi_square": {
-                      "chi2": 656.8,
-                      "df": 127,
+                      "chi2": 1313.599,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.914431,
-                      "score": 0.9144
+                      "p_block_mean": 0.162745,
+                      "score": 0.1627
                     },
                     "rs": {
                       "regular": 19267,
@@ -25265,11 +25559,11 @@
                     "fusion_score": 0.0072,
                     "estimated_rate": 0.0054,
                     "chi_square": {
-                      "chi2": 1040.1,
-                      "df": 127,
+                      "chi2": 2080.2,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.902646,
-                      "score": 0.9026
+                      "p_block_mean": 0.161516,
+                      "score": 0.1615
                     },
                     "rs": {
                       "regular": 19406,
@@ -25319,11 +25613,11 @@
                     "fusion_score": 0.0035,
                     "estimated_rate": 0.0036,
                     "chi_square": {
-                      "chi2": 1445.894,
-                      "df": 127,
+                      "chi2": 2891.789,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.866382,
-                      "score": 0.8664
+                      "p_block_mean": 0.139871,
+                      "score": 0.1399
                     },
                     "rs": {
                       "regular": 19369,
@@ -25446,9 +25740,13 @@
             {
               "check_id": "IMG-STEGHIDE",
               "carrier": "image",
-              "status": "skipped",
+              "status": "ran",
               "partial": false,
-              "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+              "details": {
+                "tool": "stegseek --seed",
+                "returncode": 1,
+                "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3255000 seeds)           \r[i] Progress: 0.45% (19540000 seeds)           \r[i] Progress: 0.63% (27170000 seeds)           \r[i] Progress: 0.82% (35305000 seeds)           \r[i] Progress: 1.04% (44645000 seeds)           \r[i] Progress: 1.25% (53540000 seeds)           \r[i] Progress: 1.45% (62395000 seeds)           \r[i] Progr"
+              }
             },
             {
               "check_id": "AI-IMAGE-PROBE",
@@ -25477,21 +25775,13 @@
               }
             }
           ],
-          "artifacts": [
-            {
-              "path": "artifacts/entropy_map.png",
-              "kind": "entropy-map",
-              "size": 385,
-              "sha256": "8a0538652e5de6bf2a232a2b1d7f53237a16e08e2d811726eb9159286e67b89a",
-              "description": "Windowed Shannon entropy strip (0-8 bits/byte mapped to black-white)"
-            }
-          ],
+          "artifacts": [],
           "children": [],
           "verdict": "ANOMALOUS",
           "verdict_summary": "unclear",
           "exit_code": 1,
           "errors": [],
-          "elapsed_seconds": 0.707,
+          "elapsed_seconds": 12.674,
           "origin": {
             "source": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp",
             "chain": [
@@ -25505,11 +25795,11 @@
         },
         {
           "schema_version": "1.1",
-          "tool_version": "1.1.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-22T21:34:16Z",
+          "generated_at": "2026-12-25T22:18:21Z",
           "input": {
             "path": "carved:jpeg-exif-thumb-2",
             "size": 64571,
@@ -25912,11 +26202,11 @@
               "partial": false,
               "details": {
                 "channel": "G",
-                "chi2": 1040.1,
-                "df": 127,
+                "chi2": 2080.2,
+                "df": 128,
                 "p": 0.0,
-                "p_block_mean": 0.902646,
-                "score": 0.9026
+                "p_block_mean": 0.161516,
+                "score": 0.1615
               }
             },
             {
@@ -26018,11 +26308,11 @@
                     "fusion_score": 0.0056,
                     "estimated_rate": 0.0084,
                     "chi_square": {
-                      "chi2": 656.8,
-                      "df": 127,
+                      "chi2": 1313.599,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.914431,
-                      "score": 0.9144
+                      "p_block_mean": 0.162745,
+                      "score": 0.1627
                     },
                     "rs": {
                       "regular": 19267,
@@ -26072,11 +26362,11 @@
                     "fusion_score": 0.0072,
                     "estimated_rate": 0.0054,
                     "chi_square": {
-                      "chi2": 1040.1,
-                      "df": 127,
+                      "chi2": 2080.2,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.902646,
-                      "score": 0.9026
+                      "p_block_mean": 0.161516,
+                      "score": 0.1615
                     },
                     "rs": {
                       "regular": 19406,
@@ -26126,11 +26416,11 @@
                     "fusion_score": 0.0035,
                     "estimated_rate": 0.0036,
                     "chi_square": {
-                      "chi2": 1445.894,
-                      "df": 127,
+                      "chi2": 2891.789,
+                      "df": 128,
                       "p": 0.0,
-                      "p_block_mean": 0.866382,
-                      "score": 0.8664
+                      "p_block_mean": 0.139871,
+                      "score": 0.1399
                     },
                     "rs": {
                       "regular": 19369,
@@ -26253,9 +26543,13 @@
             {
               "check_id": "IMG-STEGHIDE",
               "carrier": "image",
-              "status": "skipped",
+              "status": "ran",
               "partial": false,
-              "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+              "details": {
+                "tool": "stegseek --seed",
+                "returncode": 1,
+                "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.07% (2940000 seeds)           \r[i] Progress: 0.25% (10580000 seeds)           \r[i] Progress: 0.42% (17880000 seeds)           \r[i] Progress: 0.58% (25000000 seeds)           \r[i] Progress: 0.75% (32390000 seeds)           \r[i] Progress: 0.93% (39910000 seeds)           \r[i] Progress: 1.12% (48070000 seeds)           \r[i] Progr"
+              }
             },
             {
               "check_id": "AI-IMAGE-PROBE",
@@ -26401,11 +26695,11 @@
           "children": [
             {
               "schema_version": "1.1",
-              "tool_version": "1.1.0",
+              "tool_version": "1.4.1",
               "ruleset_version": "1.0.0",
               "registry_version": "1.0.0",
               "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-              "generated_at": "2026-12-22T21:34:16Z",
+              "generated_at": "2026-12-25T22:18:21Z",
               "input": {
                 "path": "carved:overlay_jpeg_21086.bin",
                 "size": 43485,
@@ -26576,7 +26870,7 @@
               "verdict_summary": "unclear",
               "exit_code": 1,
               "errors": [],
-              "elapsed_seconds": 0.139,
+              "elapsed_seconds": 0.362,
               "origin": {
                 "source": "carved:jpeg-exif-thumb-2",
                 "chain": [
@@ -26594,7 +26888,7 @@
           "verdict_summary": "found",
           "exit_code": 2,
           "errors": [],
-          "elapsed_seconds": 0.718,
+          "elapsed_seconds": 13.711,
           "origin": {
             "source": "carved:zip_11_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_172950.jp",
             "chain": [
@@ -26611,7 +26905,7 @@
       "verdict_summary": "found",
       "exit_code": 2,
       "errors": [],
-      "elapsed_seconds": 3.553,
+      "elapsed_seconds": 44.407,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -26624,11 +26918,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:19Z",
+      "generated_at": "2026-12-25T22:18:52Z",
       "input": {
         "path": "carved:zip_12_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_MOD_Samsung_galaxy",
         "size": 1770329,
@@ -26842,11 +27136,11 @@
           "partial": false,
           "details": {
             "channel": "B",
-            "chi2": 383.56,
-            "df": 127,
+            "chi2": 767.121,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.997979,
-            "score": 0.998
+            "p_block_mean": 0.390062,
+            "score": 0.3901
           }
         },
         {
@@ -26948,11 +27242,11 @@
                 "fusion_score": 0.0036,
                 "estimated_rate": 0.0189,
                 "chi_square": {
-                  "chi2": 370.077,
-                  "df": 127,
+                  "chi2": 740.153,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.99833,
-                  "score": 0.9983
+                  "p_block_mean": 0.398607,
+                  "score": 0.3986
                 },
                 "rs": {
                   "regular": 33702,
@@ -27002,11 +27296,11 @@
                 "fusion_score": 0.0057,
                 "estimated_rate": 0.0247,
                 "chi_square": {
-                  "chi2": 357.96,
-                  "df": 126,
+                  "chi2": 715.92,
+                  "df": 127,
                   "p": 0.0,
-                  "p_block_mean": 0.997957,
-                  "score": 0.998
+                  "p_block_mean": 0.375493,
+                  "score": 0.3755
                 },
                 "rs": {
                   "regular": 33687,
@@ -27056,11 +27350,11 @@
                 "fusion_score": 0.0059,
                 "estimated_rate": 0.0156,
                 "chi_square": {
-                  "chi2": 383.56,
-                  "df": 127,
+                  "chi2": 767.121,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.997979,
-                  "score": 0.998
+                  "p_block_mean": 0.390062,
+                  "score": 0.3901
                 },
                 "rs": {
                   "regular": 33724,
@@ -27183,9 +27477,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.12% (5075000 seeds)           \r[i] Progress: 0.26% (11380000 seeds)           \r[i] Progress: 0.40% (17365000 seeds)           \r[i] Progress: 0.55% (23470000 seeds)           \r[i] Progress: 0.70% (30065000 seeds)           \r[i] Progress: 0.84% (36175000 seeds)           \r[i] Progress: 0.99% (42320000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -27220,7 +27518,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 4.726,
+      "elapsed_seconds": 21.639,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -27233,11 +27531,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:23Z",
+      "generated_at": "2026-12-25T22:19:14Z",
       "input": {
         "path": "carved:zip_13_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220725_171930.jp",
         "size": 1803836,
@@ -27469,11 +27767,11 @@
           "partial": false,
           "details": {
             "channel": "B",
-            "chi2": 1058.165,
-            "df": 127,
+            "chi2": 2116.33,
+            "df": 128,
             "p": 0.0,
-            "p_block_mean": 0.999648,
-            "score": 0.9996
+            "p_block_mean": 0.359516,
+            "score": 0.3595
           }
         },
         {
@@ -27575,11 +27873,11 @@
                 "fusion_score": 0.0239,
                 "estimated_rate": 0.2299,
                 "chi_square": {
-                  "chi2": 1210.81,
-                  "df": 127,
+                  "chi2": 2421.619,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.999701,
-                  "score": 0.9997
+                  "p_block_mean": 0.391599,
+                  "score": 0.3916
                 },
                 "rs": {
                   "regular": 30618,
@@ -27629,11 +27927,11 @@
                 "fusion_score": 0.0264,
                 "estimated_rate": 0.2146,
                 "chi_square": {
-                  "chi2": 720.554,
-                  "df": 127,
+                  "chi2": 1441.107,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.999894,
-                  "score": 0.9999
+                  "p_block_mean": 0.41681,
+                  "score": 0.4168
                 },
                 "rs": {
                   "regular": 30310,
@@ -27683,11 +27981,11 @@
                 "fusion_score": 0.0307,
                 "estimated_rate": 0.1856,
                 "chi_square": {
-                  "chi2": 1058.165,
-                  "df": 127,
+                  "chi2": 2116.33,
+                  "df": 128,
                   "p": 0.0,
-                  "p_block_mean": 0.999648,
-                  "score": 0.9996
+                  "p_block_mean": 0.359516,
+                  "score": 0.3595
                 },
                 "rs": {
                   "regular": 30598,
@@ -27810,9 +28108,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.08% (3435000 seeds)           \r[i] Progress: 0.18% (7910000 seeds)           \r[i] Progress: 0.29% (12480000 seeds)           \r[i] Progress: 0.40% (17225000 seeds)           \r[i] Progress: 0.52% (22215000 seeds)           \r[i] Progress: 0.63% (27175000 seeds)           \r[i] Progress: 0.75% (32090000 seeds)           \r[i] Progre"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -27847,7 +28149,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 4.763,
+      "elapsed_seconds": 21.647,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -27860,11 +28162,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-22T21:34:28Z",
+      "generated_at": "2026-12-25T22:19:35Z",
       "input": {
         "path": "carved:zip_14_Public_Set_Original_Pictures_Samsung_Galaxy_A20e_front_20220801_111846.jp",
         "size": 288907,
@@ -28096,11 +28398,11 @@
           "partial": false,
           "details": {
             "channel": "R",
-            "chi2": 3158.069,
-            "df": 109,
+            "chi2": 6316.138,
+            "df": 110,
             "p": 0.0,
-            "p_block_mean": 0.798993,
-            "score": 0.799
+            "p_block_mean": 0.118822,
+            "score": 0.1188
           }
         },
         {
@@ -28202,11 +28504,11 @@
                 "fusion_score": 0.0037,
                 "estimated_rate": 0.0067,
                 "chi_square": {
-                  "chi2": 3158.069,
-                  "df": 109,
+                  "chi2": 6316.138,
+                  "df": 110,
                   "p": 0.0,
-                  "p_block_mean": 0.798993,
-                  "score": 0.799
+                  "p_block_mean": 0.118822,
+                  "score": 0.1188
                 },
                 "rs": {
                   "regular": 38022,
@@ -28256,11 +28558,11 @@
                 "fusion_score": 0.002,
                 "estimated_rate": 0.0084,
                 "chi_square": {
-                  "chi2": 3409.249,
-                  "df": 106,
+                  "chi2": 6818.498,
+                  "df": 107,
                   "p": 0.0,
-                  "p_block_mean": 0.77754,
-                  "score": 0.7775
+                  "p_block_mean": 0.103428,
+                  "score": 0.1034
                 },
                 "rs": {
                   "regular": 38349,
@@ -28310,11 +28612,11 @@
                 "fusion_score": 0.0014,
                 "estimated_rate": 0.001,
                 "chi_square": {
-                  "chi2": 1645.794,
-                  "df": 108,
+                  "chi2": 3291.588,
+                  "df": 109,
                   "p": 0.0,
-                  "p_block_mean": 0.758614,
-                  "score": 0.7586
+                  "p_block_mean": 0.118007,
+                  "score": 0.118
                 },
                 "rs": {
                   "regular": 37825,
@@ -28437,9 +28739,13 @@
         {
           "check_id": "IMG-STEGHIDE",
           "carrier": "image",
-          "status": "skipped",
+          "status": "ran",
           "partial": false,
-          "reason": "steghide/stegseek not installed — statistical silence is NOT evidence of cleanliness vs steghide (CVE-2021-27211 seed path unavailable)"
+          "details": {
+            "tool": "stegseek --seed",
+            "returncode": 1,
+            "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.14% (5875000 seeds)           \r[i] Progress: 0.31% (13475000 seeds)           \r[i] Progress: 0.49% (20945000 seeds)           \r[i] Progress: 0.66% (28370000 seeds)           \r[i] Progress: 0.85% (36380000 seeds)           \r[i] Progress: 1.03% (44355000 seeds)           \r[i] Progress: 1.21% (51875000 seeds)           \r[i] Progr"
+          }
         },
         {
           "check_id": "AI-IMAGE-PROBE",
@@ -28474,7 +28780,7 @@
       "verdict_summary": "not-found",
       "exit_code": 0,
       "errors": [],
-      "elapsed_seconds": 1.927,
+      "elapsed_seconds": 17.163,
       "origin": {
         "source": "/home/david/projects/stego/a20e-originals-0.1.zip.orig",
         "chain": [
@@ -28490,5 +28796,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 36.746
+  "elapsed_seconds": 312.437
 }

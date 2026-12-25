@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.4.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T21:05:21Z",
+  "generated_at": "2026-12-25T23:12:40Z",
   "input": {
     "path": "/home/david/projects/stego/pcap-comment-0.1.pcapng",
     "size": 53568,
@@ -69,6 +69,20 @@
         "tier": "verified-container",
         "note": "8B marker + u32 len + 32B sha256; digest matches payload"
       }
+    },
+    {
+      "rule_id": "PCAP-001",
+      "severity": "LOW",
+      "confidence": "MEDIUM",
+      "title": "Capture ends with a truncated or malformed packet record",
+      "category": "structure",
+      "evidence": {
+        "offsets": [
+          53568
+        ],
+        "reason": "malformed pcapng block"
+      },
+      "carrier": "pcap"
     },
     {
       "rule_id": "PCAP-COMMENT-001",
@@ -322,7 +336,12 @@
         "blocks": 5,
         "packets": 3,
         "interfaces": 1,
-        "trailing_bytes": 0
+        "trailing_bytes": 0,
+        "capped": false,
+        "complete": false,
+        "malformed": true,
+        "block_length_mismatches": 1,
+        "truncated_record": false
       }
     },
     {
@@ -868,8 +887,9 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "streams_seen": 9,
-        "streams_decoded": 9,
+        "streams_seen": 5,
+        "streams_decoded": 5,
+        "filter_notes": [],
         "js_indicators": [],
         "embedded_indicators": []
       },
@@ -1108,8 +1128,9 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "streams_seen": 9,
-        "streams_decoded": 9,
+        "streams_seen": 5,
+        "streams_decoded": 5,
+        "filter_notes": [],
         "js_indicators": [],
         "embedded_indicators": []
       },
@@ -1181,11 +1202,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:21Z",
+      "generated_at": "2026-12-25T23:12:40Z",
       "input": {
         "path": "carved:blob_28_base64.stgs",
         "size": 384,
@@ -1337,11 +1358,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:22Z",
+      "generated_at": "2026-12-25T23:12:40Z",
       "input": {
         "path": "carved:text_blob_28.stgs",
         "size": 39901,
@@ -1797,8 +1818,9 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "streams_seen": 9,
-            "streams_decoded": 9,
+            "streams_seen": 5,
+            "streams_decoded": 5,
+            "filter_notes": [],
             "js_indicators": [],
             "embedded_indicators": []
           },
@@ -1846,11 +1868,11 @@
       "children": [
         {
           "schema_version": "1.1",
-          "tool_version": "1.4.0",
+          "tool_version": "1.4.1",
           "ruleset_version": "1.0.0",
           "registry_version": "1.0.0",
           "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-          "generated_at": "2026-12-23T21:05:22Z",
+          "generated_at": "2026-12-25T23:12:40Z",
           "input": {
             "path": "carved:carved_44_pdf.bin",
             "size": 39856,
@@ -2103,8 +2125,9 @@
               "status": "ran",
               "partial": false,
               "details": {
-                "streams_seen": 9,
-                "streams_decoded": 9,
+                "streams_seen": 5,
+                "streams_decoded": 5,
+                "filter_notes": [],
                 "js_indicators": [],
                 "embedded_indicators": []
               }
@@ -2141,7 +2164,7 @@
           "verdict_summary": "unclear",
           "exit_code": 1,
           "errors": [],
-          "elapsed_seconds": 0.127,
+          "elapsed_seconds": 0.129,
           "origin": {
             "source": "carved:text_blob_28.stgs",
             "chain": [
@@ -2158,7 +2181,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.251,
+      "elapsed_seconds": 0.252,
       "origin": {
         "source": "/home/david/projects/stego/pcap-comment-0.1.pcapng",
         "chain": [
@@ -2171,11 +2194,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:05:22Z",
+      "generated_at": "2026-12-25T23:12:40Z",
       "input": {
         "path": "carved:pcap_stgs_payload.bin",
         "size": 39857,
@@ -2428,8 +2451,9 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "streams_seen": 9,
-            "streams_decoded": 9,
+            "streams_seen": 5,
+            "streams_decoded": 5,
+            "filter_notes": [],
             "js_indicators": [],
             "embedded_indicators": []
           }
@@ -2466,7 +2490,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.135,
+      "elapsed_seconds": 0.13,
       "origin": {
         "source": "/home/david/projects/stego/pcap-comment-0.1.pcapng",
         "chain": [
@@ -2482,5 +2506,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 0.444
+  "elapsed_seconds": 0.44
 }

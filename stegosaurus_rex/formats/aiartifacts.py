@@ -7,6 +7,7 @@ severity-capped at MEDIUM until locally calibrated against a baseline.
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import math
@@ -97,9 +98,13 @@ def _tensor_battery(ctx, label: str, values: np.ndarray, shape: Optional[list] =
         indicators.append("rmt-bulk")
     if qim_pos:
         indicators.append("qim-lattice")
+    available = any(bool(d.get("available")) for d in (tail, rmt, qim))
     sev = "MEDIUM" if len(indicators) >= 2 else "LOW"
     details = {"tensor": label, "spectral_tail": tail, "rmt_bulk": rmt, "qim_lattice": qim,
                "indicators": indicators,
+               "detectors_available": {"spectral_tail": bool(tail.get("available")),
+                                       "rmt_bulk": bool(rmt.get("available")),
+                                       "qim_lattice": bool(qim.get("available"))},
                "note": "EXPERIMENTAL tensor detectors; per-architecture baseline not calibrated; capped at MEDIUM"}
     if tail_pos:
         ctx.finding("AI-TENSOR-001", sev,
@@ -127,7 +132,7 @@ def _tensor_battery(ctx, label: str, values: np.ndarray, shape: Optional[list] =
                     method_attribution={"scheme": "Lattice-QIM on tensor values (experimental)",
                                         "confidence": "LOW"},
                     details={"cap": "MEDIUM (EXPERIMENTAL rule)"})
-    return {"available": True, "indicators": indicators, "positive": bool(indicators),
+    return {"available": available, "indicators": indicators, "positive": bool(indicators),
             "details": details}
 
 
@@ -221,6 +226,25 @@ def analyze_safetensors(ctx, data: bytes):
             tensors[name] = {"dtype": info.get("dtype"), "shape": info.get("shape"),
                              "start": s, "end": e}
             dtypes[info.get("dtype")] = dtypes.get(info.get("dtype"), 0) + 1
+            shape = info.get("shape")
+            dtype = info.get("dtype")
+            if isinstance(shape, list) and all(isinstance(x, int) and x >= 0 for x in shape):
+                prod = math.prod(shape) if shape else 1
+                if dtype in _DTYPE_INFO:
+                    itemsize = _DTYPE_INFO[dtype][1]
+                elif dtype == "BF16":
+                    itemsize = 2
+                elif str(dtype).startswith("F8"):
+                    itemsize = 1
+                else:
+                    itemsize = None
+                if itemsize is not None and prod * itemsize != e - s:
+                    ctx.finding("SAFETENSORS-001", "LOW",
+                                f"Tensor '{name}' shape/dtype imply {prod * itemsize} bytes "
+                                f"but data_offsets span {e - s}",
+                                confidence="MEDIUM", category="structure", carrier="tensor",
+                                evidence={"tensor": name, "shape": shape, "dtype": dtype,
+                                          "expected_bytes": prod * itemsize, "span": e - s})
             if s < 0 or e < s or data_start + e > n:
                 ctx.finding("SAFETENSORS-001", "LOW",
                             f"Tensor '{name}' data_offsets [{s},{e}] are out of bounds (file size {n}, data start {data_start})",
@@ -246,7 +270,8 @@ def analyze_safetensors(ctx, data: bytes):
                              for k, v in tensors.items())
             ctx._tensor_regions = {"carrier": "safetensors", "valid": True,
                                    "base": data_start, "regions": regions}
-        max_end = max((v["end"] for v in tensors.values()), default=0)
+        max_end = max((v["end"] for v in tensors.values()
+                       if v["end"] >= v["start"] and data_start + v["end"] <= n), default=0)
         data_end = data_start + max_end
         # internal gap / padding sweep (plan §3.3)
         _safetensors_gap_sweep(ctx, data, tensors, data_start)
@@ -501,12 +526,31 @@ def _perm_canonical_rank(keys) -> int:
     canon = sorted(range(n), key=lambda i: keys[i])
     orig_to_canon = {orig: rank for rank, orig in enumerate(canon)}
     perm = [orig_to_canon[i] for i in range(n)]
-    avail = list(range(n))
+    # Fenwick tree of values already seen to the right (O(n log n)).
+    bit = [0] * (n + 1)
+
+    def add(idx: int):
+        i = idx + 1
+        while i <= n:
+            bit[i] += 1
+            i += i & -i
+
+    def count_less(idx: int) -> int:
+        # number of available values in [0, idx)
+        s = 0
+        i = idx
+        while i > 0:
+            s += bit[i]
+            i -= i & -i
+        return s
+
     r = 0
-    for i, v in enumerate(perm):
-        smaller = sum(1 for x in avail if x < v)
-        r += smaller * math.factorial(n - 1 - i)
-        avail.remove(v)
+    f = 1  # (n-1-i)! while iterating right-to-left
+    for i in range(n - 1, -1, -1):
+        v = perm[i]
+        r += count_less(v) * f
+        add(v)
+        f *= (n - i)
     return r
 
 
@@ -539,10 +583,23 @@ def _gguf_order_channel(ctx, kv_keys: list, tensor_names: list):
         payload = utils.stgs_container(container) if container else None
         kv_sorted = kv_rank == 0
         ti_sorted = ti_rank == 0
+        def _safe_rank_str(v):
+            try:
+                s = str(v)
+            except ValueError:  # Python int->str digit limit (~4300 digits)
+                return None, None
+            return (s if len(s) < 4000 else None), len(s)
+
+        kv_rank_s, kv_digits = _safe_rank_str(kv_rank)
+        ti_rank_s, ti_digits = _safe_rank_str(ti_rank)
         ck.details = {"kv_entries": len(kv_keys), "tensor_entries": len(tensor_names),
                       "kv_order_canonical": kv_sorted,
                       "tensor_order_canonical": ti_sorted,
-                      "kv_rank": kv_rank, "tensor_rank": ti_rank,
+                      "kv_rank": kv_rank_s, "tensor_rank": ti_rank_s,
+                      "kv_rank_digits": kv_digits,
+                      "tensor_rank_digits": ti_digits,
+                      "kv_rank_hex": hex(kv_rank),
+                      "tensor_rank_hex": hex(ti_rank),
                       "decoded_container_bytes": nbytes,
                       "verified_container": payload is not None,
                       "note": "order channel is zero-distortion; content checks "
@@ -926,7 +983,14 @@ def analyze_gguf(ctx, data: bytes):
             for _ in range(tensor_count):
                 name = rd.string()
                 n_dims = rd.u32()
-                dims = [rd.u64() for _ in range(min(n_dims, 8))]
+                if n_dims > 8:
+                    ctx.finding("GGUF-001", "LOW",
+                                f"GGUF tensor '{name}' declares {n_dims} dimensions (more than 8)",
+                                confidence="LOW", category="structure", carrier="gguf",
+                                evidence={"tensor": name, "n_dims": n_dims})
+                dims = []
+                for _di in range(n_dims):
+                    dims.append(rd.u64())
                 ttype = rd.u32()
                 toff = rd.u64()
                 tensors.append({"name": name, "dims": dims, "type": ttype, "offset": toff})
@@ -937,6 +1001,7 @@ def analyze_gguf(ctx, data: bytes):
             # "size unknown" path (plan §2 0.1): offset-dependent checks that
             # need exact spans are skipped instead of guessing (1, 1).
             max_end = 0
+            max_valid_end = 0
             unknown_types = {}
             for t in tensors:
                 prod = 1
@@ -950,6 +1015,34 @@ def analyze_gguf(ctx, data: bytes):
                     blk, sz, _name = ent
                     t["nbytes"] = ((prod + blk - 1) // blk) * sz
                     max_end = max(max_end, t["offset"] + t["nbytes"])
+                    abs_end = data_start + t["offset"] + t["nbytes"]
+                    if t["offset"] < 0 or abs_end > ctx.size:
+                        ctx.finding("GGUF-001", "LOW",
+                                    f"GGUF tensor '{t['name']}' extends beyond end of file "
+                                    f"({abs_end} > {ctx.size})",
+                                    confidence="MEDIUM", category="structure", carrier="gguf",
+                                    evidence={"tensor": t["name"], "offset": t["offset"],
+                                              "nbytes": t["nbytes"], "end": abs_end,
+                                              "file_size": ctx.size})
+                    else:
+                        max_valid_end = max(max_valid_end, t["offset"] + t["nbytes"])
+                        if alignment > 1 and t["offset"] % alignment:
+                            ctx.finding("GGUF-001", "LOW",
+                                        f"GGUF tensor '{t['name']}' offset {t['offset']} is not "
+                                        f"{alignment}-byte aligned",
+                                        confidence="LOW", category="structure", carrier="gguf",
+                                        evidence={"tensor": t["name"], "offset": t["offset"],
+                                                  "alignment": alignment})
+            if not unknown_types:
+                spans = sorted((t["offset"], t["offset"] + (t["nbytes"] or 0), t["name"])
+                               for t in tensors if t["nbytes"])
+                for a, b in zip(spans, spans[1:]):
+                    if b[0] < a[1]:
+                        ctx.finding("GGUF-001", "LOW",
+                                    f"GGUF tensor data ranges overlap: '{a[2]}' and '{b[2]}'",
+                                    confidence="MEDIUM", category="structure", carrier="gguf",
+                                    evidence={"tensors": [a[2], b[2]],
+                                              "ranges": [[a[0], a[1]], [b[0], b[1]]]})
             sizes_known = not unknown_types
             ck.details = {"version": version, "tensor_count": tensor_count,
                           "kv_count": kv_count, "alignment": alignment,
@@ -993,7 +1086,7 @@ def analyze_gguf(ctx, data: bytes):
                 if regions and max(r[1] for r in regions) <= ctx.size:
                     ctx._tensor_regions = {"carrier": "gguf", "valid": True,
                                            "base": data_start, "regions": regions}
-            end = data_start + max_end
+            end = data_start + max_valid_end
             if not sizes_known:
                 ck.details["gguf002_note"] = ("tensor size unknown for types "
                                               f"{sorted(unknown_types)}; trailing-data "
@@ -1016,7 +1109,7 @@ def analyze_gguf(ctx, data: bytes):
                     except OSError:
                         full_view = None
                 source = full_view if full_view is not None else data
-                if end < len(source) - 1:
+                if end < len(source):
                     trail = bytes(source[end:min(len(source), end + (1 << 20))])
                     if any(trail):
                         ctx.finding("GGUF-002", "MEDIUM" if len(trail) >= 16 else "LOW",
@@ -1042,8 +1135,11 @@ def analyze_gguf(ctx, data: bytes):
             # quantization-grid consistency (plan §3.1)
             _gguf_grid_consistency(ctx, data, tensors, data_start, sizes_known)
             # sample float tensors (F32=0, F16=1, BF16=30) for the experimental battery
+            tried_gguf = 0
             for t in sorted((t for t in tensors if t["nbytes"]),
                             key=lambda t: t["nbytes"], reverse=True)[:8]:
+                if tried_gguf >= 3:
+                    break
                 if t["type"] not in (0, 1, 30):
                     continue
                 abs_start = data_start + t["offset"]
@@ -1052,12 +1148,12 @@ def analyze_gguf(ctx, data: bytes):
                 vals = _tensor_sample(data, dt, abs_start, abs_end, max_values=131072)
                 if vals is None or vals.size < 256:
                     continue
+                tried_gguf += 1
                 res = _tensor_battery(ctx, t["name"], vals, shape=None, carrier="gguf")
                 if res.get("available"):
                     tensor_battery = res
                     if res.get("positive"):
                         break
-                break
         except Exception as exc:  # noqa: BLE001
             ck.unavailable(f"GGUF parse failed: {type(exc).__name__}: {exc}")
             return
@@ -1125,7 +1221,10 @@ def _onnx_tensor_table(buf: bytes):
                 return
             field, wire = key >> 3, key & 7
             if wire == 0:
-                _, off = _read_varint(buf_, off)
+                try:
+                    _, off = _read_varint(buf_, off)
+                except ValueError:
+                    return
             elif wire == 2:
                 ln, off = _read_varint(buf_, off)
                 if ln > n - off:
@@ -1139,8 +1238,12 @@ def _onnx_tensor_table(buf: bytes):
                     if t is not None:
                         tensors.append(t)
             elif wire == 5:
+                if off + 4 > n:
+                    return
                 off += 4
             elif wire == 1:
+                if off + 8 > n:
+                    return
                 off += 8
             else:
                 return
@@ -1158,7 +1261,10 @@ def _onnx_tensor_table(buf: bytes):
                 break
             field, wire = key >> 3, key & 7
             if wire == 0:
-                v, off = _read_varint(val, off)
+                try:
+                    v, off = _read_varint(val, off)
+                except ValueError:
+                    break
                 if field == 2:
                     dtype = int(v)
             elif wire == 2:
@@ -1181,8 +1287,12 @@ def _onnx_tensor_table(buf: bytes):
                     except UnicodeDecodeError:
                         name = None
             elif wire == 5:
+                if off + 4 > n:
+                    break
                 off += 4
             elif wire == 1:
+                if off + 8 > n:
+                    break
                 off += 8
             else:
                 break
@@ -1326,41 +1436,57 @@ def analyze_npy(ctx, data: bytes):
                 hlen = struct.unpack_from("<I", data, 8)[0]
                 hstart = 12
             header_txt = bytes(data[hstart:hstart + hlen]).decode("latin-1", "replace")
-            d = dict(re.findall(r"['\"]([a-zA-Z_]+)['\"]\s*:\s*('[^']*'|\([^)]*\)|\d+)", header_txt))
             arr_start = hstart + hlen
-            # sample floats from raw bytes
-            dt = (d.get("descr", "'<f4'").strip("'"))
+            try:
+                meta = ast.literal_eval(header_txt.strip())
+            except Exception as exc:
+                meta = None
+                ck.partial = True
+                ck.reason = f"NPY header could not be parsed as a literal: {type(exc).__name__}"
+            if not isinstance(meta, dict):
+                meta = {}
+            descr = meta.get("descr")
+            dt = descr if isinstance(descr, str) else None
+            shape = meta.get("shape")
+            try:
+                dtype = np.dtype(dt) if dt is not None else None
+            except Exception:
+                dtype = None
+            if dtype is None:
+                ck.partial = True
+                ck.reason = "NPY dtype header missing or unsupported"
+            if not (isinstance(shape, tuple) and all(isinstance(x, int) and x >= 0 for x in shape)):
+                ck.partial = True
+                ck.reason = "NPY shape header missing or invalid"
+                shape = None
             ck.details = {"version": major, "header": header_txt[:400].strip(),
                           "array_start": arr_start, "file_size": len(data),
                           # tensor-table plumbing (plan §0.3): NPY exposes a
                           # single array descriptor (dtype, shape, offset).
-                          "tensor_table": {"dtype": dt, "shape": d.get("shape"),
+                          "tensor_table": {"dtype": dt, "shape": list(shape) if shape is not None else None,
                                            "offset": arr_start}}
-            try:
-                arr = np.frombuffer(data[arr_start:], dtype=dt)
-                vals = arr.astype(np.float64) if np.issubdtype(arr.dtype, np.number) else None
-                if vals is not None and vals.size > 200000:
-                    vals = vals[:: int(math.ceil(vals.size / 200000))]
-            except Exception:
-                vals = None
+            count = (math.prod(shape) if shape else (1 if shape == () else None)) if shape is not None else None
+            vals = None
+            if dtype is not None and count is not None:
+                try:
+                    arr = np.frombuffer(data[arr_start:], dtype=dtype, count=count)
+                    vals = arr.astype(np.float64) if np.issubdtype(arr.dtype, np.number) else None
+                    if vals is not None and vals.size > 200000:
+                        vals = vals[:: int(math.ceil(vals.size / 200000))]
+                except Exception:
+                    vals = None
             res = {"available": False}
             if vals is not None and vals.size >= 256:
                 res = _tensor_battery(ctx, "npy-array", vals, shape=None, carrier="latent")
             # trailing bytes after expected array length
             try:
-                expected = {"|u1": 1, "<u1": 1, "|b1": 1, "<i2": 2, "<u2": 2, "<i4": 4,
-                            "<u4": 4, "<f4": 4, "<i8": 8, "<f8": 8, "<f2": 2}.get(dt, 0)
-                shape = eval(d.get("shape", "()"), {"__builtins__": {}}) if d.get("shape") else None
-                if expected and isinstance(shape, tuple):
-                    cnt = 1
-                    for s in shape:
-                        cnt *= int(s)
-                    expected_end = arr_start + cnt * expected
+                if dtype is not None and count is not None:
+                    expected_end = arr_start + count * dtype.itemsize
                     if expected_end < len(data):
-                        trail = data[expected_end:]
+                        trail = data[expected_end:min(len(data), expected_end + (1 << 20))]
                         if any(trail):
                             ctx.finding("LATENT-002", "MEDIUM" if len(trail) >= 16 else "LOW",
-                                        f"{len(trail)} byte(s) after the NPY array data",
+                                        f"{len(data) - expected_end} byte(s) after the NPY array data",
                                         confidence="MEDIUM", category="stego" if len(trail) >= 16 else "structure",
                                         carrier="latent",
                                         evidence={"offsets": [expected_end, len(data)],
@@ -1445,21 +1571,32 @@ def analyze_npcap(ctx, data: bytes):
                 # per-packet spectral/RMT/BBP tests
                 with ctx.check("NPCAP-RMT", "npcap") as ck2:
                     cutoff = int(min(max(cutoff_r, 1), dim))
-                    d_perp = dim - cutoff
+                    d_perp_full = dim - cutoff
+                    d_perp = min(d_perp_full, 4096)
+                    if d_perp_full > d_perp:
+                        ck2.partial = True
+                        ck2.reason = f"d_perp capped from {d_perp_full} to 4096 for covariance work"
                     tw = None
                     mp_plus = None
                     if d_perp >= 2 and n_pkt >= 16:
-                        tail = mat[:, cutoff:]
+                        tail = mat[:, cutoff:cutoff + d_perp]
                         tail = tail - tail.mean(axis=0, keepdims=True)
                         beta = d_perp / float(n_pkt)
                         try:
-                            cov = (tail.T @ tail) / float(n_pkt)
-                            eigs = np.linalg.eigvalsh(cov)[::-1]
+                            if d_perp > n_pkt:
+                                gram = (tail @ tail.T) / float(n_pkt)
+                                eigs = np.linalg.eigvalsh(gram)[::-1]
+                            else:
+                                cov = (tail.T @ tail) / float(n_pkt)
+                                eigs = np.linalg.eigvalsh(cov)[::-1]
                             sigma_sq = float(np.median(eigs))
-                            mp_plus = sigma_sq * (1.0 + math.sqrt(beta)) ** 2
-                            tw_scale = sigma_sq * (n_pkt ** (-2.0 / 3.0)) * (beta ** (-1.0 / 6.0)) * (
-                                (1.0 + math.sqrt(beta)) ** (4.0 / 3.0))
-                            tw = float((eigs[0] - mp_plus) / max(tw_scale, 1e-12))
+                            if sigma_sq <= 1e-30:
+                                ck2.unavailable("noise variance estimate is zero")
+                            else:
+                                mp_plus = sigma_sq * (1.0 + math.sqrt(beta)) ** 2
+                                tw_scale = sigma_sq * (n_pkt ** (-2.0 / 3.0)) * (beta ** (-1.0 / 6.0)) * (
+                                    (1.0 + math.sqrt(beta)) ** (4.0 / 3.0))
+                                tw = float((eigs[0] - mp_plus) / max(tw_scale, 1e-12))
                         except Exception:
                             tw = None
                     ck2.details = {"cutoff_r": cutoff, "d_perp": d_perp, "tw_score": round(tw, 3) if tw is not None else None,

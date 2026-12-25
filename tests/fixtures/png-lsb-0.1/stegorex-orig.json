@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-22T20:57:21Z",
+  "generated_at": "2026-12-25T22:14:28Z",
   "input": {
     "path": "/home/david/projects/stego/cheese-0.1.png.orig",
     "size": 149182,
@@ -202,17 +202,47 @@
       }
     },
     {
+      "check_id": "IMG-PNG-LSB-PLANE",
+      "carrier": "png",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "plane_bytes": 54600,
+        "pixel_bytes": 436800,
+        "rows_carved": 273,
+        "declared_height": 273,
+        "findings": 0,
+        "recursed": 0,
+        "tiers": [
+          "verified-container(sha256)",
+          "strong-magic+context",
+          "printable-runs->user-markers"
+        ]
+      }
+    },
+    {
+      "check_id": "IMG-PNG-009",
+      "carrier": "png",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "idat_bytes": 148869,
+        "stream_complete": true,
+        "trailing_bytes": 0
+      }
+    },
+    {
       "check_id": "STAT-CHISQUARE",
       "carrier": "image/audio",
       "status": "ran",
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 8058.771,
-        "df": 107,
+        "chi2": 16117.543,
+        "df": 108,
         "p": 0.0,
-        "p_block_mean": 0.278069,
-        "score": 0.2781
+        "p_block_mean": 0.023576,
+        "score": 0.0236
       }
     },
     {
@@ -314,11 +344,11 @@
             "fusion_score": 0.062,
             "estimated_rate": 0.0703,
             "chi_square": {
-              "chi2": 8058.771,
-              "df": 107,
+              "chi2": 16117.543,
+              "df": 108,
               "p": 0.0,
-              "p_block_mean": 0.278069,
-              "score": 0.2781
+              "p_block_mean": 0.023576,
+              "score": 0.0236
             },
             "rs": {
               "regular": 16008,
@@ -368,11 +398,11 @@
             "fusion_score": 0.0065,
             "estimated_rate": 0.0047,
             "chi_square": {
-              "chi2": 5875.724,
-              "df": 127,
+              "chi2": 11751.449,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.5044,
-              "score": 0.5044
+              "p_block_mean": 0.06096,
+              "score": 0.061
             },
             "rs": {
               "regular": 15331,
@@ -422,11 +452,11 @@
             "fusion_score": 0.0357,
             "estimated_rate": 0.0395,
             "chi_square": {
-              "chi2": 7830.756,
-              "df": 127,
+              "chi2": 15661.512,
+              "df": 128,
               "p": 0.0,
-              "p_block_mean": 0.262777,
-              "score": 0.2628
+              "p_block_mean": 3.4e-05,
+              "score": 0.0
             },
             "rs": {
               "regular": 14868,
@@ -589,5 +619,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 1.437
+  "elapsed_seconds": 3.626
 }

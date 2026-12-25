@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T15:31:25Z",
+  "generated_at": "2026-12-25T23:12:39Z",
   "input": {
     "path": "/home/david/projects/stego/npy-trail-0.1.npy",
     "size": 56413,
@@ -56,6 +56,31 @@
         "hex": "5354475301000000b19b0000f3dd328b44878c637bd3e403c011a4acf65f077c"
       },
       "carrier": "latent"
+    },
+    {
+      "rule_id": "AI-TENSOR-003",
+      "severity": "LOW",
+      "confidence": "LOW",
+      "title": "Singular spectrum of tensor 'npy-array' deviates from the Marchenko-Pastur bulk (Tracy-Widom score 9.001)",
+      "category": "stego",
+      "evidence": {
+        "n": 64,
+        "d": 64,
+        "beta": 1.0,
+        "mp_plus": 2.539596,
+        "largest_eigenvalue": 3.439612,
+        "tracy_widom_score": 9.001,
+        "fraction_above_mp_edge": 0.0625,
+        "score": 0.9001
+      },
+      "method_attribution": {
+        "scheme": "RMT bulk-fit / spectral edge (experimental)",
+        "confidence": "LOW"
+      },
+      "carrier": "latent",
+      "details": {
+        "cap": "MEDIUM (EXPERIMENTAL rule; baseline calibration pending)"
+      }
     },
     {
       "rule_id": "TRIAGE-001",
@@ -260,12 +285,14 @@
     {
       "check_id": "AI-TENSOR-PROBE",
       "carrier": "tensor",
-      "status": "attempted",
+      "status": "positive",
       "partial": true,
       "reason": "NPY float array sampled by experimental tensor battery",
       "mandatory": true,
       "details": {
-        "indicators": []
+        "indicators": [
+          "rmt-bulk"
+        ]
       }
     },
     {
@@ -280,7 +307,9 @@
         "file_size": 56413,
         "tensor_table": {
           "dtype": "<f4",
-          "shape": "(4096,)",
+          "shape": [
+            4096
+          ],
           "offset": 128
         }
       }
@@ -490,8 +519,9 @@
       "status": "ran",
       "partial": false,
       "details": {
-        "streams_seen": 9,
-        "streams_decoded": 9,
+        "streams_seen": 5,
+        "streams_decoded": 5,
+        "filter_notes": [],
         "js_indicators": [],
         "embedded_indicators": []
       },
@@ -740,11 +770,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T15:31:25Z",
+      "generated_at": "2026-12-25T23:12:39Z",
       "input": {
         "path": "carved:carved_16556_pdf.bin",
         "size": 39856,
@@ -997,8 +1027,9 @@
           "status": "ran",
           "partial": false,
           "details": {
-            "streams_seen": 9,
-            "streams_decoded": 9,
+            "streams_seen": 5,
+            "streams_decoded": 5,
+            "filter_notes": [],
             "js_indicators": [],
             "embedded_indicators": []
           }
@@ -1035,7 +1066,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.205,
+      "elapsed_seconds": 0.132,
       "origin": {
         "source": "/home/david/projects/stego/npy-trail-0.1.npy",
         "chain": [
@@ -1048,11 +1079,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T15:31:26Z",
+      "generated_at": "2026-12-25T23:12:39Z",
       "input": {
         "path": "carved:npy_trailing.bin",
         "size": 39901,
@@ -1297,7 +1328,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.286,
+      "elapsed_seconds": 0.121,
       "origin": {
         "source": "/home/david/projects/stego/npy-trail-0.1.npy",
         "chain": [
@@ -1313,5 +1344,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 1.145
+  "elapsed_seconds": 0.581
 }

@@ -138,11 +138,12 @@ def parse_boxes(data, start: int, end: int, depth: int = 0, max_depth: int = 12,
 def _parse_hdlr(data, box) -> Optional[dict]:
     try:
         body = box.body_offset
-        if body + 24 > len(data):
+        limit = min(box.end, len(data))
+        if body + 24 > limit:
             return None
         handler = bytes(data[body + 8:body + 12]).decode("latin-1", "replace")
         name_start = body + 24
-        raw = bytes(data[name_start:box.end])
+        raw = bytes(data[name_start:limit])
         if raw and raw[0] == len(raw) - 1 and len(raw) > 1:
             name = raw[1:].decode("utf-8", "replace").rstrip("\x00")
         else:
@@ -170,13 +171,58 @@ def _parse_mdhd(data, box) -> Optional[dict]:
 def _parse_tkhd_dims(data, box) -> Optional[dict]:
     try:
         body = box.body_offset
+        limit = min(box.end, len(data))
         version = data[body]
-        w_off = body + (84 if version == 1 else 72)
+        w_off = body + (88 if version == 1 else 76)
+        if w_off + 8 > limit:
+            return None
         width = struct.unpack_from(">I", data, w_off)[0] >> 16
         height = struct.unpack_from(">I", data, w_off + 4)[0] >> 16
         return {"width": width, "height": height}
     except Exception:
         return None
+
+
+def _parse_tkhd_track_id(data, box) -> Optional[int]:
+    try:
+        body = box.body_offset
+        limit = min(box.end, len(data))
+        version = data[body]
+        off = body + (20 if version == 1 else 12)
+        if off + 4 > limit:
+            return None
+        return struct.unpack_from(">I", data, off)[0]
+    except Exception:
+        return None
+
+
+def _track_spec(data, trak: Box) -> dict:
+    """Track id, handler and first sample-entry descriptor for a trak box."""
+    hdlr = None
+    track_id = None
+    desc = None
+    for c in trak.descendants():
+        if c.type == b"hdlr" and hdlr is None:
+            hdlr = _parse_hdlr(data, c)
+        elif c.type == b"tkhd" and track_id is None:
+            track_id = _parse_tkhd_track_id(data, c)
+        elif c.type == b"stbl" and desc is None:
+            descs = _parse_stsd(data, c)
+            desc = descs[0] if descs else None
+    htype = (hdlr or {}).get("handler_type", "????")
+    if desc:
+        fmt = desc.get("format")
+        cfg = desc.get("config") or {}
+        if fmt in ("avc1", "avc3") or cfg.get("codec") == "h264":
+            mode, length_size = "h264", cfg.get("length_size", 4)
+        elif fmt in ("hev1", "hvc1") or cfg.get("codec") == "hevc":
+            mode, length_size = "hevc", cfg.get("length_size", 4)
+        else:
+            mode, length_size = None, 4
+    else:
+        fmt, mode, length_size = None, None, 4
+    return {"handler": htype, "track_id": track_id, "desc": desc or {},
+            "format": fmt, "mode": mode, "length_size": length_size}
 
 
 def _parse_times(data, box) -> Optional[dict]:
@@ -481,7 +527,7 @@ def _extract_fragmented(data, moov: Box, moofs: list) -> dict:
                 continue
             try:
                 body = tfhd.body_offset
-                flags = int.from_bytes(bytes(data[body:body + 3]), "big")
+                flags = int.from_bytes(bytes(data[body:body + 4]), "big") & 0xFFFFFF
                 track_id = struct.unpack_from(">I", data, body + 4)[0]
                 off = body + 8
                 base_data_offset = moof.offset
@@ -519,7 +565,7 @@ def _extract_fragmented(data, moov: Box, moofs: list) -> dict:
             for trun in truns:
                 try:
                     b = trun.body_offset
-                    tr_flags = int.from_bytes(bytes(data[b:b + 3]), "big")
+                    tr_flags = int.from_bytes(bytes(data[b:b + 4]), "big") & 0xFFFFFF
                     sample_count = struct.unpack_from(">I", data, b + 4)[0]
                     p = b + 8
                     data_offset = None
@@ -901,6 +947,7 @@ def analyze(ctx, identifications=None):
     video_tracks = []
     audio_tracks = []
     other_tracks = []
+    video_specs = {}
     track_count = 0
     with ctx.check("MP4-TRACKS", carrier) as ck:
         moov_for_tracks = moov
@@ -919,10 +966,15 @@ def analyze(ctx, identifications=None):
                     elif c.type == b"tkhd" and dims is None:
                         dims = _parse_tkhd_dims(data, c)
                 htype = (hdlr or {}).get("handler_type", "????")
+                spec = _track_spec(data, trak)
                 info = {"index": ti, "handler": htype, "name": (hdlr or {}).get("name", ""),
-                        "dims": dims, "timescale": (mdhd or {}).get("timescale")}
+                        "dims": dims, "timescale": (mdhd or {}).get("timescale"),
+                        "track_id": spec.get("track_id"), "format": spec.get("format"),
+                        "mode": spec.get("mode"), "length_size": spec.get("length_size")}
                 if htype == "vide":
                     video_tracks.append((trak, info))
+                    if spec.get("track_id") is not None:
+                        video_specs[spec["track_id"]] = spec
                 elif htype == "soun":
                     audio_tracks.append((trak, info))
                 else:
@@ -950,24 +1002,28 @@ def analyze(ctx, identifications=None):
     for trak, info in video_tracks:
         with ctx.check("MP4-SAMPLES", carrier) as ck:
             res = extract_track_samples(data, trak)
-            ck.details = {"track": info, "format": (res or {}).get("desc", {}).get("format") if res else None}
+            track_id = info.get("track_id")
+            desc = ((res or {}).get("desc")
+                    or (video_specs.get(track_id) or {}).get("desc") or {})
+            fmt = desc.get("format") or info.get("format")
+            cfg = desc.get("config") or {}
+            if res is not None and res.get("encrypted"):
+                ck.details["note"] = "encrypted video track (encv): sample bytes not parseable"
+                continue
+            samples = list((res or {}).get("samples") or [])
+            # fragmented fallback / extension
+            if moofs and (not samples or (res or {}).get("error")):
+                frag = _extract_fragmented(data, moov, moofs)
+                fsamples = frag.get(track_id) if track_id is not None else None
+                if not fsamples:
+                    fsamples = next((v for v in frag.values() if v), [])
+                if fsamples:
+                    samples = fsamples
+                    res = {"desc": desc, "samples": samples}
+            ck.details = {"track": info, "format": fmt}
             if not res or res.get("error"):
                 ck.details["error"] = (res or {}).get("error")
                 continue
-            desc = res.get("desc") or {}
-            fmt = desc.get("format")
-            cfg = desc.get("config") or {}
-            if res.get("encrypted"):
-                ck.details["note"] = "encrypted video track (encv): sample bytes not parseable"
-                continue
-            samples = list(res.get("samples") or [])
-            # fragmented fallback / extension
-            if moofs and not samples:
-                frag = _extract_fragmented(data, moov, moofs)
-                # choose fragments matching first track id if detectable
-                for tid, fsamples in frag.items():
-                    samples = fsamples
-                    break
             samples = [s for s in samples if s.get("data")]
             if not samples:
                 if fmt in ("avc1", "avc3"):
@@ -1011,12 +1067,25 @@ def analyze(ctx, identifications=None):
     if not video_tracks and moofs and moov:
         # fragmented-only file: try extraction and dispatch
         frag = _extract_fragmented(data, moov, moofs)
-        for tid, fsamples in frag.items():
-            samples = [s for s in fsamples if s.get("data")]
+        specs = [_track_spec(data, c) for c in moov.children if c.type == b"trak"]
+        matched = False
+        for spec in specs:
+            if spec.get("mode") not in ("h264", "hevc"):
+                continue
+            samples = [s for s in frag.get(spec.get("track_id"), []) if s.get("data")]
             if samples:
-                H.analyze_avcc(ctx, samples, mode="h264", length_size=4,
+                H.analyze_avcc(ctx, samples, mode=spec["mode"],
+                               length_size=spec.get("length_size", 4),
                                container_info=container_info)
+                matched = True
                 break
+        if not matched:
+            for tid, fsamples in frag.items():
+                samples = [s for s in fsamples if s.get("data")]
+                if samples:
+                    H.analyze_avcc(ctx, samples, mode="h264", length_size=4,
+                                   container_info=container_info)
+                    break
 
     # audio & video frame analysis (optional ffmpeg)
     if not video_tracks:

@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T15:20:29Z",
+  "generated_at": "2026-12-25T22:14:26Z",
   "input": {
     "path": "/home/david/projects/stego/pickle-trail-0.1.pkl",
     "size": 39967,
@@ -763,11 +763,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T15:20:29Z",
+      "generated_at": "2026-12-25T22:14:26Z",
       "input": {
         "path": "carved:carved_110_pdf.bin",
         "size": 39856,
@@ -1058,7 +1058,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.134,
+      "elapsed_seconds": 0.321,
       "origin": {
         "source": "/home/david/projects/stego/pickle-trail-0.1.pkl",
         "chain": [
@@ -1071,11 +1071,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T15:20:29Z",
+      "generated_at": "2026-12-25T22:14:27Z",
       "input": {
         "path": "carved:pickle-trailing",
         "size": 39901,
@@ -1320,7 +1320,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.125,
+      "elapsed_seconds": 0.404,
       "origin": {
         "source": "/home/david/projects/stego/pickle-trail-0.1.pkl",
         "chain": [
@@ -1336,5 +1336,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 0.273
+  "elapsed_seconds": 0.791
 }

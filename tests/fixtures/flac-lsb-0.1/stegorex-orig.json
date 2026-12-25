@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T06:29:26Z",
+  "generated_at": "2026-12-25T22:14:01Z",
   "input": {
     "path": "/home/david/projects/stego/flac-sample-0.1.flac",
     "size": 589049,
@@ -189,11 +189,11 @@
       "partial": false,
       "details": {
         "channel": "mono",
-        "chi2": 52.502,
-        "df": 127,
-        "p": 1.0,
-        "p_block_mean": 0.999974,
-        "score": 1.0
+        "chi2": 105.003,
+        "df": 128,
+        "p": 0.932068,
+        "p_block_mean": 0.503264,
+        "score": 0.5033
       }
     },
     {
@@ -372,5 +372,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 1.133
+  "elapsed_seconds": 1.353
 }

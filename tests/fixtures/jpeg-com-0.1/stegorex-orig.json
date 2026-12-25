@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.4.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T21:05:01Z",
+  "generated_at": "2026-12-25T22:14:03Z",
   "input": {
     "path": "/home/david/projects/stego/jpeg-sample-0.1.jpg",
     "size": 1011,
@@ -219,8 +219,8 @@
       "partial": false,
       "details": {
         "channel": "B",
-        "chi2": 8192.0,
-        "df": 7,
+        "chi2": 16384.0,
+        "df": 8,
         "p": 0.0,
         "p_block_mean": 0.0,
         "score": 0.0
@@ -325,8 +325,8 @@
             "fusion_score": 0.0,
             "estimated_rate": 0.0,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 5,
+              "chi2": 16384.0,
+              "df": 6,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -379,8 +379,8 @@
             "fusion_score": 0.0,
             "estimated_rate": 0.0,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 4,
+              "chi2": 16384.0,
+              "df": 5,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -433,8 +433,8 @@
             "fusion_score": 0.0046,
             "estimated_rate": 0.0336,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 7,
+              "chi2": 16384.0,
+              "df": 8,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -551,7 +551,7 @@
       "details": {
         "tool": "stegseek --seed",
         "returncode": 1,
-        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.20% (8705000 seeds)           \r[i] Progress: 0.46% (19610000 seeds)           \r[i] Progress: 0.70% (30275000 seeds)           \r[i] Progress: 0.97% (41695000 seeds)           \r[i] Progress: 1.22% (52465000 seeds)           \r[i] Progress: 1.47% (63325000 seeds)           \r[i] Progress: 1.72% (74075000 seeds)           \r[i] Progr"
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.19% (8205000 seeds)           \r[i] Progress: 0.44% (18995000 seeds)           \r[i] Progress: 0.69% (29755000 seeds)           \r[i] Progress: 0.94% (40445000 seeds)           \r[i] Progress: 1.20% (51665000 seeds)           \r[i] Progress: 1.45% (62430000 seeds)           \r[i] Progress: 1.70% (73080000 seeds)           \r[i] Progr"
       }
     },
     {
@@ -587,5 +587,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 19.065
+  "elapsed_seconds": 34.508
 }

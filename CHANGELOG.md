@@ -8,6 +8,40 @@ semantic versioning.
 > (the project was developed over a short window and published in a batch);
 > see the commit log for exact timing and detail.
 
+## [Unreleased]
+
+Next hardening batch on top of the staged 1.4.1 work (P1 correctness fixes from
+the v1.4.0 review; no new detection families). Version bump/publish pending.
+
+### Fixed
+
+- **Image parsers** — 16-bit DQT guard (needs 129 bytes) and four-table cap;
+  BMP DIB/OS-2 header bounds and height offset; PNG height repair now decodes
+  with the corrected IHDR and recurses the repaired image.
+- **Archives / binaries** — version-aware RAR4/RAR5 block walking with real
+  ENDARC detection; shared PE certificate-table offset/size layout (fixes
+  padded signed PEs and triage `_pe_end`); ELF string-table NUL handling.
+- **Documents** — PDF stream regex/cursor (no `endstream` false starts),
+  bounded Flate/ASCII85/ASCIIHex/LZW filter chains, dictionary-level JS
+  indicators; EML binary/8-bit attachments inspected.
+- **Captures** — pcap/pcapng cap/complete/malformed flags, pcapng total-length
+  validation and per-section BOM, linktype dispatch (Ethernet, raw IP, SLL,
+  SLL2, loopback).
+- **Media** — MP4 FullBox flags/tkhd dims/empty-stsc fragmented fallback with
+  track-aware codec dispatch; HEVC suffix SEI attachment, EPB-aware SEI
+  offsets, HEVC PTL sub-layer flags, check-scoped SEI parsing; AU/AIFF
+  endianness and signed 8-bit PCM, MP3 per-version/layer frame lengths, WAV
+  empty JUNK guard and corrected audio battery thresholds/features.
+- **AI artifacts / latent** — Fenwick-lehmer GGUF ranks with safe JSON
+  serialisation, GGUF tensor bounds/alignment/overlap/n_dims checks, safetensors
+  descriptor-size validation, `ast.literal_eval` NPY dtype/shape validation,
+  NPCAP RMT variance guard/Gram path; pickle STACK_GLOBAL stack-memo resolver
+  with dotted safe-prefix boundaries and ONNX fixed-width bounds.
+- **Bitplane / NTFS / coverage** — validator-aware magic hit caps, 1-byte T1
+  containers and STGS T2 fallback; NTFS-ADS scan starts at `mft_lcn *
+  cluster_size`; findings/artifact caps and ZIP/PCAP/OOXML caps now surface as
+  partial coverage/gaps.
+
 ## [1.4.1] - 2026-12-25
 
 Freeze-exception hardening release: fixes the P0 findings of the v1.4.0 code

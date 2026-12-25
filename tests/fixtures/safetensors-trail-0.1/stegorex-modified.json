@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T15:25:25Z",
+  "generated_at": "2026-12-25T22:14:36Z",
   "input": {
     "path": "/home/david/projects/stego/safetensors-trail-0.1.safetensors",
     "size": 56360,
@@ -51,7 +51,7 @@
       "rule_id": "SAFETENSORS-005",
       "severity": "MEDIUM",
       "confidence": "MEDIUM",
-      "title": "39901 byte(s) of trailing data after the safetensors tensor block",
+      "title": "39901 byte(s) of trailing data after the safetensors tensor block — begins with stgs",
       "category": "stego",
       "evidence": {
         "offsets": [
@@ -60,7 +60,7 @@
         ],
         "size": 39901,
         "hex": "5354475301000000b19b0000f3dd328b44878c637bd3e403c011a4acf65f077c",
-        "magic": null
+        "magic": "stgs"
       },
       "carrier": "tensor"
     },
@@ -821,11 +821,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T15:25:25Z",
+      "generated_at": "2026-12-25T22:14:36Z",
       "input": {
         "path": "carved:carved_16503_pdf.bin",
         "size": 39856,
@@ -1116,7 +1116,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.135,
+      "elapsed_seconds": 0.137,
       "origin": {
         "source": "/home/david/projects/stego/safetensors-trail-0.1.safetensors",
         "chain": [
@@ -1129,11 +1129,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.1.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T15:25:25Z",
+      "generated_at": "2026-12-25T22:14:36Z",
       "input": {
         "path": "carved:safetensors_trailing_16459.bin",
         "size": 39901,
@@ -1378,7 +1378,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.126,
+      "elapsed_seconds": 0.229,
       "origin": {
         "source": "/home/david/projects/stego/safetensors-trail-0.1.safetensors",
         "chain": [
@@ -1394,5 +1394,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 0.606
+  "elapsed_seconds": 0.758
 }

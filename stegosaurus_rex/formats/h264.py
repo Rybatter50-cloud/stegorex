@@ -34,7 +34,13 @@ _X264_FULL_MARKERS = (b"options:", b"http://www.videolan.org", b"Copyleft")
 
 def unescape_rbsp(data: bytes) -> bytes:
     """Remove emulation_prevention_three_byte (00 00 03 -> 00 00)."""
+    return unescape_rbsp_with_map(data)[0]
+
+
+def unescape_rbsp_with_map(data: bytes) -> tuple:
+    """Return (rbsp, raw_offsets); raw_offsets[i] is the raw index of rbsp[i]."""
     out = bytearray()
+    offsets = []
     i = 0
     n = len(data)
     zeros = 0
@@ -45,12 +51,13 @@ def unescape_rbsp(data: bytes) -> bytes:
             i += 1
             continue
         out.append(b)
+        offsets.append(i)
         if b == 0:
             zeros += 1
         else:
             zeros = 0
         i += 1
-    return bytes(out)
+    return bytes(out), offsets
 
 
 class _BitReader:
@@ -97,10 +104,12 @@ def iter_annexb_nals(data: bytes, max_nals: int = 400000, base_offset: int = 0) 
     """Split an Annex-B stream into NAL units. Returns [{offset,data,header}]."""
     n = len(data)
     nals = []
+    if max_nals <= 0:
+        return nals
     # locate start codes: find 00 00 01 and include a preceding zero as a 4-byte start code
     positions = []  # (start_of_start_code, first_nal_byte)
     i = 0
-    while len(positions) < max_nals + 1:
+    while len(positions) < max_nals:
         idx = data.find(b"\x00\x00\x01", i)
         if idx < 0:
             break
@@ -112,14 +121,23 @@ def iter_annexb_nals(data: bytes, max_nals: int = 400000, base_offset: int = 0) 
             data_start = idx + 3
         positions.append((sc_start, data_start))
         i = idx + 3
+    capped_end = None
+    if len(positions) == max_nals:
+        idx = data.find(b"\x00\x00\x01", i)
+        if idx >= 0:
+            capped_end = idx - 1 if idx > 0 and data[idx - 1] == 0 else idx
     for k, (sc_start, data_start) in enumerate(positions):
-        data_end = positions[k + 1][0] if k + 1 < len(positions) else n
+        if k + 1 < len(positions):
+            data_end = positions[k + 1][0]
+        elif capped_end is not None:
+            data_end = capped_end
+        else:
+            data_end = n
         if data_end <= data_start:
             continue
         nal = data[data_start:data_end]
-        # strip trailing zero padding bytes that belong to the next start code
-        # (a 4-byte start code's leading zero was already excluded via sc_start)
-        while len(nal) > 1 and nal.endswith(b"\x00\x00") and k + 1 == len(positions):
+        # Trim trailing zero padding at every start-code boundary.
+        while len(nal) > 1 and nal.endswith(b"\x00"):
             nal = nal[:-1]
         if nal:
             nals.append({"offset": base_offset + data_start, "data": nal, "header": nal[0]})
@@ -154,7 +172,8 @@ def iter_avcc_nals(sample: bytes, length_size: int, max_nals: int = 100000,
 Unknown_SEI_TYPES = _STANDARD_SEI_TYPES  # alias for readability
 
 
-def parse_sei_rbsp(rbsp: bytes, base_offset: int = 0, max_messages: int = 1000) -> list:
+def parse_sei_rbsp(rbsp: bytes, base_offset: int = 0, max_messages: int = 1000,
+                   raw_offsets: Optional[list] = None) -> list:
     """Parse SEI messages from an SEI NAL RBSP (NAL header already removed)."""
     msgs = []
     i = 0
@@ -165,13 +184,14 @@ def parse_sei_rbsp(rbsp: bytes, base_offset: int = 0, max_messages: int = 1000) 
         if rest and (rest == b"\x80" or (rest[0] == 0x80 and all(b == 0 for b in rest[1:]))):
             break
         start = i
+        raw_start = raw_offsets[start] if raw_offsets is not None and start < len(raw_offsets) else start
         # payloadType
         ptype = 0
         while i < n and rbsp[i] == 0xFF:
             ptype += 255
             i += 1
         if i >= n:
-            msgs.append({"offset": base_offset + start, "payload_type": None,
+            msgs.append({"offset": base_offset + raw_start, "payload_type": None,
                          "payload_size": 0, "payload": b"", "truncated": True,
                          "error": "truncated payloadType"})
             break
@@ -183,7 +203,7 @@ def parse_sei_rbsp(rbsp: bytes, base_offset: int = 0, max_messages: int = 1000) 
             psize += 255
             i += 1
         if i >= n:
-            msgs.append({"offset": base_offset + start, "payload_type": ptype,
+            msgs.append({"offset": base_offset + raw_start, "payload_type": ptype,
                          "payload_size": psize, "payload": b"", "truncated": True,
                          "error": "truncated payloadSize"})
             break
@@ -192,7 +212,7 @@ def parse_sei_rbsp(rbsp: bytes, base_offset: int = 0, max_messages: int = 1000) 
         payload = rbsp[i:i + psize]
         truncated = len(payload) < psize
         msgs.append({
-            "offset": base_offset + start,
+            "offset": base_offset + raw_start,
             "payload_type": ptype,
             "payload_size": psize,
             "payload": payload,
@@ -284,8 +304,11 @@ def parse_sps(nal: bytes, hevc: bool = False) -> Optional[dict]:
             br.read_bits(48)
             profile_idc = 0  # not exposed simply
             level_idc = br.read_bits(8)
-            sub_profile = [br.read_bits(1) for _ in range(max_sub_layers_minus1)]
-            sub_level = [br.read_bits(1) for _ in range(max_sub_layers_minus1)]
+            sub_profile = []
+            sub_level = []
+            for _ in range(max_sub_layers_minus1):
+                sub_profile.append(br.read_bits(1))
+                sub_level.append(br.read_bits(1))
             if max_sub_layers_minus1 > 0:
                 for _ in range(max_sub_layers_minus1, 8):
                     br.read_bits(2)
@@ -328,7 +351,13 @@ def _scan_pictures(nals: list, hevc: bool) -> dict:
             if len(d) < 2:
                 continue
             ntype = (d[0] >> 1) & 0x3F
-            is_sei = ntype in (39, 40)
+            if ntype == 40:  # HEVC suffix SEI attaches to the current picture
+                if cur is not None:
+                    cur["suffix_sei"].append(nal)
+                else:
+                    pending_sei.append(nal)
+                continue
+            is_sei = ntype == 39
             is_vcl = 0 <= ntype <= 31
             is_idr = ntype in (19, 20)
         if is_sei:
@@ -346,9 +375,6 @@ def _scan_pictures(nals: list, hevc: bool) -> dict:
                     new_pic = br.ue() == 0  # first_mb_in_slice
             except Exception:
                 new_pic = True
-            is_suffix = False
-            if hevc and ntype == 40:
-                is_suffix = True
             if new_pic or cur is None:
                 cur = {"index": len(pictures), "is_idr": is_idr, "pic_type": ntype,
                        "prefix_sei": pending_sei, "suffix_sei": [], "nal_refs": []}
@@ -681,49 +707,64 @@ def analyze_nals(ctx, nals: list, *, mode: str = "h264", container_info: Optiona
     sei_nals = []       # per SEI NAL: messages + emission notes
     malformed = []
     unknown_types = {}
-    for ni, nal in enumerate(nals):
-        d = nal.get("data") or b""
-        if not d:
-            continue
-        if hevc:
-            if len(d) < 2:
-                continue
-            ntype = (d[0] >> 1) & 0x3F
-            if ntype not in (39, 40):
-                continue
-            suffix = ntype == 40
-            rbsp = unescape_rbsp(d[2:])
-        else:
-            ntype = d[0] & 0x1F
-            if ntype != 6:
-                continue
-            suffix = False
-            rbsp = unescape_rbsp(d[1:])
-        msgs = parse_sei_rbsp(rbsp, base_offset=nal.get("offset", 0) + (2 if hevc else 1))
-        types_in_nal = [m["payload_type"] for m in msgs]
-        sei_nals.append({"nal_index": ni, "offset": nal.get("offset", 0),
-                         "messages": msgs, "suffix": suffix,
-                         "has_empty_type128": any(t == 128 and (m.get("payload_size", 0) == 0)
-                                                  for m, t in zip(msgs, types_in_nal))})
-        for msg in msgs:
-            msg["nal_index"] = ni
-            msg["suffix"] = suffix
-            if msg.get("truncated"):
-                malformed.append(msg)
-            sei_messages.append(msg)
-            ptype = msg.get("payload_type")
-            if ptype is not None and ptype not in _STANDARD_SEI_TYPES and not (
-                    ptype == 128 and msg.get("payload_size") == 0):
-                unknown_types.setdefault(ptype, []).append(msg.get("offset", 0))
-
     with ctx.check(parse_check, carrier) as ck:
+        for ni, nal in enumerate(nals):
+            d = nal.get("data") or b""
+            if not d:
+                continue
+            try:
+                if hevc:
+                    if len(d) < 2:
+                        continue
+                    ntype = (d[0] >> 1) & 0x3F
+                    if ntype not in (39, 40):
+                        continue
+                    suffix = ntype == 40
+                    raw = d[2:]
+                    header_len = 2
+                else:
+                    ntype = d[0] & 0x1F
+                    if ntype != 6:
+                        continue
+                    suffix = False
+                    raw = d[1:]
+                    header_len = 1
+                rbsp, raw_offsets = unescape_rbsp_with_map(raw)
+                msgs = parse_sei_rbsp(rbsp, base_offset=nal.get("offset", 0) + header_len,
+                                      raw_offsets=raw_offsets)
+            except Exception as exc:  # malformed SEI must not escape to module error
+                malformed.append({"nal_index": ni, "offset": nal.get("offset", 0),
+                                  "error": f"{type(exc).__name__}: {exc}"})
+                ck.partial = True
+                ck.reason = "one or more SEI NALs could not be parsed"
+                continue
+            types_in_nal = [m["payload_type"] for m in msgs]
+            sei_nals.append({"nal_index": ni, "offset": nal.get("offset", 0),
+                             "messages": msgs, "suffix": suffix,
+                             "has_empty_type128": any(t == 128 and (m.get("payload_size", 0) == 0)
+                                                      for m, t in zip(msgs, types_in_nal))})
+            for msg in msgs:
+                msg["nal_index"] = ni
+                msg["suffix"] = suffix
+                if msg.get("truncated"):
+                    malformed.append(msg)
+                    ck.partial = True
+                    ck.reason = "one or more SEI messages were truncated"
+                sei_messages.append(msg)
+                ptype = msg.get("payload_type")
+                if ptype is not None and ptype not in _STANDARD_SEI_TYPES and not (
+                        ptype == 128 and msg.get("payload_size") == 0):
+                    unknown_types.setdefault(ptype, []).append(msg.get("offset", 0))
         ck.details = {
             "sei_nal_count": len(sei_nals),
             "sei_message_count": len(sei_messages),
             "payload_type_histogram": _hist([m.get("payload_type") for m in sei_messages]),
+            "malformed_messages": len(malformed),
         }
 
     # ---- picture / cadence scan ----------------------------------------
+    for _i, _n in enumerate(nals):
+        _n.setdefault("nal_index", _i)
     pic_scan = _scan_pictures(nals, hevc)
     pictures = pic_scan["pictures"]
     idr_indices = [p["index"] for p in pictures if p["is_idr"]]
@@ -738,24 +779,10 @@ def analyze_nals(ctx, nals: list, *, mode: str = "h264", container_info: Optiona
     sei_nal_by_index = {s["nal_index"]: s for s in sei_nals}
     nal_idx_to_pic = {}
     for p in pictures:
-        for nal in p["prefix_sei"]:
+        for nal in p["prefix_sei"] + p["suffix_sei"]:
             nal_idx_to_pic[nal.get("nal_index")] = (p["index"], p["is_idr"])
-    pending_pic = 0
     for s in sei_nals:
-        # attach prefix SEI to the next picture (by order)
-        attached = None
-        for p in pictures:
-            if any(n is nals[s["nal_index"]] for n in p["prefix_sei"]):
-                attached = (p["index"], p["is_idr"])
-                break
-        if attached is None:
-            # try suffix attachment (HEVC suffix SEI)
-            for p in pictures:
-                for n in p["nal_refs"]:
-                    pass
-            # approximate: attach to nearest picture by nal index order
-            attached = None
-        s["picture"] = attached
+        s["picture"] = nal_idx_to_pic.get(s["nal_index"])
 
     # ---- per-type-5 grouping + heuristics --------------------------------
     groups = {}

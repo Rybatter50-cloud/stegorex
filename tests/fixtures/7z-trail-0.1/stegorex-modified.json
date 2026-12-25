@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.4.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T21:04:40Z",
+  "generated_at": "2026-12-25T22:14:00Z",
   "input": {
     "path": "/home/david/projects/stego/7z-trail-0.1.7z",
     "size": 40078,
@@ -804,11 +804,11 @@
   "children": [
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:04:40Z",
+      "generated_at": "2026-12-25T22:14:00Z",
       "input": {
         "path": "carved:carved_221_pdf.bin",
         "size": 39856,
@@ -1099,7 +1099,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.14,
+      "elapsed_seconds": 0.229,
       "origin": {
         "source": "/home/david/projects/stego/7z-trail-0.1.7z",
         "chain": [
@@ -1112,11 +1112,11 @@
     },
     {
       "schema_version": "1.1",
-      "tool_version": "1.4.0",
+      "tool_version": "1.4.1",
       "ruleset_version": "1.0.0",
       "registry_version": "1.0.0",
       "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-      "generated_at": "2026-12-23T21:04:40Z",
+      "generated_at": "2026-12-25T22:14:01Z",
       "input": {
         "path": "carved:7z_stgs_payload.bin",
         "size": 39857,
@@ -1407,7 +1407,7 @@
       "verdict_summary": "unclear",
       "exit_code": 1,
       "errors": [],
-      "elapsed_seconds": 0.132,
+      "elapsed_seconds": 0.162,
       "origin": {
         "source": "/home/david/projects/stego/7z-trail-0.1.7z",
         "chain": [
@@ -1423,5 +1423,5 @@
   "verdict_summary": "found",
   "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 0.286
+  "elapsed_seconds": 0.408
 }

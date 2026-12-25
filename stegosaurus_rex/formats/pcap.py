@@ -124,7 +124,11 @@ def _parse_pcap(data: bytes):
     off = 24
     n = len(data)
     truncated = False
-    while off + 16 <= n and len(packets) < _MAX_PACKETS:
+    capped = False
+    while off + 16 <= n:
+        if len(packets) >= _MAX_PACKETS:
+            capped = True
+            break
         ts_sec, ts_sub, incl_len, orig_len = struct.unpack_from(endian + "IIII", data, off)
         if incl_len > 16 << 20:
             truncated = True
@@ -136,10 +140,12 @@ def _parse_pcap(data: bytes):
                         "ts": ts_sec + ts_sub * ts_scale,
                         "data": bytes(data[off + 16:off + 16 + incl_len])})
         off += 16 + incl_len
+    complete = (off == n) and not capped and not truncated
+    trailing = b"" if (capped or truncated) else (bytes(data[off:]) if off < n else b"")
     return {"endian": endian, "version": f"{ver_major}.{ver_minor}", "snaplen": snaplen,
             "linktype": linktype, "packets": packets, "end_offset": off,
-            "trailing": bytes(data[off:]) if off < n else b"",
-            "truncated_record": truncated}
+            "trailing": trailing, "truncated_record": truncated,
+            "capped": capped, "complete": complete}
 
 
 def _parse_pcapng(data: bytes):
@@ -150,49 +156,78 @@ def _parse_pcapng(data: bytes):
     comments = []
     off = 0
     interfaces = 0
+    linktypes = []
     packets = 0
     endian = "<"
-    first = True
-    while off + 12 <= n and len(blocks) < 100000:
+    capped = False
+    malformed = False
+    length_mismatches = 0
+    while off + 12 <= n:
+        if len(blocks) >= 100000:
+            capped = True
+            break
         btype_raw = data[off:off + 4]
-        if first and btype_raw == b"\x0a\x0d\x0d\x0a":
-            # byte-order magic follows
+        if btype_raw == b"\x0a\x0d\x0d\x0a":
+            # Section Header Block: (re)read the byte-order magic.
             bom = data[off + 8:off + 12]
-            endian = "<" if bom == b"\x4d\x3c\x2b\x1a" else ">"
+            if bom == b"\x4d\x3c\x2b\x1a":
+                endian = "<"
+            elif bom == b"\x1a\x2b\x3c\x4d":
+                endian = ">"
+            else:
+                malformed = True
+                break
         btype = struct.unpack_from(endian + "I", data, off)[0]
         blen = struct.unpack_from(endian + "I", data, off + 4)[0]
         if blen < 12 or blen % 4 != 0 or off + blen > n:
+            malformed = True
             break
+        if struct.unpack_from(endian + "I", data, off + blen - 4)[0] != blen:
+            malformed = True
+            length_mismatches += 1
         blocks.append({"type": btype, "offset": off, "length": blen})
         body = data[off + 8:off + blen - 4]
         if btype == 1:
             interfaces += 1
+            if len(body) >= 2:
+                linktypes.append(struct.unpack_from(endian + "H", body, 0)[0])
+            else:
+                linktypes.append(None)
             _pcapng_options(body[8:] if len(body) > 8 else b"", endian, comments)
         elif btype == 6:
             packets += 1
             # EPB: interface_id(4), ts_high(4), ts_low(4), cap_len(4), orig_len(4), packet data, options
             if len(body) >= 20:
+                iface = struct.unpack_from(endian + "I", body, 0)[0]
                 cap_len = struct.unpack_from(endian + "I", body, 12)[0]
                 pkt = body[20:20 + cap_len]
                 opt_off = 20 + ((cap_len + 3) // 4) * 4
                 if opt_off < len(body):
                     _pcapng_options(body[opt_off:], endian, comments)
                 blocks[-1]["packet"] = pkt
+                if iface < len(linktypes):
+                    blocks[-1]["linktype"] = linktypes[iface]
         elif btype == 3:
             packets += 1
             if len(body) >= 4:
                 orig = struct.unpack_from(endian + "I", body, 0)[0]
                 blocks[-1]["packet"] = body[4:4 + orig]
+                if linktypes:
+                    blocks[-1]["linktype"] = linktypes[0]
         elif btype == 0x0A0D0D0A:
             # section header options start after 16 bytes (type,len,BOM,ver) + section length 8 = 24
             if len(body) > 16:
                 _pcapng_options(body[16:], endian, comments)
-        first = False
         off += blen
+    truncated = (off < n) and malformed
+    complete = (off == n) and not capped and not malformed
+    trailing = b"" if (capped or malformed) else (bytes(data[off:]) if off < n else b"")
     return {"blocks": blocks, "comments": comments, "interfaces": interfaces,
             "packet_count": packets, "end_offset": off,
-            "trailing": bytes(data[off:]) if off < n else b"",
-            "endian": endian}
+            "trailing": trailing, "endian": endian,
+            "capped": capped, "complete": complete, "malformed": malformed,
+            "block_length_mismatches": length_mismatches,
+            "truncated_record": truncated}
 
 
 def _pcapng_options(buf: bytes, endian: str, comments: list):
@@ -214,6 +249,44 @@ def _pcapng_options(buf: bytes, endian: str, comments: list):
                 pass
 
 
+def _link_payload_offset(p: bytes, linktype) -> tuple:
+    """Return (l3_offset, ethertype) for the capture link-layer type."""
+    if linktype in (101, 12, 228):  # raw IP
+        if not p:
+            return None, None
+        ver = p[0] >> 4
+        if ver == 4:
+            return 0, 0x0800
+        if ver == 6:
+            return 0, 0x86DD
+        return None, None
+    if linktype == 113:  # Linux SLL
+        if len(p) >= 16:
+            return 16, struct.unpack_from(">H", p, 14)[0]
+        return None, None
+    if linktype == 276:  # Linux SLL2
+        if len(p) >= 20:
+            return 20, struct.unpack_from(">H", p, 0)[0]
+        return None, None
+    if linktype == 0:  # BSD loopback
+        if len(p) >= 4:
+            fam = struct.unpack_from("<I", p, 0)[0]
+            if fam == 2:
+                return 4, 0x0800
+            if fam in (24, 28, 30):
+                return 4, 0x86DD
+        return None, None
+    # Ethernet (1) and default/unknown linktype: 14-byte header, VLAN aware.
+    if len(p) >= 14:
+        ethertype = struct.unpack_from(">H", p, 12)[0]
+        off = 14
+        if ethertype == 0x8100 and len(p) >= 18:
+            ethertype = struct.unpack_from(">H", p, 16)[0]
+            off = 18
+        return off, ethertype
+    return None, None
+
+
 def analyze(ctx, identifications=None):
     ident_ids = {i.get("format_id") if isinstance(i, dict) else i.format_id
                  for i in (identifications or ctx.identifications)}
@@ -231,12 +304,23 @@ def analyze(ctx, identifications=None):
             ck.details = {"format": "pcapng", "blocks": len(parsed["blocks"]),
                           "packets": parsed["packet_count"],
                           "interfaces": parsed["interfaces"],
-                          "trailing_bytes": len(parsed["trailing"])}
+                          "trailing_bytes": len(parsed["trailing"]),
+                          "capped": parsed.get("capped", False),
+                          "complete": parsed.get("complete", False),
+                          "malformed": parsed.get("malformed", False),
+                          "block_length_mismatches": parsed.get("block_length_mismatches", 0),
+                          "truncated_record": parsed.get("truncated_record", False)}
         else:
             ck.details = {"format": "pcap", "version": parsed["version"],
                           "snaplen": parsed["snaplen"], "linktype": parsed["linktype"],
                           "packets": len(parsed["packets"]),
-                          "trailing_bytes": len(parsed["trailing"])}
+                          "trailing_bytes": len(parsed["trailing"]),
+                          "capped": parsed.get("capped", False),
+                          "complete": parsed.get("complete", False),
+                          "truncated_record": parsed.get("truncated_record", False)}
+        if parsed.get("capped"):
+            ck.partial = True
+            ck.reason = ("packet/block cap reached; unparsed records not reported as trailing")
         if parsed["trailing"] and any(parsed["trailing"]):
             trail = parsed["trailing"]
             ctx.finding("PCAP-001", "MEDIUM" if len(trail) >= 16 else "LOW",
@@ -250,10 +334,14 @@ def analyze(ctx, identifications=None):
             if art:
                 ctx.recurse(trail, label=os.path.basename(art), edge="trailing:pcap",
                             source_offset=parsed["end_offset"])
-        if parsed.get("truncated_record"):
-            ctx.finding("PCAP-001", "LOW", "Capture ends with a truncated packet record",
+        if parsed.get("truncated_record") or parsed.get("malformed"):
+            ctx.finding("PCAP-001", "LOW",
+                        "Capture ends with a truncated or malformed packet record",
                         confidence="MEDIUM", category="structure", carrier="pcap",
-                        evidence={"offsets": [parsed["end_offset"]]})
+                        evidence={"offsets": [parsed["end_offset"]],
+                                  "reason": ("malformed pcapng block"
+                                             if parsed.get("malformed")
+                                             else "truncated packet record")})
 
     # ---- capture comments (pcapng) --------------------------------------
     with ctx.check("PCAP-COMMENTS", "pcap") as ck:
@@ -299,18 +387,9 @@ def analyze(ctx, identifications=None):
     dns_names = []
     for pkt in packets[: min(len(packets), 5000)]:
         p = pkt["data"]
-        off = 0
-        ethertype = None
-        if len(p) >= 14:
-            ethertype = struct.unpack_from(">H", p, 12)[0]
-            off = 14
-            if ethertype == 0x8100 and len(p) >= 18:
-                ethertype = struct.unpack_from(">H", p, 16)[0]
-                off = 18
-        l3_off = off
-        if ethertype == 0x0800 or (ethertype is None and len(p) > 20 and (p[0] >> 4) == 4):
-            if ethertype is None:
-                l3_off = 0
+        linktype = pkt.get("linktype", parsed.get("linktype"))
+        l3_off, ethertype = _link_payload_offset(p, linktype)
+        if ethertype == 0x0800:
             if len(p) < l3_off + 20:
                 continue
             ihl = (p[l3_off] & 0x0F) * 4
@@ -368,6 +447,9 @@ def analyze(ctx, identifications=None):
                       "payload_packets_scanned": payload_hits,
                       "protocols": {str(k): v for k, v in sorted(proto_counts.items())},
                       "dns_names": len(dns_names)}
+        if len(packets) > 5000:
+            ck.partial = True
+            ck.reason = f"payload scan limited to 5000 of {len(packets)} packets"
         ck.details["note"] = "deep stream reassembly is out of scope (use Wireshark for full TCP reassembly)"
 
     with ctx.check("PCAP-IPID", "pcap") as ck:

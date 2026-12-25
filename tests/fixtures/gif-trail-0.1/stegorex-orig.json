@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-23T05:53:37Z",
+  "generated_at": "2026-12-25T22:14:02Z",
   "input": {
     "path": "/home/david/projects/stego/gif-sample-0.1.gif",
     "size": 1570,
@@ -170,8 +170,8 @@
       "partial": false,
       "details": {
         "channel": "R",
-        "chi2": 8192.0,
-        "df": 5,
+        "chi2": 16384.0,
+        "df": 6,
         "p": 0.0,
         "p_block_mean": 0.0,
         "score": 0.0
@@ -276,8 +276,8 @@
             "fusion_score": 0.0459,
             "estimated_rate": 0.0549,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 5,
+              "chi2": 16384.0,
+              "df": 6,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -330,8 +330,8 @@
             "fusion_score": 0.0011,
             "estimated_rate": 0.0013,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 5,
+              "chi2": 16384.0,
+              "df": 6,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -384,8 +384,8 @@
             "fusion_score": 0.0011,
             "estimated_rate": 0.0013,
             "chi_square": {
-              "chi2": 8192.0,
-              "df": 5,
+              "chi2": 16384.0,
+              "df": 6,
               "p": 0.0,
               "p_block_mean": 0.0,
               "score": 0.0
@@ -551,5 +551,5 @@
   "verdict_summary": "not-found",
   "exit_code": 0,
   "errors": [],
-  "elapsed_seconds": 0.714
+  "elapsed_seconds": 0.889
 }

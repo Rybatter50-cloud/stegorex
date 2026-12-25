@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "tool_version": "1.1.0",
+  "tool_version": "1.4.1",
   "ruleset_version": "1.0.0",
   "registry_version": "1.0.0",
   "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
-  "generated_at": "2026-12-22T21:04:38Z",
+  "generated_at": "2026-12-25T22:14:38Z",
   "input": {
     "path": "/home/david/projects/stego/ori-2-0.1.wav",
     "size": 97234,
@@ -42,7 +42,32 @@
       "mime": "audio/wav"
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "rule_id": "AUD-LSB-PLANE",
+      "severity": "MEDIUM",
+      "confidence": "HIGH",
+      "title": "sha256-verified stego container carved from WAV PCM sample LSB plane (low bit of each sample, file order)",
+      "category": "stego",
+      "evidence": {
+        "plane": "WAV PCM sample LSB plane (low bit of each sample, file order)",
+        "plane_offset": 0,
+        "payload_bytes": 548,
+        "payload_sha256": "e0b23a0bab037a94c1c96330dbbfa28fc2311520034311628c2d0902e5a819b4",
+        "offsets": [
+          0,
+          592
+        ],
+        "header_hex": "535447530100000024020000e0b23a0bab037a94c1c96330dbbfa28fc2311520034311628c2d0902e5a819b4"
+      },
+      "carrier": "audio",
+      "details": {
+        "tier": "verified-container",
+        "note": "8B marker + u32 len + 32B sha256; digest matches payload; offset is plane-relative",
+        "marker_hex": "5354475301000000"
+      }
+    }
+  ],
   "coverage": [
     {
       "check_id": "TRIAGE-IDENTITY",
@@ -204,11 +229,11 @@
       "partial": false,
       "details": {
         "channel": "ch0",
-        "chi2": 63.495,
-        "df": 127,
-        "p": 1.0,
-        "p_block_mean": 0.999931,
-        "score": 0.9999
+        "chi2": 126.99,
+        "df": 128,
+        "p": 0.50862,
+        "p_block_mean": 0.496061,
+        "score": 0.4961
       }
     },
     {
@@ -381,13 +406,396 @@
         "partial": true,
         "note": "fingerprint/statistical battery"
       }
+    },
+    {
+      "check_id": "AUD-LSB-PLANE",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "samples": 48595,
+        "sample_bits": 16,
+        "plane_bytes": 6075,
+        "findings": 1,
+        "recursed": 1,
+        "tiers": [
+          "verified-container(sha256)",
+          "strong-magic+context",
+          "printable-runs->user-markers"
+        ]
+      }
+    },
+    {
+      "check_id": "AUD-STEGHIDE",
+      "carrier": "audio",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "tool": "stegseek --seed",
+        "returncode": 1,
+        "stdout": "StegSeek 0.6 - https://github.com/RickdeJager/StegSeek\n\n[i] Progress: 0.59% (25210000 seeds)           \r[i] Progress: 1.29% (55605000 seeds)           \r[i] Progress: 2.00% (85910000 seeds)           \r[i] Progress: 2.72% (116930000 seeds)           \r[i] Progress: 3.44% (147940000 seeds)           \r[i] Progress: 4.17% (179030000 seeds)           \r[i] Progress: 4.89% (210040000 seeds)           \r[i] "
+      }
+    },
+    {
+      "check_id": "TRIAGE-IDENTITY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "claimed_extension": "",
+        "identified": [
+          "text"
+        ]
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-ENTROPY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "global_entropy": 4.917,
+        "chi_square": 6537.8,
+        "serial_correlation": 0.128,
+        "windows": 1,
+        "high_entropy_spike_windows": 0,
+        "valley_windows": 0
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-OVERLAY",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "structural_end": null,
+        "structural_format": null
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-CARVE",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "hits": 0,
+        "carved": []
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-BLOB",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "strings": 9,
+        "blob_candidates": 0,
+        "hash_shaped_strings": 0,
+        "decoded": []
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-HASHINTEL",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no compact hash corpus configured; hash-shaped strings are identified when present",
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-METADATA",
+      "carrier": "any",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no metadata-bearing container identified",
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TRIAGE-PADDING",
+      "carrier": "any",
+      "status": "ran",
+      "partial": false,
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TXT-UNICODE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "length": 546,
+        "invisible_counts": {},
+        "indices": {},
+        "tag_chars": 0
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TXT-WHITESPACE",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "lines": 10,
+        "lines_with_trailing_whitespace": 0,
+        "trailing_bits": 0,
+        "crlf": 0,
+        "lf": 10,
+        "cr": 0
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TXT-HTML",
+      "carrier": "text",
+      "status": "n/a",
+      "partial": false,
+      "reason": "text does not look like HTML/XML markup",
+      "details": {
+        "comments": 0,
+        "hidden_styled_elements": 0,
+        "hidden_attributes": 0,
+        "data_uris": 0,
+        "scripts": 0
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "TXT-BLOB",
+      "carrier": "text",
+      "status": "ran",
+      "partial": false,
+      "details": {
+        "blobs_decoded": 0
+      },
+      "scope": "carved:lsb-payload-0"
+    },
+    {
+      "check_id": "AI-CARRIER-NA",
+      "carrier": "other",
+      "status": "n/a",
+      "partial": false,
+      "reason": "no known AI encoder class in scope for this carrier",
+      "scope": "carved:lsb-payload-0"
     }
   ],
-  "artifacts": [],
-  "children": [],
-  "verdict": "CLEAN",
-  "verdict_summary": "not-found",
-  "exit_code": 0,
+  "artifacts": [
+    {
+      "path": "artifacts/bitplane_WAV_PCM_sample_LSB_plane_low_bit_of_each_sample_file_order__0.bin",
+      "kind": "stego-payload",
+      "size": 548,
+      "sha256": "e0b23a0bab037a94c1c96330dbbfa28fc2311520034311628c2d0902e5a819b4",
+      "description": "Payload carved from WAV PCM sample LSB plane (low bit of each sample, file order)",
+      "source_offset": 44
+    }
+  ],
+  "children": [
+    {
+      "schema_version": "1.1",
+      "tool_version": "1.4.1",
+      "ruleset_version": "1.0.0",
+      "registry_version": "1.0.0",
+      "registry_sha256": "4ada44864e752e7f56fce4101cc712be98caecd7019351f658791b60e71029ca",
+      "generated_at": "2026-12-25T22:14:39Z",
+      "input": {
+        "path": "carved:lsb-payload-0",
+        "size": 548,
+        "hashes": {
+          "sha256": "e0b23a0bab037a94c1c96330dbbfa28fc2311520034311628c2d0902e5a819b4",
+          "md5": "1d6b432620be68af24bbffc9922a5e21",
+          "sha1": "b3eb8d600ef0ae703fc3f98f7706680c0b47622b"
+        }
+      },
+      "options": {
+        "max_bytes": 268435456,
+        "timeout": 300.0,
+        "recursion_depth": 3,
+        "max_carved_bytes": 67108864,
+        "stat_threshold": 0.1,
+        "strict_coverage": false,
+        "markers": [],
+        "modules": null,
+        "skip_modules": [],
+        "disabled_checks": [],
+        "cover": null,
+        "reference_corpus": null,
+        "gpu": false,
+        "ai_probe_model": null
+      },
+      "identifications": [
+        {
+          "format_id": "text",
+          "description": "Plain text (UTF-8/UTF-16/latin-1)",
+          "confidence": "MEDIUM",
+          "offsets": [
+            0
+          ],
+          "mime": "text/plain"
+        }
+      ],
+      "findings": [],
+      "coverage": [
+        {
+          "check_id": "TRIAGE-IDENTITY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "claimed_extension": "",
+            "identified": [
+              "text"
+            ]
+          }
+        },
+        {
+          "check_id": "TRIAGE-ENTROPY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "global_entropy": 4.917,
+            "chi_square": 6537.8,
+            "serial_correlation": 0.128,
+            "windows": 1,
+            "high_entropy_spike_windows": 0,
+            "valley_windows": 0
+          }
+        },
+        {
+          "check_id": "TRIAGE-OVERLAY",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "structural_end": null,
+            "structural_format": null
+          }
+        },
+        {
+          "check_id": "TRIAGE-CARVE",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "hits": 0,
+            "carved": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-BLOB",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "strings": 9,
+            "blob_candidates": 0,
+            "hash_shaped_strings": 0,
+            "decoded": []
+          }
+        },
+        {
+          "check_id": "TRIAGE-HASHINTEL",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no compact hash corpus configured; hash-shaped strings are identified when present"
+        },
+        {
+          "check_id": "TRIAGE-METADATA",
+          "carrier": "any",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no metadata-bearing container identified"
+        },
+        {
+          "check_id": "TRIAGE-PADDING",
+          "carrier": "any",
+          "status": "ran",
+          "partial": false
+        },
+        {
+          "check_id": "TXT-UNICODE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "length": 546,
+            "invisible_counts": {},
+            "indices": {},
+            "tag_chars": 0
+          }
+        },
+        {
+          "check_id": "TXT-WHITESPACE",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "lines": 10,
+            "lines_with_trailing_whitespace": 0,
+            "trailing_bits": 0,
+            "crlf": 0,
+            "lf": 10,
+            "cr": 0
+          }
+        },
+        {
+          "check_id": "TXT-HTML",
+          "carrier": "text",
+          "status": "n/a",
+          "partial": false,
+          "reason": "text does not look like HTML/XML markup",
+          "details": {
+            "comments": 0,
+            "hidden_styled_elements": 0,
+            "hidden_attributes": 0,
+            "data_uris": 0,
+            "scripts": 0
+          }
+        },
+        {
+          "check_id": "TXT-BLOB",
+          "carrier": "text",
+          "status": "ran",
+          "partial": false,
+          "details": {
+            "blobs_decoded": 0
+          }
+        },
+        {
+          "check_id": "AI-CARRIER-NA",
+          "carrier": "other",
+          "status": "n/a",
+          "partial": false,
+          "reason": "no known AI encoder class in scope for this carrier"
+        }
+      ],
+      "artifacts": [],
+      "children": [],
+      "verdict": "CLEAN",
+      "verdict_summary": "not-found",
+      "exit_code": 0,
+      "errors": [],
+      "elapsed_seconds": 0.005,
+      "origin": {
+        "source": "/home/david/projects/stego/ori-2-0.1.wav",
+        "chain": [
+          "bitplane:WAV PCM sample LSB plane (low bit of each sample, file order)"
+        ],
+        "offset": 44,
+        "depth": 1,
+        "label": "lsb-payload-0"
+      }
+    }
+  ],
+  "verdict": "SUSPECTED-STEGO",
+  "verdict_summary": "found",
+  "exit_code": 2,
   "errors": [],
-  "elapsed_seconds": 0.772
+  "elapsed_seconds": 14.807
 }
