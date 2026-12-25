@@ -14,6 +14,7 @@ import zlib
 from typing import Optional
 
 from .. import utils
+from .. import zipstruct
 
 MAX_ZIP_ENTRY = 16 << 20
 MAX_ZIP_RATIO = 1000.0
@@ -24,26 +25,20 @@ MAX_ZIP_RATIO = 1000.0
 # ---------------------------------------------------------------------------
 
 def find_eocd(data: bytes) -> Optional[int]:
-    n = len(data)
-    search_start = max(0, n - 65557)
-    idx = data.rfind(b"PK\x05\x06", search_start)
-    if idx < 0 or idx + 22 > n:
-        return None
-    comment_len = struct.unpack_from("<H", data, idx + 20)[0]
-    if idx + 22 + comment_len > n:
-        return None
-    return idx
+    """Offset of the real EOCD record (robust candidate walk, ZIP64 aware)."""
+    rec = zipstruct.find_eocd_record(data)
+    return rec["eocd"] if rec else None
 
 
 def parse_central_directory(data: bytes) -> Optional[dict]:
-    eocd = find_eocd(data)
-    if eocd is None:
+    rec = zipstruct.find_eocd_record(data)
+    if rec is None:
         return None
-    try:
-        disk, cd_disk, disk_entries, total_entries, cd_size, cd_offset, eocd_comment_len = \
-            struct.unpack_from("<HHHHIIH", data, eocd + 4)
-    except Exception:
-        return None
+    eocd = rec["eocd"]
+    total_entries = rec["total_entries"]
+    cd_offset = rec["cd_offset"]
+    cd_size = rec["cd_size"]
+    eocd_comment_len = rec["comment_len"]
     entries = []
     off = cd_offset
     n = len(data)
@@ -59,6 +54,17 @@ def parse_central_directory(data: bytes) -> Optional[dict]:
         name_b = bytes(data[off + 46:off + 46 + name_len])
         extra = bytes(data[off + 46 + name_len:off + 46 + name_len + extra_len])
         comment = bytes(data[off + 46 + name_len + extra_len:off + 46 + name_len + extra_len + comment_len])
+        # ZIP64 extended information extra field (0x0001): resolve sentinel
+        # sizes/offsets before comparing against the local header.
+        if (comp_size == 0xFFFFFFFF or uncomp_size == 0xFFFFFFFF or
+                local_offset == 0xFFFFFFFF or disk_start == 0xFFFF):
+            z = zipstruct.resolve_zip64_extra(
+                extra, uncomp_size=uncomp_size, comp_size=comp_size,
+                local_offset=local_offset, disk_start=disk_start)
+            comp_size = z.get("comp_size", comp_size)
+            uncomp_size = z.get("uncomp_size", uncomp_size)
+            local_offset = z.get("local_offset", local_offset)
+            disk_start = z.get("disk_start", disk_start)
         name = name_b.decode("utf-8", "replace")
         entries.append({
             "name": name, "name_bytes": name_b, "flags": flags, "method": method,
@@ -71,7 +77,7 @@ def parse_central_directory(data: bytes) -> Optional[dict]:
             "cd_size": cd_size,
             "comment": bytes(data[eocd + 22:eocd + 22 + eocd_comment_len]),
             "comment_len": eocd_comment_len, "entries": entries,
-            "eocd_end": eocd + 22 + eocd_comment_len}
+            "eocd_end": eocd + 22 + eocd_comment_len, "zip64": bool(rec.get("zip64"))}
 
 
 def _read_local(data: bytes, entry: dict) -> Optional[dict]:
@@ -86,6 +92,12 @@ def _read_local(data: bytes, entry: dict) -> Optional[dict]:
         return None
     name_b = bytes(data[off + 30:off + 30 + name_len])
     extra = bytes(data[off + 30 + name_len:off + 30 + name_len + extra_len])
+    # ZIP64 local headers carry 0xFFFFFFFF placeholders with the real sizes in
+    # the 0x0001 extra field (order: uncompressed, compressed).
+    if comp_size == 0xFFFFFFFF or uncomp_size == 0xFFFFFFFF:
+        z = zipstruct.resolve_zip64_extra(extra, uncomp_size=uncomp_size, comp_size=comp_size)
+        comp_size = z.get("comp_size", comp_size)
+        uncomp_size = z.get("uncomp_size", uncomp_size)
     body_off = off + 30 + name_len + extra_len
     return {"name": name_b.decode("utf-8", "replace"), "name_bytes": name_b,
             "flags": flags, "method": method, "crc": crc, "comp_size": comp_size,
@@ -253,9 +265,7 @@ def analyze_zip(ctx, data: bytes):
                 # red family zip-comment-01 stores the container verbatim in
                 # the comment field).  Cryptographic evidence promotes the
                 # comment-channel note from LOW to MEDIUM/HIGH.
-                ci = cd["comment"].find(utils.STGS_MAGIC)
-                payload = utils.stgs_container(cd["comment"], ci) if ci >= 0 else None
-                if payload is not None:
+                for ci, payload in utils.find_stgs_all(cd["comment"]):
                     digest = hashlib.sha256(payload).hexdigest()
                     ctx.finding("ZIP-008", "MEDIUM",
                                 f"sha256-verified STGS stego container in ZIP archive "
@@ -523,11 +533,10 @@ def analyze_7z(ctx, data: bytes):
                             confidence="LOW", category="structure", carrier="7z",
                             evidence={"offsets": [declared_end, len(data)],
                                       "hex": utils.hexdump(trail, 32)})
-                # sha256-verified STGS container in the trail (red family
-                # 7z-trail-01): promote.
-                hit = utils.find_stgs(trail)
-                if hit:
-                    ci, payload = hit
+                # sha256-verified STGS container(s) in the trail (red family
+                # 7z-trail-01): promote every verified container, not only a
+                # first magic occurrence (a decoy magic must not mask it).
+                for ci, payload in utils.find_stgs_all(trail):
                     utils.promote_verified_container(
                         ctx, "7Z-001", "7z", payload, [declared_end + ci],
                         "7z trailing data", raw=trail, header_offset=ci)

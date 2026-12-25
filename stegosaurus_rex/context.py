@@ -182,9 +182,48 @@ class AnalysisContext:
             mandatory = bool(spec.mandatory) if spec else False
         handle = _CheckHandle()
         if check_id in self.options.disabled_checks:
-            self.add_coverage(check_id, carrier, "skipped", reason="disabled by user",
-                              mandatory=mandatory)
-            yield handle
+            # A context manager cannot skip the `with` body, so the check code
+            # still runs; roll back everything it produced and record the
+            # check as skipped.  Findings/artifacts/children/coverage/gaps
+            # created inside the block must not affect the report.
+            snap = {
+                "findings": list(self.findings),
+                "artifacts": list(self.artifacts),
+                "children": list(self.children),
+                "errors": list(self.errors),
+                "coverage": list(self.coverage),
+                "mandatory_gaps": list(self.mandatory_gaps),
+                "optional_gaps": list(self.optional_gaps),
+                "seen_keys": set(self._seen_finding_keys),
+                "ai_recorded": dict(self._ai_recorded),
+                "artifact_bytes": self._artifact_bytes,
+                "tensor_regions": self._tensor_regions,
+                "analyzer_seen": (dict(self.analyzer.seen_hashes)
+                                  if hasattr(self.analyzer, "seen_hashes") else None),
+                "analyzer_carved": getattr(self.analyzer, "carved_bytes", None),
+            }
+            try:
+                yield handle
+            finally:
+                self.findings[:] = snap["findings"]
+                self.artifacts[:] = snap["artifacts"]
+                self.children[:] = snap["children"]
+                self.errors[:] = snap["errors"]
+                self.coverage[:] = snap["coverage"]
+                self.mandatory_gaps[:] = snap["mandatory_gaps"]
+                self.optional_gaps[:] = snap["optional_gaps"]
+                self._seen_finding_keys = snap["seen_keys"]
+                self._ai_recorded.clear()
+                self._ai_recorded.update(snap["ai_recorded"])
+                self._artifact_bytes = snap["artifact_bytes"]
+                self._tensor_regions = snap["tensor_regions"]
+                if snap["analyzer_seen"] is not None:
+                    self.analyzer.seen_hashes.clear()
+                    self.analyzer.seen_hashes.update(snap["analyzer_seen"])
+                if snap["analyzer_carved"] is not None:
+                    self.analyzer.carved_bytes = snap["analyzer_carved"]
+                self.add_coverage(check_id, carrier, "skipped",
+                                  reason="disabled by user", mandatory=mandatory)
             return
         if self.remaining() <= 0:
             self.add_coverage(check_id, carrier, "skipped", reason="time budget exhausted",
@@ -265,6 +304,19 @@ class AnalysisContext:
         self.coverage = [c for c in self.coverage
                          if not (c.check_id == entry.check_id and c.carrier == carrier)]
         self.coverage.append(entry)
+        # A status upgrade supersedes gap entries recorded for an earlier
+        # (lower) status: drop stale gaps for this check/carrier before
+        # (re)recording the gap for the current status.  Without this, an
+        # "unavailable" that is later upgraded to attempted/negative/positive
+        # leaves a stale mandatory gap and forces ERROR-INCOMPLETE.
+        self.mandatory_gaps = [
+            g for g in self.mandatory_gaps
+            if not (isinstance(g, dict) and g.get("check_id") == check_id
+                    and g.get("carrier") == carrier)]
+        self.optional_gaps = [
+            g for g in self.optional_gaps
+            if not (isinstance(g, dict) and g.get("check_id") == check_id
+                    and g.get("carrier") == carrier)]
         if status == "unavailable" and entry.mandatory:
             self.mandatory_gaps.append({"check_id": check_id, "carrier": carrier, "reason": reason})
 

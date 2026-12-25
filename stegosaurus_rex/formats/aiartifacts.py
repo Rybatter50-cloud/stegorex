@@ -1254,11 +1254,10 @@ def analyze_onnx(ctx, data: bytes):
                         f"ONNX protobuf walk stopped early: {type(exc).__name__}: {exc}",
                         confidence="LOW", category="structure", carrier="onnx",
                         evidence={"parsed_fields": st["fields"]})
-            # sha256-verified STGS container in the tail the protobuf walk
-            # could not consume (red family onnx-trail-01): promote.
-            hit = utils.find_stgs(data)
-            if hit:
-                ci, payload = hit
+            # sha256-verified STGS container(s) in the tail the protobuf walk
+            # could not consume (red family onnx-trail-01): promote every
+            # verified container (decoy-magic resilient).
+            for ci, payload in utils.find_stgs_all(data):
                 utils.promote_verified_container(
                     ctx, "ONNX-001", "onnx", payload, [ci], "ONNX trailing data",
                     raw=data, header_offset=ci)

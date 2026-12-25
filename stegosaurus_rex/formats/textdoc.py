@@ -281,12 +281,14 @@ def _scan_text_stego(ctx, text: str):
                 continue
             # sha256-verified STGS container in a decoded data: URI (red
             # family svg-datauri-01 / GAP-006): promote above the INFO tier.
-            hit = utils.find_stgs(raw)
-            if hit:
-                ci, stgs_payload = hit
-                utils.promote_verified_container(
-                    ctx, "TXT-HTML-003", "text", stgs_payload, [ci],
-                    f"data: URI ({mime or 'unknown'})", raw=raw, header_offset=ci)
+            # Every verified container is promoted; a decoy magic earlier in
+            # the decoded bytes must not mask a later valid one.
+            hits = utils.find_stgs_all(raw)
+            if hits:
+                for ci, stgs_payload in hits:
+                    utils.promote_verified_container(
+                        ctx, "TXT-HTML-003", "text", stgs_payload, [ci],
+                        f"data: URI ({mime or 'unknown'})", raw=raw, header_offset=ci)
                 continue
             m = utils.looks_like_container_magic(raw)
             if raw:
@@ -389,12 +391,13 @@ def analyze_svg(ctx, data: bytes):
                 continue
             # sha256-verified STGS container in an SVG data: URI (red family
             # svg-datauri-01 / GAP-006): promote above the INFO tier.
-            hit = utils.find_stgs(raw)
-            if hit:
-                ci, stgs_payload = hit
-                utils.promote_verified_container(
-                    ctx, "SVG-004", "svg", stgs_payload, [ci],
-                    f"SVG data: URI ({mime})", raw=raw, header_offset=ci)
+            # Every verified container is promoted (decoy-magic resilient).
+            hits = utils.find_stgs_all(raw)
+            if hits:
+                for ci, stgs_payload in hits:
+                    utils.promote_verified_container(
+                        ctx, "SVG-004", "svg", stgs_payload, [ci],
+                        f"SVG data: URI ({mime})", raw=raw, header_offset=ci)
                 continue
             m = utils.looks_like_container_magic(raw)
             if raw:
@@ -437,10 +440,10 @@ def analyze_pdf(ctx, data: bytes):
             # STGS container verification (sha256-verify upgrade path; red
             # family pdf-incr-01 carries the container in an appended
             # /EmbeddedFile stream).  A verified container is cryptographic
-            # evidence — promote from the ghost-revision LOW note.
-            pi = data.find(utils.STGS_MAGIC, 0, min(n, 32 << 20))
-            payload = utils.stgs_container(data, pi) if pi >= 0 else None
-            if payload is not None:
+            # evidence — promote from the ghost-revision LOW note.  Every
+            # verified container is promoted (a decoy magic must not mask a
+            # later valid one).
+            for pi, payload in utils.find_stgs_all(data[: min(n, 32 << 20)]):
                 digest = hashlib.sha256(payload).hexdigest()
                 ctx.finding("PDF-001", "MEDIUM",
                             f"sha256-verified STGS stego container in PDF stream "
@@ -596,15 +599,18 @@ def analyze_ooxml(ctx, data: bytes):
                 _scan_xml_strings(ctx, txt, f"ooxml:{nm}", "ooxml", "OOXML-001")
                 # sha256-verified STGS container (raw or base64-encoded) inside
                 # the customXml part (red family ooxml-customxml-01): promote.
-                hit = utils.find_stgs(body)
-                payload = hit[1] if hit else None
-                if payload is None:
+                # Scan every raw magic occurrence (decoy-magic resilient); fall
+                # back to the base64-in-text scanner when no raw container is
+                # verified.
+                hits = utils.find_stgs_all(body)
+                if not hits:
                     r = utils.find_stgs_in_text(txt)
-                    payload = r[0] if r else None
-                if payload:
+                    if r:
+                        hits = [(0, r[0])]
+                for ci, payload in hits:
                     utils.promote_verified_container(
-                        ctx, "OOXML-001", "ooxml", payload, [0],
-                        f"OOXML custom XML part '{nm}'")
+                        ctx, "OOXML-001", "ooxml", payload, [ci],
+                        f"OOXML custom XML part '{nm}'", raw=body, header_offset=ci)
                 ctx.recurse(body, label=f"ooxml-{utils.sanitize_name(nm.replace('/', '_'))}",
                             edge=f"ooxml:part:{nm}", declared_name=os.path.basename(nm))
             elif low.startswith("ppt/slides/slide") and low.endswith(".xml"):
@@ -939,13 +945,14 @@ def _analyze_email_part(ctx, part: dict, carrier: str, prefix: str = ""):
         # sha256-verified STGS container in a (possibly bare) MIME part (red
         # family email-hidden-01 / GAP-010): verified-container tier. Crypto
         # evidence stands alone; the payload is extracted and recursed
-        # directly, so the generic attachment path is skipped for it.
-        hit = utils.find_stgs(decoded)
-        if hit:
-            ci, payload = hit
-            utils.promote_verified_container(
-                ctx, "EMAIL-004", carrier, payload, [ci],
-                f"email MIME part ({ctype})", raw=decoded, header_offset=ci)
+        # directly, so the generic attachment path is skipped for it.  All
+        # verified containers are promoted (decoy-magic resilient).
+        hits = utils.find_stgs_all(decoded)
+        if hits:
+            for ci, payload in hits:
+                utils.promote_verified_container(
+                    ctx, "EMAIL-004", carrier, payload, [ci],
+                    f"email MIME part ({ctype})", raw=decoded, header_offset=ci)
         elif magic or filename:
             ctx.finding("EMAIL-004", "INFO" if magic in ("png", "jpeg", "gif") else "LOW",
                         f"Email MIME part (content-type '{ctype}', filename '{filename or 'none'}', {len(decoded)} bytes"

@@ -20,6 +20,7 @@ from typing import Optional
 
 from . import identify as I
 from . import utils
+from . import zipstruct
 from .checks import get as check_spec
 
 _MAX_BLOB_CANDIDATES = 64
@@ -47,10 +48,59 @@ def _png_end(data, start=0) -> Optional[int]:
 
 
 def _jpeg_end(data, start=0) -> Optional[int]:
-    if data[start:start + 3] != b"\xff\xd8\xff":
+    """Offset just past the JPEG's real EOI marker (segment walk).
+
+    Uses the marker structure, not `rfind(FF D9)`: bytes appended after the
+    image — or inside a hidden payload (a PDF with an embedded JPEG, another
+    JPEG, ...) — often contain `FF D9` and must not move the structural end.
+    Walks SOI -> marker segments -> (SOS -> entropy-coded data, skipping
+    byte stuffing `FF 00` and restart markers `FF D0-D7`) until EOI.
+    Returns None when the structure is truncated or has no EOI.
+    """
+    n = len(data)
+    if start < 0 or start + 2 > n or data[start:start + 2] != b"\xff\xd8":
         return None
-    idx = data.rfind(b"\xff\xd9", start)
-    return idx + 2 if idx >= 0 else None
+    i = start + 2
+    while i < n:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        while i < n and data[i] == 0xFF:      # fill bytes
+            i += 1
+        if i >= n:
+            return None
+        m = data[i]
+        i += 1
+        if m == 0xD9:                         # EOI
+            return i
+        if m == 0x00 or m == 0x01 or 0xD0 <= m <= 0xD7 or m == 0xD8:
+            continue                          # stuffed byte / TEM / RSTn / SOI
+        if i + 2 > n:
+            return None
+        ln = struct.unpack_from(">H", data, i)[0]
+        if ln < 2:
+            return None
+        seg_end = i + ln
+        if seg_end > n:
+            return None
+        i = seg_end
+        if m == 0xDA:                         # SOS: entropy-coded data follows
+            while i + 1 < n:
+                j = data.find(b"\xff", i)
+                if j < 0 or j + 1 >= n:
+                    return None
+                nxt = data[j + 1]
+                if nxt == 0x00 or 0xD0 <= nxt <= 0xD7:
+                    i = j + 2                 # byte stuffing / restart marker
+                    continue
+                if nxt == 0xFF:
+                    i = j + 1                 # fill byte; keep scanning
+                    continue
+                i = j                         # a real marker; outer loop reads it
+                break
+            else:
+                return None
+    return None
 
 
 def _gif_end(data, start=0) -> Optional[int]:
@@ -97,14 +147,19 @@ def _gif_end(data, start=0) -> Optional[int]:
 
 
 def _zip_end(data, start=0) -> Optional[int]:
-    n = len(data)
-    search_start = max(start, n - 65557)
-    idx = data.rfind(b"PK\x05\x06", search_start)
-    if idx < 0 or idx + 22 > n:
+    """End of the ZIP's EOCD record + comment (robust EOCD walk, ZIP64 aware).
+
+    Shares `zipstruct.find_eocd_record` with the archives module: candidates
+    are validated backwards over the whole buffer, so EOCD signature bytes in
+    the comment or an overlay longer than the 65,557-byte trailer window do
+    not hide the real EOCD.  `archive_base=start` handles carved archives
+    whose central-directory offsets are relative to the embedded start.
+    """
+    try:
+        rec = zipstruct.find_eocd_record(data, start=max(0, start), archive_base=max(0, start))
+    except Exception:
         return None
-    comment_len = struct.unpack_from("<H", data, idx + 20)[0]
-    end = idx + 22 + comment_len
-    return end if end <= n else None
+    return rec["end"] if rec else None
 
 
 def _pdf_end(data, start=0) -> Optional[int]:
@@ -715,13 +770,13 @@ def analyze(ctx, identifications: list):
                 # Cryptographic evidence stands alone; the payload is extracted
                 # and recursed directly, so the generic overlay recursion is
                 # skipped to avoid re-analyzing the same container.
-                hit = utils.find_stgs(trailing)
-                if hit:
-                    ci, payload = hit
-                    utils.promote_verified_container(
-                        ctx, "TRIAGE-003", struct_fmt or "overlay", payload,
-                        [struct_end + ci], f"{struct_fmt} trailing data",
-                        raw=trailing, header_offset=ci)
+                hits = utils.find_stgs_all(trailing)
+                if hits:
+                    for ci, payload in hits:
+                        utils.promote_verified_container(
+                            ctx, "TRIAGE-003", struct_fmt or "overlay", payload,
+                            [struct_end + ci], f"{struct_fmt} trailing data",
+                            raw=trailing, header_offset=ci)
                 else:
                     art = ctx.save_artifact(f"overlay_{struct_fmt}_{struct_end}.bin", trailing,
                                             "overlay", f"Trailing data after {struct_fmt} end",

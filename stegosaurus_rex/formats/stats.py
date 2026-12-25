@@ -43,8 +43,13 @@ def chi_square_channel(chan: np.ndarray, block_size: int = 1024) -> dict:
     if not mask.any():
         return {"chi2": 0.0, "df": 0, "p": 0.0, "p_block_mean": 0.0, "score": 0.0}
     exp = tot[mask] / 2.0
-    stat = float((((ev[mask] - exp) ** 2) / exp).sum())
-    df = int(mask.sum() - 1)
+    # Westfeld-Pfitzmann statistic: both members of each pair contribute,
+    # ((ev-exp)^2 + (od-exp)^2) / exp.  Since ev + od = 2*exp the two terms
+    # are equal, but summing both (rather than one) is what calibrates the
+    # chi-square survival function correctly.
+    stat = float((((ev[mask] - exp) ** 2) / exp
+                  + ((od[mask] - exp) ** 2) / exp).sum())
+    df = int(mask.sum())
     p_full = float(_sps.chi2.sf(stat, df)) if df > 0 else 0.0
 
     # Block-wise p-values (block 1024 samples, up to 512 blocks).
@@ -61,8 +66,9 @@ def chi_square_channel(chan: np.ndarray, block_size: int = 1024) -> dict:
             if m.sum() < 2:
                 continue
             ex = e[m] / 2.0
-            st = float((((c[0::2][m] - ex) ** 2) / ex).sum())
-            ps.append(float(_sps.chi2.sf(st, int(m.sum() - 1))))
+            st = float((((c[0::2][m] - ex) ** 2) / ex
+                        + ((c[1::2][m] - ex) ** 2) / ex).sum())
+            ps.append(float(_sps.chi2.sf(st, int(m.sum()))))
         p_block_mean = float(np.mean(ps)) if ps else p_full
     else:
         p_block_mean = p_full

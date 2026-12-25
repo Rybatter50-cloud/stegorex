@@ -691,17 +691,27 @@ def _decode_png_own(data: bytes, chunks: list) -> Optional[tuple]:
     return None
 
 
-def _png_text_value(ctype: bytes, data: bytes) -> Optional[str]:
+def _png_text_fields(ctype: bytes, data: bytes) -> Optional[tuple]:
+    """Return (display_text, raw_text_bytes) for a PNG text chunk.
+
+    `raw_text_bytes` is the original payload byte sequence (keyword stripped;
+    decompressed for zTXt/compressed iTXt) and is what a binary STGS
+    container must be verified against.  `display_text` is only for marker
+    scanning and size notes: tEXt/zTXt are latin-1, iTXt is UTF-8 (decoded
+    with replacement so invalid bytes never raise).
+    """
     try:
         if ctype == b"tEXt":
             kw, _, txt = data.partition(b"\x00")
-            return txt.decode("latin-1")
+            return txt.decode("latin-1"), bytes(txt)
         if ctype == b"zTXt":
             kw, _, rest = data.partition(b"\x00")
             if not rest:
                 return None
             dec = utils.bounded_zlib_decompress(rest[1:], 8 << 20)
-            return dec.decode("latin-1") if dec else None
+            if dec is None:
+                return None
+            return dec.decode("latin-1"), bytes(dec)
         if ctype == b"iTXt":
             kw, _, rest = data.partition(b"\x00")
             if len(rest) < 2:
@@ -711,11 +721,17 @@ def _png_text_value(ctype: bytes, data: bytes) -> Optional[str]:
             _lang, _, rest = rest.partition(b"\x00")
             _tkw, _, text = rest.partition(b"\x00")
             if comp_flag:
-                text = utils.bounded_zlib_decompress(text, 8 << 20) or b""
-            return text.decode("utf-8", "replace")
+                dec = utils.bounded_zlib_decompress(text, 8 << 20)
+                text = dec if dec is not None else b""
+            return text.decode("utf-8", "replace"), bytes(text)
     except Exception:
         return None
     return None
+
+
+def _png_text_value(ctype: bytes, data: bytes) -> Optional[str]:
+    fields = _png_text_fields(ctype, data)
+    return fields[0] if fields else None
 
 
 def analyze_png(ctx, data: bytes) -> Optional[tuple]:
@@ -783,20 +799,21 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
         # text chunks
         for c in chunks:
             if c["type"] in (b"tEXt", b"zTXt", b"iTXt"):
-                txt = _png_text_value(c["type"], c["data"])
-                if txt is None:
+                fields = _png_text_fields(c["type"], c["data"])
+                if fields is None:
                     continue
+                txt, raw_txt = fields
                 ctx.scan_user_markers(txt, origin=f"png:{c['type'].decode()}", offset=c["offset"])
                 # STGS container verification (sha256-verify upgrade path):
                 # the decompressed chunk bytes may carry a verified container
                 # verbatim (red family png-meta-01 channel).  A verified
                 # container is cryptographic evidence — promote to
                 # MEDIUM/HIGH rather than the size-based LOW note below.
-                # (latin-1 decode/encode is lossless, so raw_txt is the
-                # chunk's original — possibly binary — payload bytes)
-                raw_txt = txt.encode("latin-1") if txt else b""
-                payload = utils.stgs_container(raw_txt)
-                if payload is not None:
+                # Verification runs on the raw payload bytes (never on a
+                # latin-1 re-encoding of UTF-8-decoded text), and every
+                # verified container is promoted (a decoy magic must not mask
+                # a later valid one).
+                for ci, payload in utils.find_stgs_all(raw_txt):
                     digest = hashlib.sha256(payload).hexdigest()
                     ctx.finding("IMG-PNG-005", "MEDIUM",
                                 f"sha256-verified STGS stego container in PNG text chunk "
@@ -805,7 +822,7 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
                                 evidence={"offsets": [c["offset"]],
                                           "payload_bytes": len(payload),
                                           "payload_sha256": digest,
-                                          "header_hex": utils.hexdump(raw_txt[:44], 44)},
+                                          "header_hex": utils.hexdump(raw_txt[ci:ci + 44], 44)},
                                 details={"tier": "verified-container",
                                          "note": "8B marker + u32 len + 32B sha256; "
                                                  "digest matches payload"})
@@ -966,35 +983,32 @@ def analyze_png(ctx, data: bytes) -> Optional[tuple]:
                                  "decompression cap; tail scan limited to the "
                                  "consumed portion")
                 if tail:
-                    payload = utils.stgs_container(tail)
-                    if payload is None:
-                        mi = tail.find(utils.STGS_MAGIC)
-                        if mi >= 0:
-                            payload = utils.stgs_container(tail, mi)
-                    if payload is not None:
-                        digest = hashlib.sha256(payload).hexdigest()
-                        ctx.finding("IMG-PNG-009", "MEDIUM",
-                                    f"sha256-verified STGS stego container in the "
-                                    f"trailing DEFLATE tail of the IDAT stream "
-                                    f"({len(payload)} payload bytes; decoders "
-                                    f"ignore it — image renders unchanged)",
-                                    confidence="HIGH", category="stego", carrier="png",
-                                    evidence={"payload_bytes": len(payload),
-                                              "payload_sha256": digest,
-                                              "trailing_bytes": len(tail),
-                                              "header_hex": utils.hexdump(tail[:44], 44)},
-                                    details={"tier": "verified-container",
-                                             "note": "8B marker + u32 len + 32B "
-                                                     "sha256; digest matches "
-                                                     "payload; tail sits inside "
-                                                     "the declared IDAT length(s)"})
-                        art = ctx.save_artifact("png_deflate_tail_stgs.bin", payload,
-                                                "stego-payload",
-                                                "STGS payload from PNG trailing "
-                                                "DEFLATE tail")
-                        if art:
-                            ctx.recurse(payload, label=os.path.basename(art),
-                                        edge="png:idat-tail")
+                    hits = utils.find_stgs_all(tail)
+                    if hits:
+                        for mi, payload in hits:
+                            digest = hashlib.sha256(payload).hexdigest()
+                            ctx.finding("IMG-PNG-009", "MEDIUM",
+                                        f"sha256-verified STGS stego container in the "
+                                        f"trailing DEFLATE tail of the IDAT stream "
+                                        f"({len(payload)} payload bytes; decoders "
+                                        f"ignore it — image renders unchanged)",
+                                        confidence="HIGH", category="stego", carrier="png",
+                                        evidence={"payload_bytes": len(payload),
+                                                  "payload_sha256": digest,
+                                                  "trailing_bytes": len(tail),
+                                                  "header_hex": utils.hexdump(tail[mi:mi + 44], 44)},
+                                        details={"tier": "verified-container",
+                                                 "note": "8B marker + u32 len + 32B "
+                                                         "sha256; digest matches "
+                                                         "payload; tail sits inside "
+                                                         "the declared IDAT length(s)"})
+                            art = ctx.save_artifact("png_deflate_tail_stgs.bin", payload,
+                                                    "stego-payload",
+                                                    "STGS payload from PNG trailing "
+                                                    "DEFLATE tail")
+                            if art:
+                                ctx.recurse(payload, label=os.path.basename(art),
+                                            edge="png:idat-tail")
                     else:
                         ctx.finding("IMG-PNG-009", "LOW",
                                     f"{len(tail)} byte(s) of trailing data after "
@@ -1053,10 +1067,18 @@ def _jpeg_segments(data: bytes):
         off += 2 + ln
         if marker == 0xDA:  # SOS: entropy-coded data follows
             sos_seen = True
-            # find EOI
-            eoi = data.rfind(b"\xff\xd9")
-            eoi = eoi if eoi >= off else -1
-            segs.append({"marker": 0xD9, "offset": eoi, "length": 2, "data": b""})
+            # Locate the real EOI with the shared marker walker (skips byte
+            # stuffing, restart markers and any FF D9 bytes inside the entropy
+            # data / appended payload); append the EOI segment only when the
+            # walk actually found one, so a truncated JPEG is not reported as
+            # having an EOI.
+            try:
+                from ..triage import _jpeg_end
+                jend = _jpeg_end(data, 0)
+            except Exception:
+                jend = None
+            if jend is not None and jend >= 2 and data[jend - 2:jend] == b"\xff\xd9":
+                segs.append({"marker": 0xD9, "offset": jend - 2, "length": 2, "data": b""})
             break
     return segs
 
@@ -1114,10 +1136,10 @@ def analyze_jpeg(ctx, data: bytes) -> Optional[tuple]:
         if data[:2] != b"\xff\xd8":
             ctx.finding("IMG-JPEG-001", "LOW", "JPEG does not start with SOI", confidence="MEDIUM",
                         category="structure", carrier="jpeg", evidence={"offsets": [0]})
-        if 0xD9 not in markers and data.rfind(b"\xff\xd9") < 2:
+        if 0xD9 not in markers:
             ctx.finding("IMG-JPEG-002", "LOW", "JPEG has no EOI marker (truncated or marker hidden)",
                         confidence="MEDIUM", category="structure", carrier="jpeg",
-                        evidence={"offsets": [len(data) - 2]})
+                        evidence={"offsets": [max(0, len(data) - 2)]})
         # COM comments + F5 gd-jpeg signature
         for s in segs:
             if s["marker"] == 0xFE:
@@ -1143,9 +1165,7 @@ def analyze_jpeg(ctx, data: bytes) -> Optional[tuple]:
                 # sha256-verified STGS container in the COM segment (red family
                 # jpeg-com-01): cryptographic evidence promotes the channel
                 # note from LOW to MEDIUM and recurses into the payload.
-                hit = utils.find_stgs(s["data"])
-                if hit:
-                    ci, payload = hit
+                for ci, payload in utils.find_stgs_all(s["data"]):
                     utils.promote_verified_container(
                         ctx, "IMG-JPEG-003", "jpeg", payload,
                         [s["offset"] + ci], "JPEG COM segment",

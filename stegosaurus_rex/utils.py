@@ -734,18 +734,60 @@ def stgs_container(data, offset: int = 0):
     return payload
 
 
+def find_stgs_all(data: bytes, limit: int = 16, max_candidates: int = 256,
+                  max_scan_bytes: int = 64 << 20) -> list:
+    """All sha256-verified STGS containers in `data`: [(offset, payload), ...].
+
+    Every `STGS_MAGIC` occurrence is verified, so an invalid/decoy magic
+    earlier in the buffer cannot hide a later verified container.  The
+    digest check makes a false positive ~2^-256, so callers may promote
+    findings on this signal alone (plan §3.2 tier T1).
+
+    Bounded: at most `limit` verified containers are returned, at most
+    `max_candidates` magic occurrences are examined, and at most
+    `max_scan_bytes` of candidate payload bytes are hashed (a crafted file
+    full of plausible-looking magic+length pairs cannot make the scan
+    expensive).  The length/offset pre-checks mirror `stgs_container`.
+    """
+    out = []
+    if not data:
+        return out
+    n = len(data)
+    start = 0
+    checked = 0
+    budget = max(1, int(max_scan_bytes))
+    while len(out) < max(1, limit) and checked < max(1, max_candidates):
+        ci = data.find(STGS_MAGIC, start)
+        if ci < 0:
+            break
+        checked += 1
+        start = ci + len(STGS_MAGIC)
+        if ci + STGS_HEADER_LEN > n:
+            break
+        (length,) = struct.unpack_from("<I", data, ci + 8)
+        if length < 1 or length > _STGS_MAX_PAYLOAD:
+            continue
+        if ci + STGS_HEADER_LEN + length > n:
+            continue
+        if length > budget:
+            break
+        budget -= length
+        payload = stgs_container(data, ci)
+        if payload is not None:
+            out.append((ci, payload))
+    return out
+
+
 def find_stgs(data: bytes):
-    """(offset, payload) of a sha256-verified STGS container in `data`.
+    """(offset, payload) of the first sha256-verified STGS container in `data`.
 
     Returns None when no verified container is present.  The digest check
     makes a false positive ~2^-256, so callers may promote findings on this
-    signal alone (plan §3.2 tier T1).
+    signal alone (plan §3.2 tier T1).  Callers that must not be fooled by a
+    decoy magic earlier in the buffer should use `find_stgs_all`.
     """
-    ci = data.find(STGS_MAGIC)
-    if ci < 0:
-        return None
-    payload = stgs_container(data, ci)
-    return None if payload is None else (ci, payload)
+    hits = find_stgs_all(data, limit=1)
+    return hits[0] if hits else None
 
 
 def find_stgs_in_text(text: str):
@@ -753,16 +795,16 @@ def find_stgs_in_text(text: str):
 
     Some channels (pcapng comments, OOXML customXml parts) carry the
     container base64-encoded.  Returns None when no verified container is
-    present.
+    present.  Each decoded blob is scanned for every verified container (a
+    decoy magic inside the blob cannot hide a later valid container).
     """
     for m in re.finditer(r"[A-Za-z0-9+/]{16,}={0,2}", text):
         try:
             raw = base64.b64decode(m.group(0))
         except Exception:
             continue
-        hit = find_stgs(raw)
-        if hit:
-            return hit[1], m.start()
+        for _ci, payload in find_stgs_all(raw):
+            return payload, m.start()
     return None
 
 

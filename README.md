@@ -355,7 +355,10 @@ kept (reported in `registry_notes`).
 python3 -m pytest tests
 ```
 
-The suite (273 tests) covers: verdict/exit-code precedence; report schema and
+The suite (327 tests) covers: P0 regressions (JPEG overlay/EOI walk, ZIP
+EOCD/ZIP64, decoy-STGS resilience, PNG iTXt raw bytes, `--disable-check`
+rollback, chi-square reference values, AI coverage upgrade); verdict/exit-code
+precedence; report schema and
 mandatory coverage; read-only target hygiene; registry schema, user extensions,
 demotion/escalation and Ed25519 verification; H.264 real-x264, YouTube-stamp,
 unknown-UUID, payload-bearing, embedded-ZIP, stub-alone, cadence, AVCC, MP4

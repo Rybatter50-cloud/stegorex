@@ -8,6 +8,63 @@ semantic versioning.
 > (the project was developed over a short window and published in a batch);
 > see the commit log for exact timing and detail.
 
+## [1.4.1] - 2026-12-25
+
+Freeze-exception hardening release: fixes the P0 findings of the v1.4.0 code
+review (detection/verdict integrity). No new detection families.
+
+### Fixed
+
+- **JPEG trailing-data bypass** — the JPEG structural end is now found by
+  walking the marker structure (SOI → marker segments → SOS entropy data →
+  EOI) instead of `rfind(FF D9)`. A trailing `FF D9` (or a payload that
+  contains `FF D9`, such as a PDF with an embedded JPEG) no longer hides an
+  appended sha256-verified STGS container or lets the scan read CLEAN.
+  `IMG-JPEG-002` now fires for a truncated JPEG (an EOI segment was
+  previously synthesized even when absent).
+- **`--disable-check` now actually disables** — a disabled check's findings,
+  artifacts, children, errors, coverage, gaps and dedupe/AI state are rolled
+  back and the check is recorded as `skipped`; previously the body still ran
+  and emitted findings while coverage claimed the check was skipped.
+- **ZIP EOCD / ZIP64** — a valid ZIP whose comment contains the EOCD
+  signature, or whose overlay is larger than the 65,557-byte trailer window,
+  is now parsed correctly (shared whole-buffer candidate walk plus ZIP64
+  locator/EOCD and 0x0001 extra-field resolution in the new
+  `stegosaurus_rex/zipstruct.py`). Forced-ZIP64 local headers no longer raise
+  a false `ZIP-001`.
+- **Decoy `STGS` magic no longer masks verified containers** —
+  `find_stgs_all()` verifies every magic occurrence (bounded), and every
+  channel now promotes all verified containers. A decoy magic before a real
+  container no longer downgrades e.g. 7z/ONNX trailing containers from
+  SUSPECTED-STEGO to ANOMALOUS.
+- **PNG iTXt handling** — non-Latin-1 UTF-8 text no longer aborts
+  `IMG-PNG-005`/`IMG-PNG-STRUCT` (which skipped PLTE validation, height
+  repair and later text chunks); STGS verification runs on the raw chunk
+  bytes, so binary containers in iTXt verify.
+- **Westfeld-Pfitzmann chi-square statistic** — the statistic now sums both
+  members of each frequency pair (it was half of Pearson's) with
+  df = number of non-empty pairs, fixing inflated p-values and the
+  LSBR/LSBM attribution bias.
+- **AI coverage upgrade** — an `unavailable` AI-probe status that is later
+  upgraded to `attempted`/`negative`/`positive` no longer leaves a stale
+  mandatory gap that forced `ERROR-INCOMPLETE`.
+
+### Added
+
+- `stegosaurus_rex/zipstruct.py` — shared robust ZIP EOCD/ZIP64 helpers.
+- `tests/test_p0_regressions.py` — 14 regression tests for the fixes above
+  (327 tests total; 3 skipped for the absent HIFI-Stego samples).
+
+### Changed
+
+- Version bumped to **1.4.1** (runtime `TOOL_VERSION` and packaging metadata
+  in lockstep); README test count corrected (273 → 327).
+
+### Internal
+
+- v1.4.0 code review record: `findings.md` (39 findings) and
+  `recommended.md` (remediation plan); kept as local planning documents.
+
 ## [1.4.0] - 2026-12-23
 
 Development frozen at this version for the product release.
