@@ -269,14 +269,16 @@ def test_worker_argv_parity_with_retention_flags():
     cli = _worker_cmd(argparse.Namespace(**base, workdir="/P",
                                           keep_workdir=False), "/t.bin", "/j.json", "/P")
     assert tui == cli
-    assert tui[-3:-1] == ["--workdir", "/P"]
+    assert tui[-4:-2] == ["--workdir", "/P"]
+    assert tui[-2:] == ["--", "/t.bin"]
 
     # --keep-workdir equivalence (no explicit workdir)
     tui2 = worker_argv(TuiOptions(keep_workdir=True), "/t.bin", "/j.json", None)
     cli2 = _worker_cmd(argparse.Namespace(**base, workdir=None,
                                           keep_workdir=True), "/t.bin", "/j.json", None)
     assert tui2 == cli2
-    assert tui2[-2] == "--keep-workdir"   # target is appended after flags
+    assert tui2[-3] == "--keep-workdir"   # target is appended after flags
+    assert tui2[-2:] == ["--", "/t.bin"]
 
 
 # -- end-to-end Pilot run -----------------------------------------------------

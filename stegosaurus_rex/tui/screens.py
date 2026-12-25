@@ -41,6 +41,12 @@ class QueueScreen(Screen):
         Binding("escape", "quit_app", "quit"),
     ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Selection is kept by path so filtering/re-rendering never silently
+        # clears it (and hidden-but-selected candidates stay selected).
+        self._selected: set = set()
+
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
         yield Static("stegorex — target picker", id="queue-title")
@@ -54,8 +60,8 @@ class QueueScreen(Screen):
         table.add_column("Size", key="size", width=10)
         table.add_column("Modified", key="modified", width=10)
         table.add_column("File", key="file")
-        for path in getattr(self.app, "candidates", []):
-            table.add_row(*self._row_values(path), key=path)
+        for idx, path in enumerate(getattr(self.app, "candidates", [])):
+            table.add_row(*self._row_values(path), key=f"{idx}:{path}")
         self._refresh_hint()
 
     def _refresh_hint(self) -> None:
@@ -76,13 +82,24 @@ class QueueScreen(Screen):
     def action_invert(self) -> None:
         table = self.query_one("#picker-table", DataTable)
         for row_key in table.rows:
-            cur = table.get_row(row_key)[0]
-            table.update_cell(row_key, "sel", "[ ]" if cur == "[x]" else "[x]")
+            path = str(table.get_row(row_key)[3])
+            if path in self._selected:
+                self._selected.discard(path)
+                mark = "[ ]"
+            else:
+                self._selected.add(path)
+                mark = "[x]"
+            table.update_cell(row_key, "sel", mark)
         self._refresh_hint()
 
     def _set_all(self, mark: str) -> None:
         table = self.query_one("#picker-table", DataTable)
         for row_key in list(table.rows):
+            path = str(table.get_row(row_key)[3])
+            if mark == "[x]":
+                self._selected.add(path)
+            else:
+                self._selected.discard(path)
             table.update_cell(row_key, "sel", mark)
         self._refresh_hint()
 
@@ -115,7 +132,11 @@ class QueueScreen(Screen):
             row_key = table.coordinate_to_cell_key(table.cursor_coordinate).row_key
         except Exception:
             return
-        path = getattr(row_key, "value", None) or str(row_key)
+        try:
+            path = str(table.get_row(row_key)[3])
+        except Exception:
+            path = getattr(row_key, "value", None) or str(row_key)
+        self._selected.discard(path)
         if path in self.app.candidates:
             self.app.candidates.remove(path)
         try:
@@ -133,7 +154,8 @@ class QueueScreen(Screen):
 
     def _row_values(self, path: str):
         from .picker import file_size
-        return ["[ ]", _human_size(file_size(path)), _last_modified(path), path]
+        mark = "[x]" if path in self._selected else "[ ]"
+        return [mark, _human_size(file_size(path)), _last_modified(path), path]
 
     def add_candidate(self, path: str) -> None:
         """Append a newly-added target; respects the active filter."""
@@ -142,7 +164,8 @@ class QueueScreen(Screen):
         self.app.candidates.append(path)
         if self._passes_filter(path):
             table = self.query_one("#picker-table", DataTable)
-            table.add_row(*self._row_values(path), key=path)
+            idx = len(self.app.candidates) - 1
+            table.add_row(*self._row_values(path), key=f"{idx}:{path}")
             self._refresh_hint()
 
     def apply_filter(self, text: str) -> None:
@@ -150,9 +173,9 @@ class QueueScreen(Screen):
         self.app.filter_text = text
         table = self.query_one("#picker-table", DataTable)
         table.clear()
-        for path in self.app.candidates:
+        for idx, path in enumerate(self.app.candidates):
             if self._passes_filter(path):
-                table.add_row(*self._row_values(path), key=path)
+                table.add_row(*self._row_values(path), key=f"{idx}:{path}")
         self._refresh_hint()
 
 
@@ -194,6 +217,14 @@ class RunScreen(Screen):
 
     def _update_telemetry(self) -> None:
         from .telemetry import format_telemetry
+        # The 1 Hz tick also reconciles the table/progress state, so a
+        # cancelled job (which emits no supervisor event) or a completion
+        # that happened while another screen was on top never leaves the
+        # view stuck.
+        try:
+            self.refresh_table()
+        except Exception:
+            pass
         try:
             t = self._telemetry.sample()
             running = sum(1 for j in self.app.jobs
@@ -231,13 +262,13 @@ class RunScreen(Screen):
             "failed": glyphs.cross, "timed-out": glyphs.cross,
             "cancelled": glyphs.dot,
         }
-        for job in app.jobs:
+        for idx, job in enumerate(app.jobs):
             if job.state == JobState.RUNNING and job.suspended:
                 st = glyphs.pause  # frozen by a pause (SIGSTOP)
             else:
                 st = glyph_for.get(job.state.value, "?")
             verdict = job.verdict or "—"
-            table.add_row(st, verdict, job.path, key=job.path)
+            table.add_row(st, verdict, job.path, key=f"{idx}:{job.path}")
         if app.jobs:
             try:
                 table.move_cursor(row=min(prev_row, len(app.jobs) - 1))
@@ -288,8 +319,18 @@ class RunScreen(Screen):
         row_key = self._row_key_at_cursor(table)
         if row_key is None:
             return None
-        path = getattr(row_key, "value", None) or str(row_key)
+        path = self._row_path(table, row_key)
         return next((j for j in self.app.jobs if j.path == path), None)
+
+    @staticmethod
+    def _row_path(table, row_key) -> str:
+        try:
+            row = table.get_row(row_key)
+            if len(row) >= 3:
+                return str(row[2])
+        except Exception:
+            pass
+        return getattr(row_key, "value", None) or str(row_key)
 
     def _explain_text(self, job) -> str:
         """Short verdict explanation + next-action hint for the selected row.
@@ -365,7 +406,7 @@ class RunScreen(Screen):
         row_key = self._row_key_at_cursor(table)
         if row_key is None:
             return
-        path = getattr(row_key, "value", None) or str(row_key)
+        path = self._row_path(table, row_key)
         self.app.cancel_job_by_path(path)
 
     def action_detail(self) -> None:
@@ -374,7 +415,7 @@ class RunScreen(Screen):
         row_key = self._row_key_at_cursor(table)
         if row_key is None:
             return
-        path = getattr(row_key, "value", None) or str(row_key)
+        path = self._row_path(table, row_key)
         job = next((j for j in self.app.jobs if j.path == path), None)
         if job is None:
             return

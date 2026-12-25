@@ -48,19 +48,10 @@ class SupervisorEvent:
 
 def _synth_error_report(path: str, message: str) -> dict:
     """Mirror cli.run_batch's synthetic ERROR-INCOMPLETE report so a crashed
-    or timed-out worker never kills the run (tui-plan §6)."""
-    from .. import RULESET_VERSION, SCHEMA_VERSION, TOOL_VERSION
-    from .. import utils
-    return {
-        "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
-        "ruleset_version": RULESET_VERSION,
-        "generated_at": utils.now_iso(),
-        "input": {"path": os.path.abspath(path), "size": 0, "hashes": {}},
-        "identifications": [], "findings": [], "coverage": [], "artifacts": [],
-        "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
-        "exit_code": 4,
-        "errors": [{"check_id": "TUI", "error": message}],
-    }
+    or timed-out worker never kills the run (tui-plan §6).  Uses the same
+    ``BATCH`` check_id as the CLI batch path so batch envelopes match."""
+    from ..report import synth_error_report
+    return synth_error_report(path, message)
 
 
 async def _drain(proc, comm_task):
@@ -150,12 +141,15 @@ class Supervisor:
         self.workdir_root = workdir_root
         self.env = env
         self._queue: deque = deque()
-        self._procs: dict[str, asyncio.subprocess.Process] = {}  # job.path -> proc
-        self._tasks: dict[str, asyncio.Task] = {}                # job.path -> task
+        # Keyed by id(job), not path: duplicate targets (or the same path
+        # re-queued in a later run) must not share or clobber process/task
+        # state.
+        self._procs: dict[int, asyncio.subprocess.Process] = {}
+        self._tasks: dict[int, asyncio.Task] = {}
         self._paused = False
         self._stopping = False
         self._workdir_counter = 0
-        self._suspended: set = set()  # job.path of SIGSTOP-frozen workers
+        self._suspended: set[int] = set()  # id(job) of SIGSTOP-frozen workers
 
     # -- control ---------------------------------------------------------
     def pause(self) -> None:
@@ -166,22 +160,22 @@ class Supervisor:
         for job in self._jobs_running():
             if job.suspended_since is not None:
                 continue
-            proc = self._procs.get(job.path)
+            proc = self._procs.get(id(job))
             if proc is not None and _freeze_proc(proc):
                 job.suspended_since = time.monotonic()
-                self._suspended.add(job.path)
+                self._suspended.add(id(job))
 
     def resume(self) -> None:
         """Un-freeze every suspended worker and close its frozen-time
         accounting (so the per-file timeout budget stays honest)."""
         self._paused = False
-        for path in list(self._suspended):
-            job = next((j for j in self.jobs if j.path == path), None)
+        for jid in list(self._suspended):
+            job = next((j for j in self.jobs if id(j) == jid), None)
             if job is not None and job.suspended_since is not None:
                 job.suspended_total += time.monotonic() - job.suspended_since
                 job.suspended_since = None
-            self._suspended.discard(path)
-            proc = self._procs.get(path)
+            self._suspended.discard(jid)
+            proc = self._procs.get(jid)
             if proc is not None:
                 _thaw_proc(proc)
 
@@ -190,9 +184,13 @@ class Supervisor:
         return self._paused
 
     @property
+    def stopping(self) -> bool:
+        return self._stopping
+
+    @property
     def suspended_paths(self) -> set:
         """Copy of the job paths whose workers are currently frozen."""
-        return set(self._suspended)
+        return {j.path for j in self.jobs if id(j) in self._suspended}
 
     def stop(self) -> None:
         """Request shutdown (quit): stop spawning; the run loop then reaps."""
@@ -210,17 +208,22 @@ class Supervisor:
         fd, json_path = tempfile.mkstemp(prefix="stegorex-tui-", suffix=".json")
         os.close(fd)
         workdir = None
-        if self.workdir_root:
-            self._workdir_counter += 1
-            workdir = os.path.join(self.workdir_root, f"job_{self._workdir_counter}")
-            os.makedirs(workdir, exist_ok=True)
-        cmd = self.cmd_factory(job, json_path, workdir)
-        job.state = JobState.RUNNING
-        job.started_at = time.monotonic()
-        self._emit("started", job)
         proc = None
         comm_task = None
+        jid = id(job)
         try:
+            if self.workdir_root:
+                self._workdir_counter += 1
+                workdir = os.path.join(self.workdir_root,
+                                       f"job_{self._workdir_counter}")
+                job.workdir = workdir
+                os.makedirs(workdir, exist_ok=True)
+            # Factory setup is inside the try so a bad option/argv can never
+            # leave a job QUEUED forever or leak the temp JSON.
+            cmd = self.cmd_factory(job, json_path, workdir)
+            job.state = JobState.RUNNING
+            job.started_at = time.monotonic()
+            self._emit("started", job)
             # start_new_session gives the worker its own process group on
             # posix, so pause can SIGSTOP the whole tree (worker + external
             # tools it spawned) and kills can reap the group (tui-plan §6).
@@ -229,12 +232,12 @@ class Supervisor:
                 *cmd,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                 cwd=os.getcwd(), env=self.env, shell=False, **spawn_kw)
-            self._procs[job.path] = proc
+            self._procs[jid] = proc
             # Close the pause/spawn race: if pause() landed between the job
             # being scheduled and the proc existing, freeze it right away.
             if self._paused and job.suspended_since is None and _freeze_proc(proc):
                 job.suspended_since = time.monotonic()
-                self._suspended.add(job.path)
+                self._suspended.add(jid)
             # Non-cancelling wait: run communicate() as its own task and use
             # asyncio.wait(timeout=...).  On timeout we kill and then let the
             # SAME communicate() task drain — avoid wait_for() cancelling
@@ -242,8 +245,8 @@ class Supervisor:
             # and triggers "Event loop is closed" during GC (tui-plan §6).
             comm_task = asyncio.ensure_future(proc.communicate())
             finished = await self._wait_active(job, comm_task)
-            self._procs.pop(job.path, None)
-            self._suspended.discard(job.path)
+            self._procs.pop(jid, None)
+            self._suspended.discard(jid)
             if not finished:
                 job.suspended_since = None
                 _kill_group(proc)
@@ -281,7 +284,8 @@ class Supervisor:
                 self._emit("finished", job, report=rep)
         except asyncio.CancelledError:
             job.state = JobState.CANCELLED
-            self._procs.pop(job.path, None)
+            self._procs.pop(jid, None)
+            self._suspended.discard(jid)
             if proc is not None:
                 await _drain(proc, comm_task)
             raise
@@ -289,7 +293,8 @@ class Supervisor:
             job.state = JobState.FAILED
             job.error = f"{type(exc).__name__}: {exc}"
             job.report = _synth_error_report(job.path, job.error)
-            self._procs.pop(job.path, None)
+            self._procs.pop(jid, None)
+            self._suspended.discard(jid)
             if proc is not None:
                 await _drain(proc, comm_task)
             self._emit("failed", job, error=job.error)
@@ -300,7 +305,7 @@ class Supervisor:
                 os.unlink(json_path)
             except OSError:
                 pass
-            self._tasks.pop(job.path, None)
+            self._tasks.pop(jid, None)
 
     async def _wait_active(self, job: Job, comm_task) -> bool:
         """Wait for the worker to finish, enforcing file_timeout in *active*
@@ -327,43 +332,60 @@ class Supervisor:
         """Kill + wait a single running job (tui-plan §3 'x')."""
         if job.state not in (JobState.RUNNING, JobState.QUEUED):
             return  # already terminal — nothing to cancel
+        jid = id(job)
+        # A queued job may still be sitting in the run loop's deque; remove
+        # it so the spawn loop cannot pick it up after cancellation.
+        for idx, queued in enumerate(self._queue):
+            if queued is job:
+                del self._queue[idx]
+                break
         job.state = JobState.CANCELLED
-        self._suspended.discard(job.path)
+        self._suspended.discard(jid)
         job.suspended_since = None
-        proc = self._procs.get(job.path)
+        proc = self._procs.get(jid)
         if proc is not None and proc.returncode is None:
             _kill_group(proc)
-        task = self._tasks.get(job.path)
+        task = self._tasks.get(jid)
         if task is not None and not task.done():
             task.cancel()
             try:
                 await task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                pass
 
     async def shutdown(self) -> None:
         """Kill + reap everything live; final sweep for zombies.  Live jobs are
         marked CANCELLED first so the worker tasks respect that state."""
         self._stopping = True
-        for job in self._jobs_running():
+        self._queue.clear()
+        for job in self.jobs:
+            if job.state not in (JobState.RUNNING, JobState.QUEUED):
+                continue
             job.state = JobState.CANCELLED
-            self._suspended.discard(job.path)
+            self._suspended.discard(id(job))
             job.suspended_since = None
-            proc = self._procs.get(job.path)
+            proc = self._procs.get(id(job))
             if proc is not None and proc.returncode is None:
                 _kill_group(proc)
         # let tasks finish their drain (they observe the CANCELLED state)
         tasks = [t for t in self._tasks.values() if not t.done()]
         if tasks:
             await asyncio.wait(tasks, timeout=max(1.0, self.file_timeout))
+        # Cancel any task still pending and ALWAYS await them so workers are
+        # reaped before the event loop closes.
+        leftover = [t for t in tasks if not t.done()]
+        for t in leftover:
+            t.cancel()
+        if leftover:
+            await asyncio.gather(*leftover, return_exceptions=True)
         # final sweep: ensure no live proc remains unreaped
-        for job in self.jobs:
-            proc = self._procs.get(job.path)
+        for proc in list(self._procs.values()):
             if proc is not None and proc.returncode is None:
                 await _drain(proc, None)
-        for t in list(self._tasks.values()):
-            if not t.done():
-                t.cancel()
+        self._procs.clear()
+        self._suspended.clear()
 
     def _jobs_running(self):
         return [j for j in self.jobs if j.state == JobState.RUNNING]
@@ -382,8 +404,10 @@ class Supervisor:
             while (not self._paused and self._queue
                    and inflight < self.concurrency):
                 job = self._queue.popleft()
+                if job.state is not JobState.QUEUED:
+                    continue  # cancelled between seeding the queue and spawn
                 task = asyncio.ensure_future(self._run_job(job))
-                self._tasks[job.path] = task
+                self._tasks[id(job)] = task
                 inflight += 1
             live = [t for t in self._tasks.values() if not t.done()]
             if not live:

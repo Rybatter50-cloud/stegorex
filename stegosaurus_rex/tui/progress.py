@@ -22,17 +22,26 @@ ACTIVE = (JobState.QUEUED, JobState.RUNNING)
 TERMINAL = (JobState.DONE, JobState.FAILED, JobState.TIMED_OUT, JobState.CANCELLED)
 
 
-@dataclass
+@dataclass(eq=False)
 class Job:
     """One file's job.  `report` is the worker's JSON report once finished."""
     path: str
     size: int = 0
     state: JobState = JobState.QUEUED
+    #: Identifies the run that owns this job (set by the app; avoids
+    #: cross-run state collisions when the same path is queued again).
+    run_id: int = 0
     started_at: Optional[float] = None
     finished_at: Optional[float] = None
     duration: Optional[float] = None
     report: Optional[dict] = None
     error: Optional[str] = None
+    #: Supervisor-created per-job workdir (owned by this job; cleanup uses
+    #: this instead of a path-keyed lookup so a re-queued path cannot delete
+    #: the new run's workdir).
+    workdir: Optional[str] = None
+    #: Cleanup is terminal-state idempotent.
+    cleaned: bool = False
     #: monotonic timestamp when the worker was SIGSTOP-frozen by a pause,
     #: None while active; `suspended_total` accumulates frozen seconds so the
     #: per-file timeout never counts paused time (tui-plan §6).

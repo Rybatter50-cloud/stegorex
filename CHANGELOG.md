@@ -8,10 +8,10 @@ semantic versioning.
 > (the project was developed over a short window and published in a batch);
 > see the commit log for exact timing and detail.
 
-## [Unreleased]
+## [1.5.0] - 2026-12-25
 
-Next hardening batch on top of the staged 1.4.1 work (P1 correctness fixes from
-the v1.4.0 review; no new detection families). Version bump/publish pending.
+Hardening release on top of 1.4.1 (P1 correctness fixes from the v1.4.0 review
+plus the TUI lifecycle/export/state fixes; no new detection families).
 
 ### Fixed
 
@@ -41,6 +41,21 @@ the v1.4.0 review; no new detection families). Version bump/publish pending.
   containers and STGS T2 fallback; NTFS-ADS scan starts at `mft_lcn *
   cluster_size`; findings/artifact caps and ZIP/PCAP/OOXML caps now surface as
   partial coverage/gaps.
+- **TUI** — one run at a time: starting a new run stops and reaps the previous
+  supervisor and only cleans its own per-job workdirs (no leaked workers or
+  cross-run workdir deletion).  Queued jobs can be cancelled before spawning,
+  setup/factory failures become synthetic FAILED reports without leaking temp
+  JSON, and shutdown awaits cancelled tasks.  Child artifacts export from each
+  child's own workdir; the run table/progress refreshes on cancel and under
+  other screens; the default output dir is resolved once (0700); saved
+  same-basename reports are disambiguated; duplicate targets are deduped and
+  filtering preserves selection; batch `errors` uses the CLI `BATCH` shape
+  without duplicating `files[].errors`; a still-active run skips a misleading
+  empty batch export; worker argv passes `--` before targets so names starting
+  with `-` run.
+- **Output permissions** — report outputs reuse private creation helpers
+  (`report.json`/`report.sarif`/`report.txt`, `--json`/`--sarif`, TUI reports
+  and artifacts); TUI and CLI output directories are created 0700.
 
 ## [1.4.1] - 2026-12-25
 

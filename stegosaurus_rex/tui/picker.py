@@ -12,9 +12,21 @@ from typing import List
 
 
 def expand_targets(targets: List[str]) -> List[str]:
-    """Expand files/folders to a flat file list using CLI walk semantics."""
+    """Expand files/folders to a flat file list using CLI walk semantics.
+
+    Duplicates (the same file named twice, or a file plus its parent folder)
+    are removed preserving first-seen order so picker row keys stay unique.
+    """
     from ..cli import _collect_targets
-    return _collect_targets(list(targets))
+    out = []
+    seen = set()
+    for path in _collect_targets(list(targets)):
+        key = os.path.normcase(os.path.abspath(path))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(path)
+    return out
 
 
 def _looks_like_json_batch(first_content_line: str) -> bool:

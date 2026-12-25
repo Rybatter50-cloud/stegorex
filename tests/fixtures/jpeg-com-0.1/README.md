@@ -1,6 +1,6 @@
 # JPEG COM comment stego fixture family — 0.1
 
-> **1.4.1 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
+> **1.5.0 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
 
 Red-team family `jpeg-com-01` (stegorex-red PLAN-detection-coverage.md,
 Wave 2): the commodity comment/metadata analogue — the STGS container is

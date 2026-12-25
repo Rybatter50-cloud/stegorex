@@ -1,6 +1,6 @@
 # PNG metadata-chunk stego fixture family — 0.1
 
-> **1.4.1 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
+> **1.5.0 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
 
 Red-team family `png-meta-01` (stegorex-red PLAN.md): the commodity L0
 analogue — an `zTXt` chunk with keyword "Comment" inserted after IHDR,

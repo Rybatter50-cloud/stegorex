@@ -5,11 +5,30 @@ import json
 import os
 from typing import Any, Optional
 
-from . import TOOL_NAME, TOOL_VERSION, RULESET_VERSION
+from . import SCHEMA_VERSION, TOOL_NAME, TOOL_VERSION, RULESET_VERSION
 from .model import SEV_RANK
 
 _SEV_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2, "INFO": 3}
 _SEV_LABEL = {"HIGH": "HIGH", "MEDIUM": "MEDIUM", "LOW": "LOW", "INFO": "INFO"}
+
+
+def synth_error_report(path: str, message: str, *,
+                       check_id: str = "BATCH") -> dict:
+    """Synthetic ERROR-INCOMPLETE report shared by the CLI batch path and the
+    TUI supervisor, so a crashed/timed-out worker produces the same shape in
+    both places (including the synthetic ``errors`` entry)."""
+    from . import utils
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "tool_version": TOOL_VERSION,
+        "ruleset_version": RULESET_VERSION,
+        "generated_at": utils.now_iso(),
+        "input": {"path": os.path.abspath(path), "size": 0, "hashes": {}},
+        "identifications": [], "findings": [], "coverage": [], "artifacts": [],
+        "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
+        "exit_code": 4,
+        "errors": [{"check_id": check_id, "error": message}],
+    }
 
 
 def _fmt_offsets(ev: dict) -> str:

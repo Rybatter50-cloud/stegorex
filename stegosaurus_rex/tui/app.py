@@ -12,6 +12,7 @@ import hashlib
 import os
 import shutil
 import tempfile
+import time
 from typing import Optional
 
 from textual.app import App, ComposeResult
@@ -228,6 +229,14 @@ class StegorexApp(App):
         self.log_lines: list[str] = []
         self.run_task = None
         self._run_finished = False
+        self._run_seq = 0
+        self._supervisors: list = []
+        self._sup_roots: dict = {}
+        self._run_tasks: dict = {}
+        self._bg_tasks: set = set()
+        self._replacing: set = set()
+        self._exiting = False
+        self._resolved_outdir: Optional[str] = None
         self.filter_text = ""
         # optional override for testing: a cmd_factory(job, json_path, workdir)
         # -> argv.  None means "use the real stegorex worker".
@@ -271,26 +280,46 @@ class StegorexApp(App):
         for row_key in list(table.rows):
             row = table.get_row(row_key)
             if row and str(row[0]).strip() == "[x]":
-                # rows are added with key=path; RowKey.value carries the path
-                selected.append(getattr(row_key, "value", None) or str(row_key))
+                # The File cell is authoritative (row keys are unique/indexed
+                # in the picker); fall back to the key for older table shapes.
+                if len(row) >= 4:
+                    selected.append(str(row[3]))
+                else:
+                    selected.append(getattr(row_key, "value", None) or str(row_key))
+        # Deduplicate (picker keys/paths must stay unique).
+        selected = list(dict.fromkeys(selected))
         if not selected:
             self.add_log("queue: nothing selected")
             return
-        self.jobs = [Job(path=p, size=file_size(p)) for p in selected]
-        self._run_finished = False
+        new_jobs = [Job(path=p, size=file_size(p)) for p in selected]
         self.push_screen(RunScreen())
-        self._start_run()
+        self._start_run(new_jobs)
 
-    def _start_run(self) -> None:
+    def _start_run(self, jobs=None) -> None:
         from .supervisor import Supervisor
         from .worker import make_cmd_factory, worker_env
+        if jobs is None:
+            jobs = list(self.jobs)
         base_factory = self._cmd_factory or make_cmd_factory(self.opts)
+        self._run_seq += 1
+        for job in jobs:
+            job.run_id = self._run_seq
+        previous_supervisor = self.supervisor
+        previous_jobs = list(previous_supervisor.jobs) if previous_supervisor is not None else []
+        previous_active = (previous_supervisor is not None
+                           and any(not j.is_terminal for j in previous_jobs))
+        # The current-jobs map is kept for compatibility/tests; per-job
+        # ownership lives on Job.workdir so an old run's cleanup can never
+        # pick up a new run's directory for the same path.
         self._job_workdirs = {}
+        self.jobs = jobs
+        self._run_finished = False
 
         def factory(job, json_path, workdir):
             # Record the supervisor-created workdir so post-job cleanup can
             # remove it even for jobs that die without a report (crash/timeout).
             if workdir:
+                job.workdir = workdir
                 self._job_workdirs[job.path] = workdir
             return base_factory(job, json_path, workdir)
 
@@ -300,8 +329,8 @@ class StegorexApp(App):
         # --keep-workdir).  Per-run roots avoid name collisions across runs.
         root = tempfile.mkdtemp(prefix="stegorex-tui-work-")
         self._work_roots.append(root)
-        self.supervisor = Supervisor(
-            self.jobs,
+        sup = Supervisor(
+            jobs,
             cmd_factory=factory,
             on_event=self._on_supervisor_event,
             concurrency=self.concurrency,
@@ -309,13 +338,82 @@ class StegorexApp(App):
             env=worker_env(),
             workdir_root=root,
         )
-        self.run_task = self.run_worker(self._run_wrapper(), exclusive=False)
+        self._supervisors.append(sup)
+        self._sup_roots[sup] = root
+        self.supervisor = sup
+        if (previous_supervisor is not None and previous_supervisor is not sup
+                and previous_active and previous_supervisor in self._supervisors):
+            # One run at a time: stop and reap the previous run before the new
+            # supervisor starts, then drop only the old run's workdirs.
+            self.add_log("stopping previous run before starting a new one")
+            previous_supervisor.stop()
+            self._schedule_replacement(previous_supervisor, previous_jobs, sup)
+        else:
+            self._launch_supervisor(sup)
 
-    async def _run_wrapper(self) -> None:
+    def _launch_supervisor(self, sup) -> None:
+        if (sup not in self._supervisors or self._exiting
+                or getattr(sup, "stopping", False)):
+            return
+        existing = self._run_tasks.get(sup)
+        if existing is not None and not existing.done():
+            return
+        task = asyncio.ensure_future(self._run_wrapper(sup))
+        self._run_tasks[sup] = task
+        self.run_task = task
+
+    def _schedule_replacement(self, previous_supervisor, previous_jobs, new_supervisor) -> None:
+        self._replacing.add(previous_supervisor)
+        prior_replacements = [t for t in self._bg_tasks if not t.done()]
+
+        async def _replace():
+            try:
+                try:
+                    await previous_supervisor.shutdown()
+                except Exception:
+                    pass
+                for job in previous_jobs:
+                    try:
+                        self._post_job_cleanup(job)
+                    except Exception:
+                        pass
+                root = self._sup_roots.pop(previous_supervisor, None)
+                self._drop_work_root(root)
+                # If several runs were started in quick succession, wait for
+                # earlier replacements too before launching (one run at a
+                # time, no overlap).
+                others = [t for t in prior_replacements if not t.done()]
+                if others:
+                    try:
+                        await asyncio.wait(others, timeout=10)
+                    except Exception:
+                        pass
+                if (self.supervisor is new_supervisor and not self._exiting
+                        and not getattr(new_supervisor, "stopping", False)):
+                    self._launch_supervisor(new_supervisor)
+            finally:
+                self._replacing.discard(previous_supervisor)
+                self._refresh_run_screens()
+        task = asyncio.ensure_future(_replace())
+        self._bg_tasks.add(task)
+        task.add_done_callback(self._bg_tasks.discard)
+
+    async def _run_wrapper(self, sup) -> None:
         try:
-            await self.supervisor.run()
+            await sup.run()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            self.add_log(f"supervisor error: {type(exc).__name__}: {exc}")
         finally:
-            self._run_finished = True
+            if self.supervisor is sup:
+                self._run_finished = True
+            self._supervisors = [s for s in self._supervisors if s is not sup]
+            self._run_tasks.pop(sup, None)
+            if sup not in self._replacing:
+                root = self._sup_roots.pop(sup, None)
+                self._drop_work_root(root)
+            self._refresh_run_screens()
 
     def _on_supervisor_event(self, ev) -> None:
         verdict = f" -> {ev.job.verdict}" if ev.kind == "finished" and ev.job.verdict else ""
@@ -325,12 +423,17 @@ class StegorexApp(App):
             # artifact retention (tui-note-artifact-retention.md): export
             # verified artifacts, then drop the workdir unless kept.
             self._post_job_cleanup(ev.job)
-        screen = self.screen
-        if isinstance(screen, RunScreen):
-            try:
-                screen.refresh_table()
-            except Exception:
-                pass
+        self._refresh_run_screens()
+
+    def _refresh_run_screens(self) -> None:
+        """Refresh every RunScreen in the stack, even when a modal/log/options
+        screen is currently on top (otherwise the table stays stuck)."""
+        for screen in list(self.screen_stack):
+            if isinstance(screen, RunScreen):
+                try:
+                    screen.refresh_table()
+                except Exception:
+                    pass
 
     def all_terminal(self) -> bool:
         return bool(self.jobs) and all(j.is_terminal for j in self.jobs)
@@ -349,25 +452,27 @@ class StegorexApp(App):
             self.add_log(
                 f"run paused — {n} worker(s) frozen" if n
                 else "run paused — no live workers; new spawns held")
-        screen = self.screen
-        if isinstance(screen, RunScreen):
-            try:
-                screen.refresh_table()  # glyphs + progress + ETA
-            except Exception:
-                pass
+        self._refresh_run_screens()
 
     def cancel_job_by_path(self, path: str) -> None:
         job = next((j for j in self.jobs if j.path == path), None)
         if job is None or self.supervisor is None:
             return
+        sup = self.supervisor
         self.add_log(f"cancel requested: {path}")
 
         async def _cancel_then_cleanup():
-            await self.supervisor.cancel(job)
-            # cancelled jobs emit no event; clean up here instead
-            self._post_job_cleanup(job)
+            try:
+                await sup.cancel(job)
+            finally:
+                # cancelled jobs emit no event; clean up here instead
+                self._post_job_cleanup(job)
+                self._refresh_run_screens()
 
-        asyncio.ensure_future(_cancel_then_cleanup())
+        task = asyncio.ensure_future(_cancel_then_cleanup())
+        self._bg_tasks.add(task)
+        task.add_done_callback(self._bg_tasks.discard)
+        self._refresh_run_screens()
 
     # -- add sources / filter (tui-plan §3.1) ---------------------------
     def prompt_add(self, kind: str) -> None:
@@ -434,13 +539,15 @@ class StegorexApp(App):
 
     # -- output / export (tui-plan §5) ----------------------------------
     def _resolve_output_dir(self) -> str:
-        import time
-        outdir = self.opts.output_dir
-        if not outdir:
-            outdir = os.path.join("stegorex-tui-reports",
-                                  time.strftime("%Y%m%d-%H%M%S"))
-        os.makedirs(outdir, exist_ok=True)
-        return outdir
+        """Resolve (once per app) and create the private output directory."""
+        if self._resolved_outdir is None:
+            outdir = self.opts.output_dir
+            if not outdir:
+                outdir = os.path.join("stegorex-tui-reports",
+                                      time.strftime("%Y%m%d-%H%M%S"))
+            from .. import utils
+            self._resolved_outdir = utils.ensure_private_dir(outdir)
+        return self._resolved_outdir
 
     def save_job_report(self, job) -> None:
         """Save one file's report JSON to the output dir (detail modal 's')."""
@@ -449,9 +556,14 @@ class StegorexApp(App):
             return
         outdir = self._resolve_output_dir()
         base = os.path.basename(os.path.abspath(job.path)) or "report"
-        dest = os.path.join(outdir, f"{base}.json")
+        # Disambiguate same-basename targets so one report cannot overwrite
+        # another (short hash of the absolute path).
+        digest = hashlib.sha256(
+            os.path.abspath(job.path).encode("utf-8")).hexdigest()[:8]
+        dest = os.path.join(outdir, f"{base}-{digest}.json")
         from .. import report as R
-        with open(dest, "w", encoding="utf-8") as fh:
+        from .. import utils
+        with utils.open_private(dest, "w") as fh:
             fh.write(R.dumps_json(job.report) + "\n")
         self.add_log(f"saved report: {dest}")
 
@@ -459,13 +571,27 @@ class StegorexApp(App):
         """Export the aggregated batch report in the CLI's --output-dir shape."""
         from .. import cli as C
         from .. import report as R
-        outdir = self._resolve_output_dir()
+        from .. import utils
         reports = [j.report for j in self.jobs if j.report is not None]
+        active = [j for j in self.jobs if not j.is_terminal]
+        if not reports:
+            if active:
+                self.add_log(
+                    f"export skipped: no completed jobs yet "
+                    f"({len(active)} still running/queued)")
+            else:
+                self.add_log("export skipped: no job reports yet")
+            return
+        # Only synthetic worker-level errors belong in the batch `errors`
+        # list (matching cli.run_batch); analyzer errors stay in files[].errors.
         errors = []
         for j in self.jobs:
             rep = j.report
             if rep and rep.get("verdict") == "ERROR-INCOMPLETE":
-                errors.extend(rep.get("errors", []))
+                for err in rep.get("errors") or []:
+                    if isinstance(err, dict) and err.get("check_id") == "BATCH":
+                        errors.append(err)
+        outdir = self._resolve_output_dir()
         envelope = C.batch_envelope(
             reports,
             strict_coverage=self.opts.strict_coverage,
@@ -474,15 +600,18 @@ class StegorexApp(App):
             max_bytes=self.opts.max_bytes,
             errors=errors,
         )
-        with open(os.path.join(outdir, "report.json"), "w", encoding="utf-8") as fh:
+        with utils.open_private(os.path.join(outdir, "report.json"), "w") as fh:
             fh.write(R.dumps_json(envelope) + "\n")
-        with open(os.path.join(outdir, "report.txt"), "w", encoding="utf-8") as fh:
+        with utils.open_private(os.path.join(outdir, "report.txt"), "w") as fh:
             fh.write(R.render_batch_text(envelope))
         try:
-            with open(os.path.join(outdir, "report.sarif"), "w", encoding="utf-8") as fh:
+            with utils.open_private(os.path.join(outdir, "report.sarif"), "w") as fh:
                 fh.write(R.dumps_json(R.render_sarif(envelope)) + "\n")
         except Exception as exc:  # noqa: BLE001 - sarif is best-effort
             self.add_log(f"sarif export skipped: {type(exc).__name__}: {exc}")
+        if active:
+            self.add_log(
+                f"note: batch export is partial — {len(active)} job(s) still active")
         self.add_log(f"exported batch report ({len(reports)} file(s)) to {outdir}")
 
     # -- artifact retention (tui-note-artifact-retention.md) --------------
@@ -507,9 +636,6 @@ class StegorexApp(App):
         rep = getattr(job, "report", None)
         if not rep:
             return 0
-        workdir = rep.get("workdir")
-        if not workdir or not os.path.isdir(workdir):
-            return 0
         verified = set()
 
         def collect_findings(r):
@@ -531,16 +657,26 @@ class StegorexApp(App):
         outdir = self._resolve_output_dir()
         utils.ensure_private_dir(os.path.join(outdir, "artifacts"))
         exported = 0
+        remap = {}
 
-        def collect_artifacts(r):
+        def collect_artifacts(r, inherited_workdir):
             nonlocal exported
+            workdir = r.get("workdir") or inherited_workdir
             for a in r.get("artifacts") or []:
+                # Child artifacts are flattened into the parent's artifacts
+                # list (marked with `scope`), but their paths are relative to
+                # the CHILD's workdir.  Skip the flattened copy here and let
+                # the recursive child walk export it with its own workdir.
+                if a.get("scope"):
+                    continue
                 h = a.get("sha256")
                 rel = a.get("path")
                 if not h or not rel:
                     continue
                 if not export_all and h not in verified:
                     continue  # verified-only mode: skip unverified records
+                if not workdir:
+                    continue
                 src = os.path.join(workdir, rel)
                 if not os.path.isfile(src):
                     continue
@@ -556,8 +692,10 @@ class StegorexApp(App):
                     # collision across files: suffix + patch this record so
                     # the saved JSON stays resolvable
                     stem, ext = os.path.splitext(rel)
-                    rel = f"{stem}__{h[:8]}{ext}"
-                    a["path"] = rel
+                    new_rel = f"{stem}__{h[:8]}{ext}"
+                    remap[(h, rel)] = new_rel
+                    a["path"] = new_rel
+                    rel = new_rel
                     dest = os.path.join(outdir, rel)
                 try:
                     with open(src, "rb") as fh:
@@ -567,17 +705,28 @@ class StegorexApp(App):
                 except OSError as exc:
                     self.add_log(f"artifact export failed ({rel}): {exc}")
             for c in r.get("children") or []:
-                collect_artifacts(c)
+                collect_artifacts(c, workdir)
 
-        collect_artifacts(rep)
+        collect_artifacts(rep, None)
+        if remap:
+            # The parent report carries flattened copies of child artifact
+            # records; keep those resolvable too when a collision renamed one.
+            def patch_flattened(r):
+                for a in r.get("artifacts") or []:
+                    key = (a.get("sha256"), a.get("path"))
+                    if key in remap:
+                        a["path"] = remap[key]
+                for c in r.get("children") or []:
+                    patch_flattened(c)
+            patch_flattened(rep)
         return exported
 
     def _post_job_cleanup(self, job) -> None:
         """Export verified artifacts for a terminal job, then drop its workdir
         unless ``--keep-workdir`` was set (options 1+2 of the task note)."""
-        if job is None or job.state.value not in (
-                "done", "failed", "timed-out", "cancelled"):
+        if job is None or not job.is_terminal or job.cleaned:
             return
+        job.cleaned = True
         exported = 0
         try:
             exported = self.export_verified_artifacts(job)
@@ -585,36 +734,51 @@ class StegorexApp(App):
             self.add_log(f"artifact export error for {job.path}: "
                          f"{type(exc).__name__}: {exc}")
         if exported:
-            outdir = self.opts.output_dir or "stegorex-tui-reports"
+            outdir = self._resolve_output_dir()
             kind = "artifact" if self.opts.export_all_artifacts else "verified artifact"
             self.add_log(f"exported {exported} {kind}(s) for "
                          f"{job.path} -> {outdir}/artifacts/")
         report = job.report or {}
-        workdir = report.get("workdir")
-        job_dir = self._job_workdirs.get(job.path) or (
-            os.path.dirname(workdir) if workdir else None)
+        report_workdir = report.get("workdir")
+        # Job-owned workdir wins over the legacy path-keyed map: re-queueing
+        # the same path in a new run cannot make old cleanup delete the new
+        # run's workdir.
+        job_dir = job.workdir or self._job_workdirs.get(job.path)
+        if job_dir is None and report_workdir:
+            job_dir = os.path.dirname(report_workdir)
         if self.opts.keep_workdir:
-            if workdir:
-                self.add_log(f"workdir retained (--keep-workdir): {workdir}")
+            if report_workdir:
+                self.add_log(f"workdir retained (--keep-workdir): {report_workdir}")
             return
         # Drop the job workdir.  Popping the now-stale 'workdir' key matches
         # the analyzer's own discard semantics (pipeline.analyze_path pops it
         # when the workdir is removed).
-        for d in filter(None, (job_dir, workdir)):
+        for d in filter(None, (job_dir, report_workdir)):
             shutil.rmtree(d, ignore_errors=True)
         if job.report is not None:
             job.report.pop("workdir", None)
 
+    def _drop_work_root(self, root) -> None:
+        if not root or self.opts.keep_workdir:
+            return
+        try:
+            self._work_roots.remove(root)
+        except ValueError:
+            pass
+        shutil.rmtree(root, ignore_errors=True)
+
     def _sweep_work_roots(self) -> None:
         """On exit: remove per-run work roots (or keep them when
         --keep-workdir retained job dirs inside them)."""
-        for root in self._work_roots:
+        for root in list(self._work_roots):
             if not os.path.isdir(root):
                 continue
             if self.opts.keep_workdir:
                 self.add_log(f"workdirs retained under {root} (--keep-workdir)")
                 continue
             shutil.rmtree(root, ignore_errors=True)
+        if not self.opts.keep_workdir:
+            self._work_roots.clear()
 
     # -- quit ------------------------------------------------------------
     def action_quit(self) -> None:
@@ -626,20 +790,58 @@ class StegorexApp(App):
             self.shutdown_and_exit()
 
     def shutdown_and_exit(self) -> None:
-        if self.supervisor is not None:
-            self.supervisor.stop()
+        self._exiting = True
+        if self.supervisor is not None or self._supervisors or self._bg_tasks:
+            for sup in list(self._supervisors):
+                try:
+                    sup.stop()
+                except Exception:
+                    pass
             # Reap live workers (kill + wait) before the loop closes, so no
             # zombie subprocesses outlive the TUI (tui-plan §6).
-            self.run_worker(self._reap_then_exit())
+            task = asyncio.ensure_future(self._reap_then_exit())
+            self._bg_tasks.add(task)
+            task.add_done_callback(self._bg_tasks.discard)
         else:
+            self._sweep_work_roots()
             self.exit()
 
     async def _reap_then_exit(self) -> None:
-        if self.supervisor is not None:
+        current = asyncio.current_task()
+        for sup in list(self._supervisors):
             try:
-                await self.supervisor.shutdown()
+                sup.stop()
             except Exception:
                 pass
+        # Let in-flight replacement/cancel tasks finish first (they await the
+        # old supervisor and clean its workdirs; _exiting stops a new launch).
+        bg = [t for t in self._bg_tasks if t is not current and not t.done()]
+        if bg:
+            try:
+                await asyncio.wait(bg, timeout=10)
+            except Exception:
+                pass
+        sups = list(self._supervisors)
+        for sup in sups:
+            try:
+                sup.stop()
+            except Exception:
+                pass
+        if sups:
+            await asyncio.gather(*(sup.shutdown() for sup in sups),
+                                 return_exceptions=True)
+        run_tasks = [t for t in self._run_tasks.values() if not t.done()]
+        if run_tasks:
+            try:
+                await asyncio.wait(run_tasks, timeout=10)
+            except Exception:
+                pass
+        pending = [t for t in list(self._bg_tasks) + list(self._run_tasks.values())
+                   if t is not current and not t.done()]
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
         self._sweep_work_roots()
         self.exit()
 

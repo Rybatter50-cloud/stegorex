@@ -385,7 +385,7 @@ truncated / fuzz-style inputs; deep-polyglot recursion bounds; batch mode;
 SARIF; golden normalization; symlink/unreadable paths; and the TUI surface.
 Red-team fixture A/B pairs (stegorex-red families) are archived under
 `tests/fixtures/` and used for acceptance runs (held out — never used
-for tuning).  Their 1.4.1 snapshot reports are indexed in
+for tuning).  Their 1.5.0 snapshot reports are indexed in
 `docs/fixture-index.md`; with the carrier corpus present, replay them via
 `python3 -m pytest tests -q -m corpus` (`test_fixtures_regression.py`).
 

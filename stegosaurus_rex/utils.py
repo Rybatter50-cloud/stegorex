@@ -685,12 +685,32 @@ def safe_join(base: str, name: str) -> str:
 
 
 def write_private(path: str, data: bytes) -> None:
-    with open(path, "wb") as fh:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+    except OSError:
+        pass
+    with os.fdopen(fd, "wb") as fh:
         fh.write(data)
     try:
         os.chmod(path, 0o600)
     except OSError:
         pass
+
+
+def open_private(path: str, mode: str = "w"):
+    """Open a private text file (0600 from creation, no chmod-after window)."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    fd = os.open(path, flags, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        return os.fdopen(fd, mode, encoding="utf-8")
+    except Exception:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise
 
 
 def free_space(path: str) -> int:

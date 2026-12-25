@@ -1,6 +1,7 @@
 # Red-team fixture index
 
-**Snapshot tool version:** `1.4.1`  
+**Snapshot tool version:** `1.5.0`
+
 **Generated:** 2026-12-25 (from the default-invocation snapshot reports in `tests/fixtures/`)
 
 The red-team carrier binaries live outside the repository at `/home/david/projects/stego` (override with `STEGOREX_FIXTURE_DIR`). Each family directory keeps the expected report snapshot (`stegorex-modified.json` / `stegorex-orig.json`, or `stegorex-scalesteg.json`); older `-revNN.json` snapshots and `.log` text dumps were removed in the 1.4.1 regeneration.

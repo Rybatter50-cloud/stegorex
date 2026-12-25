@@ -153,7 +153,7 @@ def test_pause_freezes_live_worker():
                 break
             await asyncio.sleep(0.01)
         assert jobs[0].state == JobState.RUNNING
-        proc = sup._procs[jobs[0].path]
+        proc = sup._procs[id(jobs[0])]
 
         sup.pause()
         for _ in range(500):  # wait for the freeze record

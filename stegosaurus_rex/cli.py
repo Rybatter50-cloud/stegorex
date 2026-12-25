@@ -275,20 +275,20 @@ def _write_outputs(args, report_obj: dict) -> None:
             sys.stdout.write(payload + "\n")
             json_written = True
         else:
-            with open(args.json, "w", encoding="utf-8") as fh:
+            with utils.open_private(args.json, "w") as fh:
                 fh.write(payload + "\n")
     if out_dir:
-        with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as fh:
+        with utils.open_private(os.path.join(out_dir, "report.json"), "w") as fh:
             fh.write(R.dumps_json(report_obj) + "\n")
     if args.sarif:
         sarif = R.render_sarif(report_obj)
         if args.sarif == "-":
             sys.stdout.write(json.dumps(sarif, indent=2) + "\n")
         else:
-            with open(args.sarif, "w", encoding="utf-8") as fh:
+            with utils.open_private(args.sarif, "w") as fh:
                 fh.write(json.dumps(sarif, indent=2) + "\n")
     if out_dir:
-        with open(os.path.join(out_dir, "report.sarif"), "w", encoding="utf-8") as fh:
+        with utils.open_private(os.path.join(out_dir, "report.sarif"), "w") as fh:
             fh.write(json.dumps(R.render_sarif(report_obj), indent=2) + "\n")
     if not args.no_text and not args.quiet and args.json != "-":
         if getattr(args, "verbose", False):
@@ -298,7 +298,7 @@ def _write_outputs(args, report_obj: dict) -> None:
                                     report_location=_report_location(args))
         sys.stdout.write(text + "\n")
         if out_dir:
-            with open(os.path.join(out_dir, "report.txt"), "w", encoding="utf-8") as fh:
+            with utils.open_private(os.path.join(out_dir, "report.txt"), "w") as fh:
                 fh.write(text + "\n")
 
 
@@ -373,7 +373,9 @@ def _worker_cmd(args, target: str, json_path: str, workdir: Optional[str]) -> li
         cmd += ["--workdir", workdir]
     elif args.keep_workdir:
         cmd.append("--keep-workdir")
-    cmd.append(target)
+    # '--' terminates option parsing so targets whose basename starts with
+    # '-' are not swallowed by argparse as unknown options.
+    cmd += ["--", target]
     return cmd
 
 
@@ -438,17 +440,8 @@ def run_batch(args, targets: list, markers: list) -> dict:
                     proc = subprocess.run(cmd, capture_output=True, timeout=file_timeout,
                                           cwd=os.getcwd(), env=env, shell=False)
                 except subprocess.TimeoutExpired:
-                    rep = {
-                        "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
-                        "ruleset_version": RULESET_VERSION,
-                        "generated_at": utils.now_iso(),
-                        "input": {"path": os.path.abspath(target), "size": 0, "hashes": {}},
-                        "identifications": [], "findings": [], "coverage": [], "artifacts": [],
-                        "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
-                        "exit_code": 4,
-                        "errors": [{"check_id": "BATCH",
-                                    "error": f"worker timed out after {file_timeout}s"}],
-                    }
+                    rep = R.synth_error_report(
+                        target, f"worker timed out after {file_timeout}s")
                     reports.append(rep)
                     errors.append(rep["errors"][0])
                     continue
@@ -460,18 +453,9 @@ def run_batch(args, targets: list, markers: list) -> dict:
                 except Exception:
                     rep = None
                 if rep is None:
-                    rep = {
-                        "schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
-                        "ruleset_version": RULESET_VERSION,
-                        "generated_at": utils.now_iso(),
-                        "input": {"path": os.path.abspath(target), "size": 0, "hashes": {}},
-                        "identifications": [], "findings": [], "coverage": [], "artifacts": [],
-                        "children": [], "verdict": "ERROR-INCOMPLETE", "verdict_summary": "unclear",
-                        "exit_code": 4,
-                        "errors": [{"check_id": "BATCH",
-                                    "error": f"worker crashed (rc={proc.returncode}): "
-                                             + proc.stderr.decode('utf-8', 'replace')[-300:]}],
-                    }
+                    rep = R.synth_error_report(
+                        target, f"worker crashed (rc={proc.returncode}): "
+                        + proc.stderr.decode('utf-8', 'replace')[-300:])
                     errors.append(rep["errors"][0])
                 reports.append(rep)
             finally:

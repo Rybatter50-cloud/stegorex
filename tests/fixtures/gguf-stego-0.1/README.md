@@ -1,6 +1,6 @@
 # GGUF F32-LSB stego fixture family — 0.1
 
-> **1.4.1 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
+> **1.5.0 snapshot:** the current expected report is the `stegorex-*.json` snapshot in this directory (see `docs/fixture-index.md`). The detector-result narrative below records the original 0.1 red-team acceptance run and may refer to the tool version at that time.
 
 First fixture family (plan §0.1 — the M1 gate fixture): a payload hidden in
 the **low byte of every F32 float** (stride-4 subsample; F32 tensors in file
