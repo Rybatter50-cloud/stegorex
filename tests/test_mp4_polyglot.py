@@ -63,6 +63,8 @@ def test_find_zip_in_absent():
 # ---------------------------------------------------------------------------
 
 def _make_mp4(tmp_path, name="base.mp4", seconds=0.3):
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("ffmpeg not installed")
     p = tmp_path / name
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
                     f"testsrc2=duration={seconds}:size=160x90:rate=10",

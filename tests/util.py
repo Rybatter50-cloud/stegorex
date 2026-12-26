@@ -206,8 +206,11 @@ def embed_lsb_bits(rgb: np.ndarray, bit_plane: int = 0) -> np.ndarray:
     out = rgb.copy()
     flat = out.reshape(-1)
     bits = np.random.default_rng(5).integers(0, 2, flat.size, dtype=np.uint8)
-    mask = (1 << bit_plane) - 1
-    flat[:] = (flat & ~(1 << bit_plane)) | (bits << bit_plane)
+    # NumPy 2 rejects a Python-negative mask against uint8; keep the mask
+    # and shift in uint8 so this works identically on NumPy 1.x and 2.x.
+    mask = np.uint8(0xFF ^ (1 << bit_plane))
+    shift = np.uint8(bit_plane)
+    flat[:] = (flat & mask) | (bits << shift)
     return out
 
 
